@@ -1,12 +1,15 @@
 # Nook
 
-A calm study journal. The left page holds today: a focus timer and your goals. The right page is for notes.
+A scrapbook study journal. The left page holds today: a focus timer and your goals. The right page is for notes. Divider tabs open the other spreads.
 
 - **Timer:** 25, 50 or 5 minutes, with pause and reset.
 - **Goals:** up to 12 a day. Each day starts with a fresh list.
-- **Notes:** titled pages that save as you type.
+- **Notes:** titled pages that save as you type, with a contents list under My Notes.
+- **Mood Tracker:** a daily stamp, a short note and a month calendar.
+- **Settings:** default session length, reduce motion, copy or export your notes, clear the notebook.
+- **Study sounds** (under More): rain, fire, wind and a ticking clock, generated in the browser.
 
-Notes and goals are saved in this browser (localStorage). Nothing is sent anywhere. The page loads its fonts from Google Fonts.
+Notes, goals, moods and settings are saved in this browser (localStorage). Nothing is sent anywhere. The page loads its fonts from Google Fonts.
 
 ## Run it
 
