@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#A58C80">
-<meta name="description" content="Nook: a scrapbook study journal with a focus timer, daily goals, notes and a mood tracker.">
+<meta name="description" content="Nook: a scrapbook study journal with a focus timer, daily goals and notes.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,7 +38,6 @@
     <button type="button" data-view="notes">My Notes</button>
     <button type="button" data-view="timer">Pomodoro <small id="tabTime" hidden></small></button>
     <button type="button" data-view="goals">Study Goals</button>
-    <button type="button" data-view="mood">Mood Tracker</button>
     <button type="button" data-view="settings">Settings</button>
     <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more">More ▾</button>
   </nav>
@@ -90,18 +89,6 @@
         <ol class="contents" id="contents"></ol>
       </div>
 
-      <div data-for="mood">
-        <header class="head"><p class="date">a little check-in</p><h1>Mood Tracker</h1></header>
-        <p class="lead" id="mDate"></p>
-        <div class="stamps" id="stamps" role="group" aria-label="Mood"></div>
-        <textarea id="mNote" class="field ruled" maxlength="160" rows="3" placeholder="A line about the day (optional)" aria-label="Note about this day"></textarea>
-        <div class="stats">
-          <div><b id="mStreak">0</b><span>day streak</span></div>
-          <div><b id="mAvg">–</b><span>7-day average of 5</span></div>
-          <div><b id="mCount">0</b><span>days logged</span></div>
-        </div>
-      </div>
-
       <div data-for="settings">
         <header class="head"><p class="date">make it yours</p><h1>Settings</h1></header>
         <h2>Default session</h2>
@@ -141,18 +128,9 @@
         <div class="foot"><span id="saved" aria-live="polite"></span><button type="button" class="link" id="del">Delete page</button></div>
       </div>
 
-      <div data-for="mood">
-        <div class="row month">
-          <h2 id="mMonth"></h2>
-          <div class="notes-nav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><button type="button" id="mNext" aria-label="Next month">›</button></div>
-        </div>
-        <div class="cal" id="cal"></div>
-        <p class="hand">tap a day to look back</p>
-      </div>
-
       <div data-for="settings">
         <header class="head"><p class="date">your words stay with you</p><h1>Your journal</h1></header>
-        <p class="lead">Notes, goals, moods and settings are saved in this browser only.</p>
+        <p class="lead">Notes, goals and settings are saved in this browser only.</p>
         <div class="actions start">
           <button type="button" class="btn" id="copy">Copy all notes</button>
           <button type="button" class="btn" id="export">Export as text</button>

@@ -157,76 +157,6 @@ $('del').onclick = () => {
   turnTo(Math.min(N.cur, N.pages.length - 1));
 };
 
-/* ---------- mood tracker ---------- */
-const MKEY = 'nook.mood.v1';
-const MOODS = [
-  { name: 'Low', c: '#9ea6c0', mouth: 'M10.5 22c1.5-2.6 3.3-3.6 5.5-3.6s4 1 5.5 3.6' },
-  { name: 'Tired', c: '#A58C80', mouth: 'M11 21c1.6-.9 3.1-1.3 5-1.3s3.4.4 5 1.3' },
-  { name: 'Okay', c: '#C9BBD4', mouth: 'M11.5 20.4h9' },
-  { name: 'Good', c: '#C98F96', mouth: 'M10.5 18.8c1.5 2.8 3.3 3.8 5.5 3.8s4-1 5.5-3.8' },
-  { name: 'Glowing', c: '#d3ac6b', mouth: 'M9.8 18.2c1.4 4.4 3.8 5.6 6.2 5.6s4.8-1.2 6.2-5.6z' },
-];
-let M = store.get(MKEY, null);
-if (!M || !M.entries) M = { entries: {} };
-let chosen = dayKey(), view = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-function face(v) {
-  const t = document.createElement('template');
-  const eyes = v === 5
-    ? '<path d="M9.5 13.2c.9-1.4 2.3-1.4 3.2 0M19.3 13.2c.9-1.4 2.3-1.4 3.2 0"/>'
-    : '<circle class="fill" cx="11.6" cy="13.4" r="1.3"/><circle class="fill" cx="20.4" cy="13.4" r="1.3"/>';
-  t.innerHTML = `<svg class="face" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/>${eyes}<path d="${MOODS[v - 1].mouth}"/></svg>`;
-  return t.content.firstChild;
-}
-const logged = (key) => (M.entries[key]?.mood > 0 ? M.entries[key] : null);
-function editEntry(change) {
-  const entry = M.entries[chosen] || (M.entries[chosen] = { mood: 0, note: '' });
-  change(entry);
-  if (!entry.mood && !entry.note) delete M.entries[chosen];
-  store.set(MKEY, M);
-  paintMood();
-}
-function paintMood() {
-  const now = dayKey(), entry = M.entries[chosen];
-  $('mDate').textContent = chosen === now ? 'How are you feeling today?' : `How did ${longDate(`${chosen}T12:00:00`)} feel?`;
-  $('stamps').replaceChildren(...MOODS.map((m, i) => {
-    const b = el('button', { type: 'button', onclick: () => editEntry((e) => { e.mood = e.mood === i + 1 ? 0 : i + 1; }) }, face(i + 1), m.name);
-    b.style.setProperty('--tint', m.c);
-    b.setAttribute('aria-pressed', String(entry?.mood === i + 1));
-    return b;
-  }));
-  if (document.activeElement !== $('mNote')) $('mNote').value = entry?.note || '';
-
-  const y = view.getFullYear(), mo = view.getMonth();
-  $('mMonth').textContent = view.toLocaleDateString([], { month: 'long', year: 'numeric' });
-  const cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => el('span', { textContent: d }));
-  for (let i = (view.getDay() + 6) % 7; i > 0; i--) cells.push(el('i'));
-  for (let d = 1; d <= new Date(y, mo + 1, 0).getDate(); d++) {
-    const key = dayKey(new Date(y, mo, d)), e = logged(key);
-    const b = el('button', { type: 'button', disabled: key > now, onclick() { chosen = key; paintMood(); } });
-    if (e) {
-      b.append(face(e.mood), el('small', { textContent: d }));
-      b.style.setProperty('--tint', MOODS[e.mood - 1].c);
-    } else b.textContent = d;
-    b.className = [e && 'logged', key === now && 'today', key === chosen && 'sel'].filter(Boolean).join(' ');
-    b.setAttribute('aria-label', longDate(`${key}T12:00:00`) + (e ? `: ${MOODS[e.mood - 1].name}` : ''));
-    cells.push(b);
-  }
-  $('cal').replaceChildren(...cells);
-  $('mNext').disabled = new Date(y, mo + 1, 1) > new Date();
-
-  let streak = 0;
-  const day = new Date();
-  if (!logged(dayKey(day))) day.setDate(day.getDate() - 1);
-  while (logged(dayKey(day))) { streak++; day.setDate(day.getDate() - 1); }
-  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return logged(dayKey(d)); }).filter(Boolean);
-  $('mStreak').textContent = streak;
-  $('mAvg').textContent = week.length ? (week.reduce((a, e) => a + e.mood, 0) / week.length).toFixed(1) : '–';
-  $('mCount').textContent = Object.keys(M.entries).filter(logged).length;
-}
-$('mNote').oninput = () => editEntry((e) => { e.note = $('mNote').value; });
-$('mPrev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); paintMood(); };
-$('mNext').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); paintMood(); };
-
 /* ---------- settings ---------- */
 function paintSettings() {
   for (const b of $('setLen').children) b.setAttribute('aria-pressed', String(+b.dataset.len === S.len));
@@ -331,7 +261,7 @@ $('play').onclick = () => {
 };
 
 /* ---------- tabs and addresses, so the back button works ---------- */
-const VIEWS = ['room', 'notes', 'timer', 'goals', 'mood', 'settings', 'sounds'];
+const VIEWS = ['room', 'notes', 'timer', 'goals', 'settings', 'sounds'];
 function show() {
   const name = location.hash.replace(/^#\/?/, '');
   const current = VIEWS.includes(name) ? name : 'room';
@@ -364,12 +294,11 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMore(); });
 addEventListener('hashchange', show);
 // a tab left open overnight picks up the new day when you come back to it
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); paintMood(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); } });
 
 today();
 paintTimer();
 paintGoals();
 paintNote();
-paintMood();
 paintSettings();
 show();
