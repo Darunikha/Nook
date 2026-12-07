@@ -51,8 +51,55 @@ $('start').onclick = () => {
 };
 $('reset').onclick = resetTimer;
 $('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) { minutes = +b.dataset.min; resetTimer(); } };
-$('subject').value = S.subject;
-$('subject').onchange = () => { S.subject = $('subject').value; saveSettings(); };
+
+/* subjects: a starter list plus your own */
+const STARTERS = ['Biology', 'Literature', 'Maths', 'History', 'Art'], ADD = '__add';
+if (!Array.isArray(S.subjects)) S.subjects = [];
+function paintSubjects() {
+  const all = [...STARTERS, ...S.subjects];
+  if (!all.includes(S.subject)) S.subject = all[0];
+  $('subject').replaceChildren(...all.map((name) => new Option(name, name)), new Option('+ Add your own…', ADD));
+  $('subject').value = S.subject;
+  $('subjectRemove').hidden = !S.subjects.includes(S.subject);
+}
+function closeSubjectForm() {
+  $('subjectForm').hidden = true;
+  $('subjectName').value = '';
+  $('subject').parentElement.hidden = false;
+  paintSubjects();
+  $('subject').focus();
+}
+$('subject').onchange = () => {
+  if ($('subject').value === ADD) {
+    $('subject').parentElement.hidden = true;
+    $('subjectRemove').hidden = true;
+    $('subjectForm').hidden = false;
+    $('subjectName').focus();
+    return;
+  }
+  S.subject = $('subject').value;
+  saveSettings();
+  paintSubjects();
+};
+$('subjectForm').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('subjectName').value.trim();
+  if (!name) return;
+  const existing = [...STARTERS, ...S.subjects].find((s) => s.toLowerCase() === name.toLowerCase());
+  if (!existing) S.subjects.push(name);
+  S.subject = existing || name;
+  saveSettings();
+  closeSubjectForm();
+};
+$('subjectCancel').onclick = closeSubjectForm;
+$('subjectName').onkeydown = (e) => { if (e.key === 'Escape') closeSubjectForm(); };
+$('subjectRemove').onclick = () => {
+  S.subjects = S.subjects.filter((s) => s !== S.subject);
+  S.subject = STARTERS[0];
+  saveSettings();
+  paintSubjects();
+};
+paintSubjects();
 
 /* ---------- goals ---------- */
 const GKEY = 'nook.goals.v1', SUGGEST = ['Read a chapter', 'Revise my notes', 'One focus session', 'Tidy my desk'];

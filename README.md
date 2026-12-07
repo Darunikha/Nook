@@ -2,7 +2,7 @@
 
 A scrapbook study journal. The left page holds today: a focus timer and your goals. The right page is for notes. Divider tabs open the other spreads.
 
-- **Timer:** 25, 50 or 5 minutes, with pause and reset.
+- **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects.
 - **Goals:** up to 12 a day. Each day starts with a fresh list.
 - **Notes:** titled pages that save as you type, with a contents list under My Notes.
 - **Settings:** default session length, reduce motion, copy or export your notes, clear the notebook.

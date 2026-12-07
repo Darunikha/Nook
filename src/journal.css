@@ -89,7 +89,12 @@ h2 { font-size: 21px; }
 .bar { height: 3px; max-width: 270px; margin: 4px auto 6px; background: rgba(201,143,150,.3); }
 .bar i { display: block; width: 0; height: 100%; background: var(--rose); }
 .subject { display: block; font: 500 20px var(--hand); color: var(--soft); margin-bottom: 10px; }
-.subject select { border: 0; border-bottom: 1.5px dashed var(--taupe); background: transparent; font: 700 20px var(--hand); color: var(--brown); cursor: pointer; }
+.subject option { background: var(--ivory); color: var(--brown); }
+.subject .link { margin-left: 10px; }
+.subject form { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.subject input { width: 190px; border: 0; border-bottom: 1.5px dashed var(--taupe); background: transparent; font: 700 20px var(--hand); text-align: center; }
+.subject form button { border: 1px solid var(--taupe); background: var(--ivory); border-radius: 99px; padding: 2px 12px; font: 600 13px var(--body); color: var(--brown); }
+.subject select { max-width: 220px; border: 0; border-bottom: 1.5px dashed var(--taupe); background: transparent; font: 700 20px var(--hand); color: var(--brown); cursor: pointer; }
 .btn { border: 1.5px solid var(--brown); background: transparent; border-radius: 99px; padding: 8px 22px; font-weight: 700; font-size: 14px; }
 .btn.main { background: var(--brown); color: var(--ivory); min-width: 126px; }
 

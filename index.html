@@ -69,7 +69,11 @@
           </div>
           <div class="time" id="time" role="timer">25:00</div>
           <div class="bar" aria-hidden="true"><i id="fill"></i></div>
-          <label class="subject">studying <select id="subject"><option>Biology</option><option>Literature</option><option>Maths</option><option>History</option><option>Art</option></select></label>
+          <div class="subject">
+            <label>studying <select id="subject"></select></label>
+            <button type="button" class="link" id="subjectRemove" hidden>remove</button>
+            <form id="subjectForm" autocomplete="off" hidden><input id="subjectName" maxlength="30" placeholder="name your subject" aria-label="New subject name"><button type="submit">Add</button><button type="button" id="subjectCancel" aria-label="Cancel">×</button></form>
+          </div>
           <div class="actions"><button type="button" class="btn main" id="start">Start</button><button type="button" class="btn" id="reset">Reset</button></div>
           <p class="msg" id="timerMsg" aria-live="polite"></p>
         </div>
