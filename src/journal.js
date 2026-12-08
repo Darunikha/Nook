@@ -1,5 +1,7 @@
 // Nook study journal. Saved data keeps the same keys and shapes as earlier versions of the app.
 import { putPhoto, getPhoto, deletePhotos, shrink } from './photos.js';
+import { render, toDocx, titleOf } from './document.js';
+import { claudeSample, claudeDownloads, transcribe, explain } from './transcribe.js';
 const $ = (id) => document.getElementById(id);
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
@@ -212,6 +214,7 @@ function paintNote() {
   noteStatus();
   paintContents();
   $('photoMsg').textContent = '';
+  paintDocRow();
   paintPhotos();
 }
 function turnTo(i) { N.cur = i; store.set(NKEY, N); paintNote(); }
@@ -224,7 +227,7 @@ $('prev').onclick = () => turnTo(N.cur - 1);
 $('next').onclick = () => turnTo(N.cur + 1);
 $('new').onclick = () => {
   const last = N.pages[N.pages.length - 1];
-  if (last.title || last.text || last.photos?.length) N.pages.push(blank());
+  if (last.title || last.text || last.photos?.length || last.doc) N.pages.push(blank());
   turnTo(N.pages.length - 1);
   $('text').focus();
 };
@@ -237,7 +240,7 @@ $('del').onclick = () => {
     return;
   }
   deletePhotos(p.photos || []);
-  if (N.pages.length === 1) Object.assign(p, { title: '', text: '', photos: [] }); else N.pages.splice(N.cur, 1);
+  if (N.pages.length === 1) Object.assign(p, { title: '', text: '', photos: [], doc: undefined }); else N.pages.splice(N.cur, 1);
   turnTo(Math.min(N.cur, N.pages.length - 1));
 };
 
@@ -279,6 +282,7 @@ async function addPhotos(files) {
   }
   $('addPhoto').disabled = false;
   paintContents();
+  paintDocRow();
   await paintPhotos();
   $('photoMsg').textContent = full ? 'This browser could not save the photo. Its storage may be full or blocked.'
     : failed.length ? `Could not read ${failed.join(', ')}. Try a JPG or PNG.` : '';
@@ -326,7 +330,110 @@ $('vRemove').onclick = async () => {
   $('viewer').close();
   await deletePhotos([id]);
   paintContents();
+  paintDocRow();
   paintPhotos();
+};
+
+/* ---------- photos typed up into a document ---------- */
+let docPage = null, writing = null;
+function paintDocRow() {
+  const p = N.pages[N.cur], photos = p.photos?.length || 0;
+  $('docRow').hidden = !photos && !p.doc;
+  $('docMake').hidden = !!p.doc;
+  $('docOpen').hidden = !p.doc;
+}
+function docButtons(busy) {
+  const has = !!docPage?.doc;
+  $('dStop').hidden = !busy;
+  for (const id of ['dEdit', 'dSave', 'dCopy']) $(id).hidden = busy || !has;
+  $('dRedo').hidden = busy || !docPage?.photos?.length;
+  $('dRedo').textContent = has ? 'Redo from photos' : 'Try again';
+}
+function showDoc(text) {
+  $('dSource').hidden = true;
+  $('dPaper').hidden = false;
+  $('dEdit').textContent = 'Edit';
+  render($('dPaper'), text);
+}
+function openDoc(page) {
+  docPage = page;
+  $('dStatus').textContent = '';
+  showDoc(page.doc?.text || '');
+  docButtons(false);
+  if (!$('docView').open) $('docView').showModal();
+}
+async function writeUp(page) {
+  openDoc(page);
+  const sample = await claudeSample;
+  if (!sample) { $('dStatus').textContent = 'Reading photos needs Claude, so it only works on your published page opened on claude.ai.'; return; }
+  const control = new AbortController();
+  writing = control;
+  docButtons(true);
+  $('dStatus').textContent = 'Reading your notes… this can take a minute.';
+  render($('dPaper'), '');
+  try {
+    const blobs = (await Promise.all((page.photos || []).map(getPhoto))).filter(Boolean);
+    if (!blobs.length) throw { code: 'image_rejected' };
+    const result = await transcribe(sample, blobs, S.subject, {
+      signal: control.signal,
+      onText(text) { if (writing === control) { $('dStatus').textContent = 'Writing…'; render($('dPaper'), text); } },
+    });
+    if (!N.pages.includes(page)) return;
+    page.doc = { text: result.text, made: Date.now() };
+    if (!page.title) page.title = titleOf(result.text, '').slice(0, 60);
+    const saved = store.set(NKEY, N);
+    if (writing !== control) return;
+    showDoc(result.text);
+    $('dStatus').textContent = !saved ? 'Written, but this browser could not save it. Copy or download it now.'
+      : result.truncated ? 'This was cut short. Put fewer photos on one page and redo.' : 'Check it against your photos: handwriting can be misread.';
+    if (page === N.pages[N.cur]) paintNote();
+  } catch (e) {
+    if (writing !== control) return;
+    showDoc(page.doc?.text || e.text || '');
+    $('dStatus').textContent = e.code === 'cancelled' ? 'Stopped.' : explain(e.code);
+  } finally {
+    if (writing === control) { writing = null; docButtons(false); }
+  }
+}
+$('docMake').onclick = () => writeUp(N.pages[N.cur]);
+$('docOpen').onclick = () => openDoc(N.pages[N.cur]);
+$('dRedo').onclick = () => writeUp(docPage);
+$('dStop').onclick = () => writing?.abort();
+$('dClose').onclick = () => $('docView').close();
+$('docView').addEventListener('close', () => { writing?.abort(); writing = null; });
+$('dEdit').onclick = () => {
+  if (!$('dSource').hidden) { showDoc(docPage.doc.text); return; }
+  $('dSource').value = docPage.doc.text;
+  $('dSource').hidden = false;
+  $('dPaper').hidden = true;
+  $('dEdit').textContent = 'Done editing';
+  $('dSource').focus();
+};
+$('dSource').oninput = () => {
+  docPage.doc.text = $('dSource').value;
+  $('dStatus').textContent = store.set(NKEY, N) ? 'Saved' : 'This browser is not saving your changes.';
+};
+$('dCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(docPage.doc.text); $('dStatus').textContent = 'Document copied.'; }
+  catch { $('dStatus').textContent = 'Copying was blocked in this view.'; }
+};
+$('dSave').onclick = async () => {
+  const name = titleOf(docPage.doc.text, docPage.title || 'My notes').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'My notes';
+  const data = toDocx(docPage.doc.text), filename = `${name}.docx`;
+  const downloads = await claudeDownloads;
+  try {
+    if (downloads) await downloads.save({ filename, data });
+    else {
+      const a = el('a', { href: URL.createObjectURL(data), download: filename });
+      $('docView').append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    $('dStatus').textContent = `Saved ${filename}`;
+  } catch (e) {
+    $('dStatus').textContent = e.code === 'declined' ? 'Download cancelled.' : 'The file could not be saved here. Use Copy instead.';
+  }
 };
 
 /* ---------- settings ---------- */
@@ -345,7 +452,7 @@ $('setLen').onclick = (e) => {
 };
 $('setMotion').onchange = () => { S.reduce = $('setMotion').checked; saveSettings(); paintSettings(); };
 const notesAsText = () => ['Nook notebook', `Exported ${new Date().toLocaleString()}`, '',
-  ...N.pages.flatMap((p, i) => [`--- Page ${i + 1}${p.title ? `: ${p.title}` : ''} (${longDate(p.created)}) ---`, p.text || '(blank)', ...(p.photos?.length ? [`[${p.photos.length} photo(s) not included]`] : []), ''])].join('\n');
+  ...N.pages.flatMap((p, i) => [`--- Page ${i + 1}${p.title ? `: ${p.title}` : ''} (${longDate(p.created)}) ---`, p.text || '(blank)', ...(p.doc ? ['', p.doc.text] : []), ...(p.photos?.length ? [`[${p.photos.length} photo(s) not included]`] : []), ''])].join('\n');
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(notesAsText()); $('dataMsg').textContent = 'All notes copied.'; }
   catch { $('dataMsg').textContent = 'Copying was blocked. Try Export as text.'; }

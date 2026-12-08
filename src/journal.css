@@ -138,7 +138,7 @@ h2 { font-size: 21px; }
 #title { width: 100%; border: 0; background: none; padding: 2px 0 6px; font: 600 25px var(--display); }
 .ruled { width: 100%; border: 0; resize: none; padding: 0; font: 500 23px/34px var(--hand); background: repeating-linear-gradient(transparent 0 33px, var(--line) 33px 34px) local; }
 #text { flex: 1; min-height: 340px; }
-.photos:not([hidden]) ~ #text { min-height: 204px; }
+.photos:not([hidden]) ~ #text { min-height: 168px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-right: 52px; color: var(--soft); font-size: 13px; }
 .contents { list-style: none; padding: 0; margin: 0; max-height: 520px; overflow-y: auto; }
 .contents button { display: flex; gap: 12px; align-items: baseline; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 6px; }
@@ -167,6 +167,29 @@ h2 { font-size: 21px; }
 .viewer-stage { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .viewer-stage.zoomed { display: block; }
 .viewer-stage.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
+
+/* ---------- the typed-up document ---------- */
+.doc-row { margin: 0 0 10px; }
+.doc-make, .doc-open { border: 0; border-radius: 99px; padding: 5px 18px; background: var(--brown); color: var(--ivory); font-weight: 700; font-size: 13px; }
+.doc-open { background: var(--grain), var(--lavender); color: var(--brown); }
+.doc-status { margin: 0; padding: 6px 14px; text-align: center; font-size: 13px; color: var(--soft); min-height: 32px; }
+.doc-scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 24px; }
+.doc-paper { max-width: 680px; min-height: 100%; margin: 0 auto; padding: 34px 44px; background: #fffaf3; box-shadow: 0 3px 14px rgba(89,64,56,.18); overflow-wrap: anywhere; }
+.doc-paper:empty { background: repeating-linear-gradient(transparent 0 33px, var(--line) 33px 34px), #fffaf3; }
+.doc-paper > :first-child { margin-top: 0; }
+.doc-paper h2 { font-size: 28px; margin: 22px 0 12px; }
+.doc-paper h3 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 22px 0 8px; padding-bottom: 3px; border-bottom: 2px solid var(--pink); }
+.doc-paper h4 { font-size: 16px; margin: 16px 0 6px; color: #a8646d; }
+.doc-paper p { margin: 0 0 10px; }
+.doc-paper ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.doc-paper li { position: relative; padding-left: 24px; margin-bottom: 4px; }
+.doc-paper li::before { content: attr(data-marker); position: absolute; left: 4px; color: #a8646d; }
+.doc-paper li.sub-item { margin-left: 24px; }
+.doc-paper table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 14px; }
+.doc-paper th, .doc-paper td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.doc-paper th { background: rgba(235,198,201,.45); }
+.doc-source { display: block; width: 100%; max-width: 768px; height: 100%; margin: 0 auto; padding: 22px; resize: none; border: 1px solid var(--line); background: #fffaf3; font: 400 15px/1.6 var(--body); }
+@media (max-width: 600px) { .doc-paper { padding: 22px 18px; } .doc-scroll { padding: 4px 8px 12px; } }
 
 /* ---------- settings and sounds ---------- */
 .choice { display: flex; gap: 8px; margin: 10px 0 28px; flex-wrap: wrap; }

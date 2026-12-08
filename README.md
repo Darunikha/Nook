@@ -6,10 +6,11 @@ A scrapbook study journal. The left page holds today: a focus timer and your goa
 - **Goals:** up to 12 a day. Each day starts with a fresh list.
 - **Notes:** titled pages that save as you type, with a contents list under My Notes.
 - **Photos:** add pictures of your notes to a page (button, drag and drop, or paste) and open them large to read. They are stored in this browser (IndexedDB) and are not part of the text export.
+- **Write up as a document:** Claude reads the photos on a page and writes an organised document you can edit, copy or download as a Word file. This sends those photos to Claude and works only when the app is opened as a published Claude artifact.
 - **Settings:** default session length, reduce motion, copy or export your notes, clear the notebook.
 - **Study sounds** (under More): rain, fire, wind and a ticking clock, generated in the browser.
 
-Notes, goals and settings are saved in this browser (localStorage). Nothing is sent anywhere. The page loads its fonts from Google Fonts.
+Notes, goals and settings are saved in this browser (localStorage). Nothing is sent anywhere unless you ask for photos to be written up. The page loads its fonts from Google Fonts.
 
 ## Run it
 

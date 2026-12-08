@@ -138,6 +138,10 @@
         <p class="note-date" id="noteDate"></p>
         <input id="title" maxlength="60" placeholder="Title this page" aria-label="Page title" autocomplete="off">
         <ul class="photos" id="photos" aria-label="Photos on this page" hidden></ul>
+        <div class="doc-row" id="docRow" hidden>
+          <button type="button" class="doc-make" id="docMake">write up as a document</button>
+          <button type="button" class="doc-open" id="docOpen">open document</button>
+        </div>
         <textarea id="text" class="ruled" maxlength="4000" placeholder="Write here…" aria-label="Page text"></textarea>
         <p class="msg" id="photoMsg" aria-live="polite"></p>
         <div class="foot"><span id="saved" aria-live="polite"></span><button type="button" class="add-photo" id="addPhoto">+ add photos</button><input type="file" id="photoInput" accept="image/*" multiple hidden><button type="button" class="link" id="del">Delete page</button></div>
@@ -145,7 +149,7 @@
 
       <div data-for="settings">
         <header class="head"><p class="date">your words stay with you</p><h1>Your journal</h1></header>
-        <p class="lead">Notes, goals and settings are saved in this browser only.</p>
+        <p class="lead">Notes, photos, goals and settings are saved in this browser only. Photos go to Claude only when you ask for them to be written up.</p>
         <div class="actions start">
           <button type="button" class="btn" id="copy">Copy all notes</button>
           <button type="button" class="btn" id="export">Export as text</button>
@@ -164,6 +168,21 @@
     </section>
   </main>
 </div>
+<dialog class="viewer doc" id="docView" aria-label="Your typed up notes">
+  <div class="viewer-bar">
+    <button type="button" id="dStop">Stop</button>
+    <button type="button" id="dEdit">Edit</button>
+    <button type="button" id="dSave">Download Word file</button>
+    <button type="button" id="dCopy">Copy</button>
+    <button type="button" id="dRedo">Redo from photos</button>
+    <button type="button" id="dClose">Close</button>
+  </div>
+  <p class="doc-status" id="dStatus" aria-live="polite"></p>
+  <div class="doc-scroll">
+    <article class="doc-paper" id="dPaper"></article>
+    <textarea class="doc-source" id="dSource" aria-label="Edit the document" hidden></textarea>
+  </div>
+</dialog>
 <dialog class="viewer" id="viewer" aria-label="Photo of your notes">
   <div class="viewer-bar">
     <button type="button" id="vPrev" aria-label="Previous photo">‹</button>
