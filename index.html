@@ -139,8 +139,17 @@
         <input id="title" maxlength="60" placeholder="Title this page" aria-label="Page title" autocomplete="off">
         <ul class="photos" id="photos" aria-label="Photos on this page" hidden></ul>
         <div class="doc-row" id="docRow" hidden>
-          <button type="button" class="doc-make" id="docMake">write up as a document</button>
-          <button type="button" class="doc-open" id="docOpen">open document</button>
+          <div class="doc-tools">
+            <button type="button" class="doc-make" id="docMake">write up as a document</button>
+            <button type="button" class="link" id="docStop">stop</button>
+            <button type="button" class="link" id="docExpand">read larger</button>
+            <button type="button" class="link" id="docEdit">edit</button>
+            <button type="button" class="link" id="docSave">download Word</button>
+            <button type="button" class="link" id="docCopy">copy</button>
+            <button type="button" class="link" id="docRedo">redo</button>
+          </div>
+          <p class="doc-note" id="docStatus" aria-live="polite"></p>
+          <article class="doc-paper inline" id="docInline" tabindex="0" aria-label="Your typed up notes"></article>
         </div>
         <textarea id="text" class="ruled" maxlength="4000" placeholder="Write here…" aria-label="Page text"></textarea>
         <p class="msg" id="photoMsg" aria-live="polite"></p>
@@ -170,11 +179,9 @@
 </div>
 <dialog class="viewer doc" id="docView" aria-label="Your typed up notes">
   <div class="viewer-bar">
-    <button type="button" id="dStop">Stop</button>
     <button type="button" id="dEdit">Edit</button>
     <button type="button" id="dSave">Download Word file</button>
     <button type="button" id="dCopy">Copy</button>
-    <button type="button" id="dRedo">Redo from photos</button>
     <button type="button" id="dClose">Close</button>
   </div>
   <p class="doc-status" id="dStatus" aria-live="polite"></p>

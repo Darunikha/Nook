@@ -334,107 +334,123 @@ $('vRemove').onclick = async () => {
   paintPhotos();
 };
 
-/* ---------- photos typed up into a document ---------- */
-let docPage = null, writing = null;
+/* ---------- photos typed up into a document, shown on the note page ---------- */
+let docPage = null, writing = null;                  // writing: { page, control, text }
+const notices = new WeakMap();                        // last message for each note page
 function paintDocRow() {
-  const p = N.pages[N.cur], photos = p.photos?.length || 0;
-  $('docRow').hidden = !photos && !p.doc;
-  $('docMake').hidden = !!p.doc;
-  $('docOpen').hidden = !p.doc;
+  const p = N.pages[N.cur], busy = writing?.page === p, has = !!p.doc;
+  const text = busy ? writing.text : p.doc?.text || notices.get(p)?.partial || '';
+  $('docRow').hidden = !p.photos?.length && !has;
+  $('docMake').hidden = busy || has;
+  $('docMake').disabled = !!writing;
+  $('docStop').hidden = !busy;
+  for (const id of ['docExpand', 'docEdit', 'docSave', 'docCopy']) $(id).hidden = busy || !has;
+  $('docRedo').hidden = busy || !has || !p.photos?.length;
+  $('docRedo').disabled = !!writing;
+  $('docStatus').textContent = busy ? (writing.text ? 'Writing…' : 'Reading your notes… this can take a minute.') : notices.get(p)?.message || '';
+  $('docInline').hidden = !text;
+  render($('docInline'), text);
+  $('text').closest('.notes').classList.toggle('has-doc', !!text);
+  $('text').placeholder = text ? 'Add your own notes here…' : 'Write here…';
 }
-function docButtons(busy) {
-  const has = !!docPage?.doc;
-  $('dStop').hidden = !busy;
-  for (const id of ['dEdit', 'dSave', 'dCopy']) $(id).hidden = busy || !has;
-  $('dRedo').hidden = busy || !docPage?.photos?.length;
-  $('dRedo').textContent = has ? 'Redo from photos' : 'Try again';
-}
-function showDoc(text) {
-  $('dSource').hidden = true;
-  $('dPaper').hidden = false;
-  $('dEdit').textContent = 'Edit';
-  render($('dPaper'), text);
-}
-function openDoc(page) {
-  docPage = page;
-  $('dStatus').textContent = '';
-  showDoc(page.doc?.text || '');
-  docButtons(false);
-  if (!$('docView').open) $('docView').showModal();
+function say(page, message, partial = '') {
+  notices.set(page, { message, partial });
+  if (page === N.pages[N.cur]) paintDocRow();
 }
 async function writeUp(page) {
-  openDoc(page);
-  const sample = await claudeSample;
-  if (!sample) { $('dStatus').textContent = 'Reading photos needs Claude, so it only works on your published page opened on claude.ai.'; return; }
-  const control = new AbortController();
-  writing = control;
-  docButtons(true);
-  $('dStatus').textContent = 'Reading your notes… this can take a minute.';
-  render($('dPaper'), '');
+  if (writing) return;
+  const job = { page, control: new AbortController(), text: '' };
+  writing = job;
+  notices.delete(page);
+  paintDocRow();
   try {
+    const sample = await claudeSample;
+    if (!sample) throw { code: 'no_claude' };
     const blobs = (await Promise.all((page.photos || []).map(getPhoto))).filter(Boolean);
     if (!blobs.length) throw { code: 'image_rejected' };
+    if (job.control.signal.aborted) throw { code: 'cancelled' };
     const result = await transcribe(sample, blobs, S.subject, {
-      signal: control.signal,
-      onText(text) { if (writing === control) { $('dStatus').textContent = 'Writing…'; render($('dPaper'), text); } },
+      signal: job.control.signal,
+      onText(text) { job.text = text; if (page === N.pages[N.cur]) paintDocRow(); },
     });
+    writing = null;
     if (!N.pages.includes(page)) return;
     page.doc = { text: result.text, made: Date.now() };
     if (!page.title) page.title = titleOf(result.text, '').slice(0, 60);
     const saved = store.set(NKEY, N);
-    if (writing !== control) return;
-    showDoc(result.text);
-    $('dStatus').textContent = !saved ? 'Written, but this browser could not save it. Copy or download it now.'
-      : result.truncated ? 'This was cut short. Put fewer photos on one page and redo.' : 'Check it against your photos: handwriting can be misread.';
-    if (page === N.pages[N.cur]) paintNote();
+    say(page, !saved ? 'Written, but this browser could not save it. Copy or download it now.'
+      : result.truncated ? 'This was cut short. Put fewer photos on one page and redo.' : 'Check it against your photos: handwriting can be misread.');
+    if (page === N.pages[N.cur]) { $('title').value = page.title; paintContents(); }
   } catch (e) {
-    if (writing !== control) return;
-    showDoc(page.doc?.text || e.text || '');
-    $('dStatus').textContent = e.code === 'cancelled' ? 'Stopped.' : explain(e.code);
+    writing = null;
+    const message = e.code === 'cancelled' ? 'Stopped.'
+      : e.code === 'no_claude' ? 'Reading photos needs Claude, so it only works on your published page opened on claude.ai.' : explain(e.code);
+    say(page, message, e.text || job.text);
   } finally {
-    if (writing === control) { writing = null; docButtons(false); }
+    paintDocRow();
   }
 }
-$('docMake').onclick = () => writeUp(N.pages[N.cur]);
-$('docOpen').onclick = () => openDoc(N.pages[N.cur]);
-$('dRedo').onclick = () => writeUp(docPage);
-$('dStop').onclick = () => writing?.abort();
-$('dClose').onclick = () => $('docView').close();
-$('docView').addEventListener('close', () => { writing?.abort(); writing = null; });
-$('dEdit').onclick = () => {
-  if (!$('dSource').hidden) { showDoc(docPage.doc.text); return; }
+$('docMake').onclick = $('docRedo').onclick = () => writeUp(N.pages[N.cur]);
+$('docStop').onclick = () => writing?.control.abort();
+
+// the larger view, also used for editing
+function showDoc() {
+  $('dSource').hidden = true;
+  $('dPaper').hidden = false;
+  $('dEdit').textContent = 'Edit';
+  render($('dPaper'), docPage.doc.text);
+}
+function editDoc() {
   $('dSource').value = docPage.doc.text;
   $('dSource').hidden = false;
   $('dPaper').hidden = true;
   $('dEdit').textContent = 'Done editing';
   $('dSource').focus();
-};
+}
+function openDoc() {
+  docPage = N.pages[N.cur];
+  $('dStatus').textContent = '';
+  showDoc();
+  $('docView').showModal();
+}
+$('docExpand').onclick = openDoc;
+$('docEdit').onclick = () => { openDoc(); editDoc(); };
+$('dEdit').onclick = () => ($('dSource').hidden ? editDoc() : showDoc());
+$('dClose').onclick = () => $('docView').close();
+$('docView').addEventListener('close', paintDocRow);
 $('dSource').oninput = () => {
   docPage.doc.text = $('dSource').value;
   $('dStatus').textContent = store.set(NKEY, N) ? 'Saved' : 'This browser is not saving your changes.';
 };
-$('dCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText(docPage.doc.text); $('dStatus').textContent = 'Document copied.'; }
-  catch { $('dStatus').textContent = 'Copying was blocked in this view.'; }
-};
-$('dSave').onclick = async () => {
-  const name = titleOf(docPage.doc.text, docPage.title || 'My notes').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'My notes';
-  const data = toDocx(docPage.doc.text), filename = `${name}.docx`;
+
+async function copyDoc(page, report) {
+  try { await navigator.clipboard.writeText(page.doc.text); report('Document copied.'); }
+  catch { report('Copying was blocked in this view.'); }
+}
+async function saveDoc(page, report) {
+  const name = titleOf(page.doc.text, page.title || 'My notes').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'My notes';
+  const data = toDocx(page.doc.text), filename = `${name}.docx`;
   const downloads = await claudeDownloads;
   try {
     if (downloads) await downloads.save({ filename, data });
     else {
       const a = el('a', { href: URL.createObjectURL(data), download: filename });
-      $('docView').append(a);
+      document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
-    $('dStatus').textContent = `Saved ${filename}`;
+    report(`Saved ${filename}`);
   } catch (e) {
-    $('dStatus').textContent = e.code === 'declined' ? 'Download cancelled.' : 'The file could not be saved here. Use Copy instead.';
+    report(e.code === 'declined' ? 'Download cancelled.' : 'The file could not be saved here. Use Copy instead.');
   }
-};
+}
+const inDialog = (message) => { $('dStatus').textContent = message; };
+const onPage = (message) => { $('docStatus').textContent = message; };
+$('dCopy').onclick = () => copyDoc(docPage, inDialog);
+$('dSave').onclick = () => saveDoc(docPage, inDialog);
+$('docCopy').onclick = () => copyDoc(N.pages[N.cur], onPage);
+$('docSave').onclick = () => saveDoc(N.pages[N.cur], onPage);
 
 /* ---------- settings ---------- */
 function paintSettings() {

@@ -169,9 +169,11 @@ h2 { font-size: 21px; }
 .viewer-stage.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
 
 /* ---------- the typed-up document ---------- */
-.doc-row { margin: 0 0 10px; }
-.doc-make, .doc-open { border: 0; border-radius: 99px; padding: 5px 18px; background: var(--brown); color: var(--ivory); font-weight: 700; font-size: 13px; }
-.doc-open { background: var(--grain), var(--lavender); color: var(--brown); }
+.doc-row { flex: none; margin: 0 0 12px; }
+.doc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.doc-make { border: 0; border-radius: 99px; padding: 5px 18px; background: var(--brown); color: var(--ivory); font-weight: 700; font-size: 13px; }
+.doc-note { margin: 4px 0 6px; font-size: 12px; color: var(--soft); }
+.doc-note:empty { display: none; }
 .doc-status { margin: 0; padding: 6px 14px; text-align: center; font-size: 13px; color: var(--soft); min-height: 32px; }
 .doc-scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 24px; }
 .doc-paper { max-width: 680px; min-height: 100%; margin: 0 auto; padding: 34px 44px; background: #fffaf3; box-shadow: 0 3px 14px rgba(89,64,56,.18); overflow-wrap: anywhere; }
@@ -189,6 +191,12 @@ h2 { font-size: 21px; }
 .doc-paper th, .doc-paper td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .doc-paper th { background: rgba(235,198,201,.45); }
 .doc-source { display: block; width: 100%; max-width: 768px; height: 100%; margin: 0 auto; padding: 22px; resize: none; border: 1px solid var(--line); background: #fffaf3; font: 400 15px/1.6 var(--body); }
+/* the same document, sitting on the note page itself */
+.doc-paper.inline { max-width: none; min-height: 0; max-height: max(320px, 52vh); overflow-y: auto; margin: 6px 0 0; padding: 18px 20px; font-size: 14.5px; line-height: 1.5; border-radius: 3px; scrollbar-width: thin; scrollbar-color: var(--pink) transparent; }
+.doc-paper.inline h2 { font-size: 22px; margin: 14px 0 8px; }
+.doc-paper.inline h3 { font-size: 16px; margin: 14px 0 6px; }
+.doc-paper.inline h4 { font-size: 14.5px; margin: 10px 0 4px; }
+.notes.has-doc #text { min-height: 136px; }
 @media (max-width: 600px) { .doc-paper { padding: 22px 18px; } .doc-scroll { padding: 4px 8px 12px; } }
 
 /* ---------- settings and sounds ---------- */
