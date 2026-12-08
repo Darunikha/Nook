@@ -65,7 +65,8 @@ button:disabled { opacity: .38; cursor: default; }
 .center { text-align: center; }
 .sticker { display: grid; place-content: center; text-align: center; border-radius: 50%; width: 168px; height: 168px; margin: 90px auto 22px; background: var(--grain), var(--pink); border: 5px solid #fffaf3; box-shadow: 0 3px 8px rgba(89,64,56,.25); font: 700 34px/1.05 var(--hand); transform: rotate(-8deg); }
 
-.sticker.mini { position: absolute; z-index: 4; right: 46px; bottom: 22px; width: 88px; height: 88px; margin: 0; border-width: 4px; font-size: 20px; background: var(--grain), var(--lavender); transform: rotate(9deg); pointer-events: none; }
+.today { padding-bottom: 10px; } /* keeps the tilted sticker clear of the goal links */
+.sticker.mini { position: relative; z-index: 4; flex: none; align-self: flex-end; width: 88px; height: 88px; margin: auto -10px -42px 0; border-width: 4px; font-size: 20px; background: var(--grain), var(--lavender); transform: rotate(9deg); pointer-events: none; }
 
 /* ---------- type ---------- */
 h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 1.15; }
