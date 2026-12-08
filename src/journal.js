@@ -53,39 +53,78 @@ $('reset').onclick = resetTimer;
 $('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) { minutes = +b.dataset.min; resetTimer(); } };
 
 /* subjects: a starter list plus your own */
-const STARTERS = ['Biology', 'Literature', 'Maths', 'History', 'Art'], ADD = '__add';
+const STARTERS = ['Biology', 'Literature', 'Maths', 'History', 'Art'];
+const DOTS = ['#a9b596', '#C98F96', '#9ea6c0', '#d3ac6b', '#C9BBD4', '#A58C80'];
 if (!Array.isArray(S.subjects)) S.subjects = [];
+const subjects = () => [...STARTERS, ...S.subjects];
+const dotFor = (name) => DOTS[Math.max(0, subjects().indexOf(name)) % DOTS.length];
 function paintSubjects() {
-  const all = [...STARTERS, ...S.subjects];
-  if (!all.includes(S.subject)) S.subject = all[0];
-  $('subject').replaceChildren(...all.map((name) => new Option(name, name)), new Option('+ Add your own…', ADD));
-  $('subject').value = S.subject;
-  $('subjectRemove').hidden = !S.subjects.includes(S.subject);
+  if (!subjects().includes(S.subject)) S.subject = STARTERS[0];
+  $('subjectBtn').textContent = S.subject;
+  $('subjectBtn').style.setProperty('--dot', dotFor(S.subject));
+  $('subjectList').replaceChildren(...subjects().map((name) => {
+    const choose = el('button', { type: 'button', className: 'opt', textContent: name, onclick() { S.subject = name; saveSettings(); paintSubjects(); closeMenu(true); } });
+    choose.style.setProperty('--dot', dotFor(name));
+    choose.setAttribute('aria-pressed', String(name === S.subject));
+    const item = el('li', {}, choose);
+    if (S.subjects.includes(name)) {
+      const remove = el('button', {
+        type: 'button', className: 'x', textContent: '×',
+        onclick(e) {
+          e.stopPropagation();
+          S.subjects = S.subjects.filter((x) => x !== name);
+          saveSettings();
+          paintSubjects();
+          $('subjectAdd').focus();
+        },
+      });
+      remove.setAttribute('aria-label', `Remove ${name}`);
+      item.append(remove);
+    }
+    return item;
+  }));
+}
+function openMenu() {
+  $('subjectMenu').hidden = false;
+  $('subjectBtn').setAttribute('aria-expanded', 'true');
+  $('subjectList').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  $('subjectMenu').scrollIntoView({ block: 'nearest' });
+}
+function closeMenu(refocus) {
+  $('subjectMenu').hidden = true;
+  $('subjectBtn').setAttribute('aria-expanded', 'false');
+  if (refocus) $('subjectBtn').focus();
 }
 function closeSubjectForm() {
   $('subjectForm').hidden = true;
   $('subjectName').value = '';
-  $('subject').parentElement.hidden = false;
+  $('picker').hidden = false;
   paintSubjects();
-  $('subject').focus();
+  $('subjectBtn').focus();
 }
-$('subject').onchange = () => {
-  if ($('subject').value === ADD) {
-    $('subject').parentElement.hidden = true;
-    $('subjectRemove').hidden = true;
-    $('subjectForm').hidden = false;
-    $('subjectName').focus();
-    return;
-  }
-  S.subject = $('subject').value;
-  saveSettings();
-  paintSubjects();
+$('subjectBtn').onclick = () => ($('subjectMenu').hidden ? openMenu() : closeMenu());
+$('subjectAdd').onclick = () => {
+  closeMenu();
+  $('picker').hidden = true;
+  $('subjectForm').hidden = false;
+  $('subjectName').focus();
 };
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#picker')) closeMenu(); });
+$('picker').addEventListener('focusout', (e) => { if (e.relatedTarget && !$('picker').contains(e.relatedTarget)) closeMenu(); });
+$('picker').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMenu(true);
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  if ($('subjectMenu').hidden) return openMenu();
+  const items = [...$('subjectMenu').querySelectorAll('.opt, .slip-add')];
+  const at = items.indexOf(document.activeElement);
+  items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+});
 $('subjectForm').onsubmit = (e) => {
   e.preventDefault();
   const name = $('subjectName').value.trim();
   if (!name) return;
-  const existing = [...STARTERS, ...S.subjects].find((s) => s.toLowerCase() === name.toLowerCase());
+  const existing = subjects().find((x) => x.toLowerCase() === name.toLowerCase());
   if (!existing) S.subjects.push(name);
   S.subject = existing || name;
   saveSettings();
@@ -93,12 +132,6 @@ $('subjectForm').onsubmit = (e) => {
 };
 $('subjectCancel').onclick = closeSubjectForm;
 $('subjectName').onkeydown = (e) => { if (e.key === 'Escape') closeSubjectForm(); };
-$('subjectRemove').onclick = () => {
-  S.subjects = S.subjects.filter((s) => s !== S.subject);
-  S.subject = STARTERS[0];
-  saveSettings();
-  paintSubjects();
-};
 paintSubjects();
 
 /* ---------- goals ---------- */

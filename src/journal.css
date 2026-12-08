@@ -88,13 +88,28 @@ h2 { font-size: 21px; }
 .time { font: 600 clamp(58px, 5.6vw, 78px)/1.1 var(--display); font-variant-numeric: tabular-nums; margin-top: 4px; }
 .bar { height: 3px; max-width: 270px; margin: 4px auto 6px; background: rgba(201,143,150,.3); }
 .bar i { display: block; width: 0; height: 100%; background: var(--rose); }
-.subject { display: block; font: 500 20px var(--hand); color: var(--soft); margin-bottom: 10px; }
-.subject option { background: var(--ivory); color: var(--brown); }
-.subject .link { margin-left: 10px; }
+.subject { font: 500 20px var(--hand); color: var(--soft); margin-bottom: 10px; }
+.picker { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.pick { display: inline-flex; align-items: center; gap: 8px; max-width: 230px; border: 0; border-radius: 99px; padding: 1px 14px; background: var(--grain), var(--ivory); box-shadow: 0 2px 5px rgba(89,64,56,.18); font: 700 20px var(--hand); color: var(--brown); overflow-wrap: anywhere; }
+.pick::before, .opt::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--dot); }
+.pick::after { content: ""; flex: none; width: 6px; height: 6px; border: solid var(--soft); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+/* the list: a lined paper slip taped over the page */
+.slip { position: absolute; z-index: 12; top: calc(100% + 16px); left: 50%; width: 250px; margin-left: -125px; padding: 18px 16px 12px; text-align: left; background: var(--grain), var(--blot), var(--ivory); border-radius: 3px; box-shadow: 0 1px 0 #d9c8b8, 0 16px 34px rgba(89,64,56,.32); transform: rotate(-1deg); animation: turn .2s ease both; }
+.slip .tape.small { top: -11px; left: calc(50% - 39px); }
+.slip-bow { position: absolute; width: 36px; height: 25px; right: -9px; top: -9px; transform: rotate(18deg); }
+.slip p { margin: 0 0 2px; text-align: center; font: 700 19px var(--hand); color: #a8646d; }
+.slip ul { list-style: none; margin: 0; padding: 0; max-height: 232px; overflow-y: auto; }
+.slip li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.opt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 5px 6px; text-align: left; font: 500 21px/1.2 var(--hand); color: var(--brown); overflow-wrap: anywhere; }
+.opt:hover, .opt:focus-visible { background: rgba(235,198,201,.4); }
+.opt[aria-pressed="true"] { font-weight: 700; background: linear-gradient(transparent 52%, var(--pink) 52% 86%, transparent 86%); }
+.opt[aria-pressed="true"]::after { content: "♡"; margin-left: auto; color: #a8646d; }
+.opt:focus-visible, .slip-add:focus-visible { outline: 1.5px dashed var(--rose); outline-offset: -2px; border-radius: 6px; }
+.slip-add { width: 100%; margin-top: 10px; border: 1.5px dashed var(--rose); border-radius: 99px; background: rgba(235,198,201,.28); padding: 3px 10px; font: 700 19px var(--hand); color: var(--brown); }
+.slip-add:hover { background: var(--pink); }
 .subject form { display: flex; justify-content: center; align-items: center; gap: 6px; }
 .subject input { width: 190px; border: 0; border-bottom: 1.5px dashed var(--taupe); background: transparent; font: 700 20px var(--hand); text-align: center; }
 .subject form button { border: 1px solid var(--taupe); background: var(--ivory); border-radius: 99px; padding: 2px 12px; font: 600 13px var(--body); color: var(--brown); }
-.subject select { max-width: 220px; border: 0; border-bottom: 1.5px dashed var(--taupe); background: transparent; font: 700 20px var(--hand); color: var(--brown); cursor: pointer; }
 .btn { border: 1.5px solid var(--brown); background: transparent; border-radius: 99px; padding: 8px 22px; font-weight: 700; font-size: 14px; }
 .btn.main { background: var(--brown); color: var(--ivory); min-width: 126px; }
 

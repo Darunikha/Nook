@@ -70,8 +70,17 @@
           <div class="time" id="time" role="timer">25:00</div>
           <div class="bar" aria-hidden="true"><i id="fill"></i></div>
           <div class="subject">
-            <label>studying <select id="subject"></select></label>
-            <button type="button" class="link" id="subjectRemove" hidden>remove</button>
+            <div class="picker" id="picker">
+              <span>studying</span>
+              <button type="button" class="pick" id="subjectBtn" aria-haspopup="true" aria-expanded="false" aria-controls="subjectMenu"></button>
+              <div class="slip" id="subjectMenu" hidden>
+                <i class="tape small" aria-hidden="true"></i>
+                <svg class="slip-bow" aria-hidden="true"><use href="#bow"/></svg>
+                <p>what are we studying?</p>
+                <ul id="subjectList"></ul>
+                <button type="button" class="slip-add" id="subjectAdd">+ add your own</button>
+              </div>
+            </div>
             <form id="subjectForm" autocomplete="off" hidden><input id="subjectName" maxlength="30" placeholder="name your subject" aria-label="New subject name"><button type="submit">Add</button><button type="button" id="subjectCancel" aria-label="Cancel">×</button></form>
           </div>
           <div class="actions"><button type="button" class="btn main" id="start">Start</button><button type="button" class="btn" id="reset">Reset</button></div>
