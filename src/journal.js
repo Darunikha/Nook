@@ -257,12 +257,6 @@ async function paintPhotos() {
   if (run !== paintRun) return;                       // the page was turned while loading
   for (const p of shown) URL.revokeObjectURL(p.url);
   shown = loaded.filter((p) => p.blob).map((p) => ({ id: p.id, url: URL.createObjectURL(p.blob) }));
-  $('photos').hidden = !shown.length;
-  $('photos').replaceChildren(...shown.map((p, i) => {
-    const b = el('button', { type: 'button', onclick: () => openViewer(i) }, el('img', { src: p.url, alt: '' }));
-    b.setAttribute('aria-label', `Open photo ${i + 1} of ${shown.length}`);
-    return el('li', {}, b);
-  }));
 }
 async function addPhotos(files) {
   const pictures = [...files].filter((f) => f.type.startsWith('image/'));
@@ -281,11 +275,12 @@ async function addPhotos(files) {
     if (!store.set(NKEY, N)) { page.photos.pop(); deletePhotos([id]); full = true; break; }
   }
   $('addPhoto').disabled = false;
+  const added = page.photos?.length;
   paintContents();
   paintDocRow();
   await paintPhotos();
   $('photoMsg').textContent = full ? 'This browser could not save the photo. Its storage may be full or blocked.'
-    : failed.length ? `Could not read ${failed.join(', ')}. Try a JPG or PNG.` : '';
+    : failed.length ? `Could not read ${failed.join(', ')}. Try a JPG or PNG.` : added ? 'Photo added.' : '';
 }
 $('addPhoto').onclick = () => $('photoInput').click();
 $('photoInput').onchange = () => { addPhotos($('photoInput').files).finally(() => { $('photoInput').value = ''; }); };
@@ -314,6 +309,11 @@ function paintViewer() {
   $('vRemove').textContent = 'Remove photo';
 }
 function openViewer(i) { viewing = i; paintViewer(); $('viewer').showModal(); }
+$('viewPhotos').onclick = async () => {
+  await paintPhotos();
+  if (shown.length) openViewer(0);
+  else $('photoMsg').textContent = 'The saved photo could not be found in this browser.';
+};
 $('vPrev').onclick = () => { viewing--; paintViewer(); };
 $('vNext').onclick = () => { viewing++; paintViewer(); };
 $('vClose').onclick = () => $('viewer').close();
@@ -340,7 +340,10 @@ const notices = new WeakMap();                        // last message for each n
 function paintDocRow() {
   const p = N.pages[N.cur], busy = writing?.page === p, has = !!p.doc;
   const text = busy ? writing.text : p.doc?.text || notices.get(p)?.partial || '';
-  $('docRow').hidden = !p.photos?.length && !has;
+  const count = p.photos?.length || 0;
+  $('docRow').hidden = !count && !has;
+  $('viewPhotos').hidden = !count;
+  $('viewPhotos').textContent = count === 1 ? 'view photo' : `view ${count} photos`;
   $('docMake').hidden = busy || has;
   $('docMake').disabled = !!writing;
   $('docStop').hidden = !busy;

@@ -138,7 +138,6 @@ h2 { font-size: 21px; }
 #title { width: 100%; border: 0; background: none; padding: 2px 0 6px; font: 600 25px var(--display); }
 .ruled { width: 100%; border: 0; resize: none; padding: 0; font: 500 23px/34px var(--hand); background: repeating-linear-gradient(transparent 0 33px, var(--line) 33px 34px) local; }
 #text { flex: 1; min-height: 340px; }
-.photos:not([hidden]) ~ #text { min-height: 168px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-right: 52px; color: var(--soft); font-size: 13px; }
 .contents { list-style: none; padding: 0; margin: 0; max-height: 520px; overflow-y: auto; }
 .contents button { display: flex; gap: 12px; align-items: baseline; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 6px; }
@@ -146,15 +145,7 @@ h2 { font-size: 21px; }
 .contents button span { font-size: 13px; color: var(--soft); white-space: nowrap; }
 .contents button[aria-current="true"] { background: rgba(235,198,201,.4); }
 
-/* ---------- photos of notes: little taped prints ---------- */
-.photos { display: flex; gap: 14px; list-style: none; margin: 4px 0 10px; padding: 12px 4px 8px; overflow-x: auto; flex: none; }
-.photos li { position: relative; flex: none; }
-.photos li::before { content: ""; position: absolute; z-index: 1; top: -8px; left: 50%; width: 42px; height: 15px; margin-left: -21px; background: var(--grain), var(--lavender); opacity: .85; transform: rotate(-4deg); pointer-events: none; }
-.photos li:nth-child(even)::before { background: var(--grain), var(--pink); transform: rotate(5deg); }
-.photos li:nth-child(odd) button { transform: rotate(-2deg); }
-.photos li:nth-child(even) button { transform: rotate(2deg); }
-.photos button { display: block; padding: 6px 6px 14px; border: 0; background: #fffaf3; box-shadow: 0 3px 8px rgba(89,64,56,.25); }
-.photos img { display: block; width: 92px; height: 100px; object-fit: cover; object-position: top; }
+/* ---------- photos of notes ---------- */
 .add-photo { border: 1.5px dashed var(--rose); border-radius: 99px; background: rgba(235,198,201,.28); padding: 2px 14px; font: 700 18px var(--hand); color: var(--brown); white-space: nowrap; }
 .add-photo:hover { background: var(--pink); }
 .viewer { width: min(940px, 94vw); height: 92vh; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 10px; background: var(--grain), var(--ivory); color: var(--brown); box-shadow: 0 30px 70px rgba(40,20,26,.5); overflow: hidden; }
