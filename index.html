@@ -137,8 +137,10 @@
         </div>
         <p class="note-date" id="noteDate"></p>
         <input id="title" maxlength="60" placeholder="Title this page" aria-label="Page title" autocomplete="off">
+        <ul class="photos" id="photos" aria-label="Photos on this page" hidden></ul>
         <textarea id="text" class="ruled" maxlength="4000" placeholder="Write here…" aria-label="Page text"></textarea>
-        <div class="foot"><span id="saved" aria-live="polite"></span><button type="button" class="link" id="del">Delete page</button></div>
+        <p class="msg" id="photoMsg" aria-live="polite"></p>
+        <div class="foot"><span id="saved" aria-live="polite"></span><button type="button" class="add-photo" id="addPhoto">+ add photos</button><input type="file" id="photoInput" accept="image/*" multiple hidden><button type="button" class="link" id="del">Delete page</button></div>
       </div>
 
       <div data-for="settings">
@@ -162,6 +164,16 @@
     </section>
   </main>
 </div>
+<dialog class="viewer" id="viewer" aria-label="Photo of your notes">
+  <div class="viewer-bar">
+    <button type="button" id="vPrev" aria-label="Previous photo">‹</button>
+    <span id="vPos"></span>
+    <button type="button" id="vNext" aria-label="Next photo">›</button>
+    <button type="button" id="vRemove">Remove photo</button>
+    <button type="button" id="vClose">Close</button>
+  </div>
+  <div class="viewer-stage" id="vStage"><img id="vImg" alt="Photo of your notes. Click to zoom."></div>
+</dialog>
 <script type="module" src="/src/journal.js"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ A scrapbook study journal. The left page holds today: a focus timer and your goa
 - **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects.
 - **Goals:** up to 12 a day. Each day starts with a fresh list.
 - **Notes:** titled pages that save as you type, with a contents list under My Notes.
+- **Photos:** add pictures of your notes to a page (button, drag and drop, or paste) and open them large to read. They are stored in this browser (IndexedDB) and are not part of the text export.
 - **Settings:** default session length, reduce motion, copy or export your notes, clear the notebook.
 - **Study sounds** (under More): rain, fire, wind and a ticking clock, generated in the browser.
 

@@ -1,4 +1,5 @@
 // Nook study journal. Saved data keeps the same keys and shapes as earlier versions of the app.
+import { putPhoto, getPhoto, deletePhotos, shrink } from './photos.js';
 const $ = (id) => document.getElementById(id);
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
@@ -192,7 +193,7 @@ function noteStatus(ok = true) {
 function paintContents() {
   $('contents').replaceChildren(...N.pages.map((p, i) => {
     const b = el('button', { type: 'button', onclick: () => turnTo(i) },
-      el('b', { textContent: p.title || p.text.split('\n')[0] || 'Blank page' }),
+      el('b', { textContent: p.title || p.text.split('\n')[0] || (p.photos?.length ? 'Photo notes' : 'Blank page') }),
       el('span', { textContent: new Date(p.created).toLocaleDateString([], { day: 'numeric', month: 'short' }) }));
     b.setAttribute('aria-current', String(i === N.cur));
     return el('li', {}, b);
@@ -210,6 +211,8 @@ function paintNote() {
   disarm();
   noteStatus();
   paintContents();
+  $('photoMsg').textContent = '';
+  paintPhotos();
 }
 function turnTo(i) { N.cur = i; store.set(NKEY, N); paintNote(); }
 $('title').oninput = $('text').oninput = () => {
@@ -221,7 +224,7 @@ $('prev').onclick = () => turnTo(N.cur - 1);
 $('next').onclick = () => turnTo(N.cur + 1);
 $('new').onclick = () => {
   const last = N.pages[N.pages.length - 1];
-  if (last.title || last.text) N.pages.push(blank());
+  if (last.title || last.text || last.photos?.length) N.pages.push(blank());
   turnTo(N.pages.length - 1);
   $('text').focus();
 };
@@ -233,8 +236,97 @@ $('del').onclick = () => {
     setTimeout(() => { if (armed === p.id) disarm(); }, 3000);
     return;
   }
-  if (N.pages.length === 1) Object.assign(p, { title: '', text: '' }); else N.pages.splice(N.cur, 1);
+  deletePhotos(p.photos || []);
+  if (N.pages.length === 1) Object.assign(p, { title: '', text: '', photos: [] }); else N.pages.splice(N.cur, 1);
   turnTo(Math.min(N.cur, N.pages.length - 1));
+};
+
+/* ---------- photos of notes ---------- */
+let shown = [], paintRun = 0;
+async function paintPhotos() {
+  const run = ++paintRun, ids = N.pages[N.cur].photos || [];
+  let loaded = [];
+  try {
+    loaded = await Promise.all(ids.map(async (id) => ({ id, blob: await getPhoto(id) })));
+  } catch {
+    $('photoMsg').textContent = 'This browser could not open your saved photos.';
+  }
+  if (run !== paintRun) return;                       // the page was turned while loading
+  for (const p of shown) URL.revokeObjectURL(p.url);
+  shown = loaded.filter((p) => p.blob).map((p) => ({ id: p.id, url: URL.createObjectURL(p.blob) }));
+  $('photos').hidden = !shown.length;
+  $('photos').replaceChildren(...shown.map((p, i) => {
+    const b = el('button', { type: 'button', onclick: () => openViewer(i) }, el('img', { src: p.url, alt: '' }));
+    b.setAttribute('aria-label', `Open photo ${i + 1} of ${shown.length}`);
+    return el('li', {}, b);
+  }));
+}
+async function addPhotos(files) {
+  const pictures = [...files].filter((f) => f.type.startsWith('image/'));
+  if (!pictures.length) { $('photoMsg').textContent = 'Only pictures can be added, such as JPG or PNG.'; return; }
+  const page = N.pages[N.cur], failed = [];
+  let full = false;
+  $('addPhoto').disabled = true;
+  $('photoMsg').textContent = 'Adding your photos…';
+  for (const file of pictures) {
+    let blob;
+    try { blob = await shrink(file); } catch { failed.push(file.name); continue; }
+    const id = uid();
+    try { await putPhoto(id, blob); } catch { full = true; break; }
+    if (!N.pages.includes(page)) { deletePhotos([id]); break; }      // page was deleted meanwhile
+    (page.photos ||= []).push(id);
+    if (!store.set(NKEY, N)) { page.photos.pop(); deletePhotos([id]); full = true; break; }
+  }
+  $('addPhoto').disabled = false;
+  paintContents();
+  await paintPhotos();
+  $('photoMsg').textContent = full ? 'This browser could not save the photo. Its storage may be full or blocked.'
+    : failed.length ? `Could not read ${failed.join(', ')}. Try a JPG or PNG.` : '';
+}
+$('addPhoto').onclick = () => $('photoInput').click();
+$('photoInput').onchange = () => { addPhotos($('photoInput').files).finally(() => { $('photoInput').value = ''; }); };
+// drop pictures anywhere on the notes page, or paste a screenshot
+const notesArea = document.querySelector('.page.right');
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();                                 // never let the browser navigate to the file
+  if (notesArea.contains(e.target) && !document.querySelector('.notes').hidden) addPhotos(e.dataTransfer.files);
+});
+document.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (files.length && !document.querySelector('.notes').hidden) { e.preventDefault(); addPhotos(files); }
+});
+
+let viewing = 0, removeArmed = false;
+function paintViewer() {
+  $('vImg').src = shown[viewing].url;
+  $('vStage').classList.remove('zoomed');
+  $('vPos').textContent = `${viewing + 1} / ${shown.length}`;
+  $('vPrev').disabled = viewing === 0;
+  $('vNext').disabled = viewing === shown.length - 1;
+  removeArmed = false;
+  $('vRemove').textContent = 'Remove photo';
+}
+function openViewer(i) { viewing = i; paintViewer(); $('viewer').showModal(); }
+$('vPrev').onclick = () => { viewing--; paintViewer(); };
+$('vNext').onclick = () => { viewing++; paintViewer(); };
+$('vClose').onclick = () => $('viewer').close();
+$('vImg').onclick = () => $('vStage').classList.toggle('zoomed');
+$('viewer').onkeydown = (e) => {
+  if (e.key === 'ArrowLeft' && viewing > 0) $('vPrev').click();
+  if (e.key === 'ArrowRight' && viewing < shown.length - 1) $('vNext').click();
+};
+$('vRemove').onclick = async () => {
+  if (!removeArmed) { removeArmed = true; $('vRemove').textContent = 'Click again to remove'; return; }
+  const page = N.pages[N.cur], id = shown[viewing].id;
+  page.photos = page.photos.filter((x) => x !== id);
+  store.set(NKEY, N);
+  $('viewer').close();
+  await deletePhotos([id]);
+  paintContents();
+  paintPhotos();
 };
 
 /* ---------- settings ---------- */
@@ -253,7 +345,7 @@ $('setLen').onclick = (e) => {
 };
 $('setMotion').onchange = () => { S.reduce = $('setMotion').checked; saveSettings(); paintSettings(); };
 const notesAsText = () => ['Nook notebook', `Exported ${new Date().toLocaleString()}`, '',
-  ...N.pages.flatMap((p, i) => [`--- Page ${i + 1}${p.title ? `: ${p.title}` : ''} (${longDate(p.created)}) ---`, p.text || '(blank)', ''])].join('\n');
+  ...N.pages.flatMap((p, i) => [`--- Page ${i + 1}${p.title ? `: ${p.title}` : ''} (${longDate(p.created)}) ---`, p.text || '(blank)', ...(p.photos?.length ? [`[${p.photos.length} photo(s) not included]`] : []), ''])].join('\n');
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(notesAsText()); $('dataMsg').textContent = 'All notes copied.'; }
   catch { $('dataMsg').textContent = 'Copying was blocked. Try Export as text.'; }
@@ -270,12 +362,13 @@ let wipeArmed = false;
 $('wipe').onclick = () => {
   if (!wipeArmed) {
     wipeArmed = true;
-    $('wipe').textContent = 'Click again to erase every note page';
+    $('wipe').textContent = 'Click again to erase all pages and photos';
     setTimeout(() => { wipeArmed = false; $('wipe').textContent = 'Clear notebook'; }, 3000);
     return;
   }
   wipeArmed = false;
   $('wipe').textContent = 'Clear notebook';
+  deletePhotos(N.pages.flatMap((p) => p.photos || []));
   N = { pages: [blank()], cur: 0 };
   store.set(NKEY, N);
   paintNote();
