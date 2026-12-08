@@ -228,3 +228,8 @@ body.still *, body.still *::before, body.still *::after { animation: none !impor
   .mix label { grid-template-columns: 108px minmax(0, 1fr) 30px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* writing fields get no focus box: the cursor shows where you are, and short fields tint their underline */
+.add input:focus, .add input:focus-visible, #title:focus-visible, #text:focus-visible, .subject input:focus-visible, .doc-source:focus-visible { outline: none; }
+.add:focus-within { border-bottom-color: var(--rose); }
+.subject input:focus { border-bottom-color: var(--rose); }
