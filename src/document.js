@@ -2,10 +2,16 @@
 
 export function parse(text) {
   const blocks = [];
+  let code = null;
   for (const raw of text.replace(/\r/g, '').split('\n')) {
     const line = raw.trim();
     let m;
-    if (!line || /^```/.test(line) || /^-{3,}$/.test(line)) { blocks.push({ type: 'gap' }); continue; }
+    if (/^```/.test(line)) {                                            // a fenced block of code
+      if (code) { blocks.push(code); code = null; } else code = { type: 'code', lines: [] };
+      continue;
+    }
+    if (code) { code.lines.push(raw.replace(/\s+$/, '')); continue; }
+    if (!line || /^-{3,}$/.test(line)) { blocks.push({ type: 'gap' }); continue; }
     if (line.startsWith('|')) {
       if (/^\|[\s:|-]+\|?$/.test(line)) continue;                       // the |---|---| divider
       const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
@@ -16,15 +22,20 @@ export function parse(text) {
       blocks.push({ type: 'li', marker: /\d/.test(m[1]) ? m[1] : '•', depth: raw.search(/\S/) >= 2 ? 1 : 0, text: m[2] });
     } else blocks.push({ type: 'p', text: line });
   }
+  if (code) blocks.push(code);
   return blocks;
 }
 
-// split "a **bold** word" into runs
-const runs = (text) => text.split(/\*\*(.+?)\*\*/).map((t, i) => ({ t, bold: i % 2 === 1 })).filter((r) => r.t);
+// split "a **bold** and *italic* word" into runs
+const runs = (text) => text.split(/(\*\*.+?\*\*|\*[^*\s][^*]*?\*)/).filter(Boolean).map((t) => {
+  if (t.length > 4 && t.startsWith('**') && t.endsWith('**')) return { t: t.slice(2, -2), bold: true };
+  if (t.length > 2 && /^\*[^*]/.test(t) && t.endsWith('*')) return { t: t.slice(1, -1), italic: true };
+  return { t };
+});
 
 export function titleOf(text, fallback) {
   const h = parse(text).find((b) => b.type === 'h');
-  return h ? h.text.replace(/\*\*/g, '') : fallback;
+  return h ? h.text.replace(/\*/g, '') : fallback;
 }
 
 /* ---------- on screen (text only ever goes in as text, never as markup) ---------- */
@@ -32,10 +43,10 @@ export function render(target, text) {
   const node = (tag, content) => {
     const e = document.createElement(tag);
     for (const r of runs(content || '')) {
-      if (!r.bold) { e.append(r.t); continue; }
-      const b = document.createElement('strong');
-      b.textContent = r.t;
-      e.append(b);
+      if (!r.bold && !r.italic) { e.append(r.t); continue; }
+      const mark = document.createElement(r.bold ? 'strong' : 'em');
+      mark.textContent = r.t;
+      e.append(mark);
     }
     return e;
   };
@@ -43,7 +54,11 @@ export function render(target, text) {
   let list = null;
   for (const b of parse(text)) {
     if (b.type !== 'li') list = null;
-    if (b.type === 'h') out.push(node(`h${b.level + 1}`, b.text));
+    if (b.type === 'code') {
+      const pre = document.createElement('pre');
+      pre.textContent = b.lines.join('\n');
+      out.push(pre);
+    } else if (b.type === 'h') out.push(node(`h${b.level + 1}`, b.text));
     else if (b.type === 'p') out.push(node('p', b.text));
     else if (b.type === 'li') {
       if (!list) { list = document.createElement('ul'); out.push(list); }
@@ -65,11 +80,14 @@ export function render(target, text) {
 
 /* ---------- Word file ---------- */
 const xml = (s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const wRun = (t, bold) => `<w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
-const wPara = (text, props = '', boldAll = false) => `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${runs(text).map((r) => wRun(r.t, r.bold || boldAll)).join('')}</w:p>`;
+const wRun = (t, bold, italic) => `<w:r>${bold || italic ? `<w:rPr>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
+const wPara = (text, props = '', boldAll = false) => `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${runs(text).map((r) => wRun(r.t, r.bold || boldAll, r.italic)).join('')}</w:p>`;
+const MONO = '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="20"/>';
+const wCode = (line) => `<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F1E8DC"/><w:spacing w:after="0" w:line="260" w:lineRule="auto"/><w:ind w:left="284"/></w:pPr><w:r><w:rPr>${MONO}</w:rPr><w:t xml:space="preserve">${xml(line.replace(/^ +/, (sp) => ' '.repeat(sp.length)))}</w:t></w:r></w:p>`;
 
 function body(text) {
   return parse(text).map((b) => {
+    if (b.type === 'code') return b.lines.map(wCode).join('') + '<w:p/>';
     if (b.type === 'h') return wPara(b.text, `<w:pStyle w:val="Heading${b.level}"/>`);
     if (b.type === 'p') return wPara(b.text);
     if (b.type === 'li') return wPara(`${b.marker} ${b.text}`, `<w:spacing w:after="60"/><w:ind w:left="${b.depth ? 1080 : 567}" w:hanging="283"/>`);
