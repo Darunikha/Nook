@@ -43,6 +43,8 @@ function stop() { clearInterval(tick); tick = null; }
 const FKEY = 'nook.focus.v1';
 const F = store.get(FKEY, null)?.days ? store.get(FKEY, null) : { days: {} };
 function paintTally() {
+  paintFocusLog();
+  paintRounds();
   const d = F.days[dayKey()];
   $('tally').textContent = d?.sessions
     ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'} · ${d.minutes} min focused today`
@@ -52,8 +54,55 @@ function logFocus(min) {
   const d = F.days[dayKey()] || (F.days[dayKey()] = { sessions: 0, minutes: 0 });
   d.sessions += 1;
   d.minutes += min;
+  d.subjects = d.subjects || {};
+  d.subjects[S.subject] = (d.subjects[S.subject] || 0) + min;
   store.set(FKEY, F);
   paintTally();
+}
+
+/* the last seven days, oldest first, and a streak that only breaks once a whole day is missed */
+const lastDays = (n = 7) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (n - 1 - i)); return d; });
+function streak(hit) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  if (!hit(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (hit(dayKey(d)) && n < 3650) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const shortDay = (d) => d.toLocaleDateString([], { weekday: 'short' });
+const stat = (big, small) => el('div', { className: 'stat' }, el('b', { textContent: big }), el('span', { textContent: small }));
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`);
+
+function paintFocusLog() {
+  const week = lastDays().map((d) => ({ d, m: F.days[dayKey(d)]?.minutes || 0, s: F.days[dayKey(d)]?.subjects || {} }));
+  const total = week.reduce((a, x) => a + x.m, 0), todayMin = week[6].m;
+  const run = streak((k) => (F.days[k]?.sessions || 0) > 0);
+  $('focusStats').replaceChildren(stat(hm(todayMin), 'today'), stat(hm(total), 'this week'), stat(plural(run, 'day'), 'in a row'));
+  const top = Math.max(60, ...week.map((x) => x.m));
+  $('focusChart').replaceChildren(...week.map((x, i) => {
+    const bar = el('i');
+    bar.style.height = `${Math.round((100 * x.m) / top)}%`;
+    return el('div', { className: i === 6 ? 'day now' : 'day' }, el('small', { textContent: x.m ? `${x.m}` : '' }), el('div', { className: 'col' }, bar), el('span', { textContent: i === 6 ? 'today' : shortDay(x.d) }));
+  }));
+  $('focusChart').setAttribute('aria-label', `Minutes focused: ${week.map((x, i) => `${i === 6 ? 'today' : shortDay(x.d)} ${x.m}`).join(', ')}`);
+  const by = {};
+  for (const x of week) for (const [k, v] of Object.entries(x.s)) by[k] = (by[k] || 0) + v;
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  $('focusSubjects').replaceChildren(...(rows.length
+    ? rows.map(([name, min]) => {
+      const li = el('li', {}, el('span', { className: 'dot' }), el('b', { textContent: name }), el('span', { textContent: hm(min) }));
+      li.style.setProperty('--dot', dotFor(name));
+      li.style.setProperty('--w', `${Math.round((100 * min) / rows[0][1])}%`);
+      return li;
+    })
+    : [el('li', { className: 'empty', textContent: 'Finish a focus session and it will be noted here.' })]));
+}
+function paintRounds() {
+  const n = F.days[dayKey()]?.sessions || 0, filled = n === 0 ? 0 : n % 4 || 4;
+  [...$('roundDots').children].forEach((dot, i) => dot.classList.toggle('on', i < filled));
+  $('roundText').textContent = n === 0 ? 'Round 1 of 4' : filled === 4 ? 'Four rounds done. Time for a longer break.' : `Round ${filled + 1} of 4`;
 }
 // a soft two-note bell, made in the browser
 function chime() {
@@ -80,7 +129,8 @@ function step() {
     stop();
     if (minutes !== 5) logFocus(minutes);
     chime();
-    $('timerMsg').textContent = minutes === 5 ? 'Break over. Ready for another round?' : `Session finished. Nice work on ${S.subject}.`;
+    $('timerMsg').textContent = minutes === 5 ? 'Break over. Your next focus session is ready.' : `Session finished. Nice work on ${S.subject}. Your break is ready.`;
+    minutes = minutes === 5 ? (S.len === 50 ? 50 : 25) : 5;
     left = minutes * 60;
   }
   paintTimer();
@@ -210,7 +260,34 @@ function paintGoals() {
   $('suggest').replaceChildren(...SUGGEST.filter((t) => !list.some((g) => g.text.toLowerCase() === t.toLowerCase())).slice(0, 3)
     .map((t) => el('button', { type: 'button', textContent: `+ ${t}`, onclick: () => addGoal(t) })));
   $('carry').disabled = !unfinished().length;
+  paintGoalLog();
   $('clearDone').disabled = !done;
+}
+function paintGoalLog() {
+  const week = lastDays().map((d) => ({ d, list: G.days[dayKey(d)] || [] }));
+  const all = week.flatMap((x) => x.list), done = all.filter((g) => g.done).length;
+  const full = week.filter((x) => x.list.length && x.list.every((g) => g.done)).length;
+  const run = streak((k) => (G.days[k] || []).some((g) => g.done));
+  $('goalStats').replaceChildren(stat(`${done} of ${all.length}`, 'done this week'), stat(plural(full, 'day'), 'all ticked'), stat(plural(run, 'day'), 'in a row'));
+  $('goalWeek').replaceChildren(...week.map((x, i) => {
+    const n = x.list.length, d = x.list.filter((g) => g.done).length;
+    const li = el('li', { className: `${i === 6 ? 'now ' : ''}${n && d === n ? 'full' : ''}` },
+      el('span', { textContent: i === 6 ? 'today' : shortDay(x.d) }),
+      el('b', { textContent: n ? `${d}/${n}` : '–' }),
+      el('div', { className: 'mini' }, el('i')));
+    li.querySelector('i').style.width = n ? `${(100 * d) / n}%` : '0';
+    li.title = n ? `${d} of ${n} goals done` : 'No goals';
+    return li;
+  }));
+  const past = Object.keys(G.days).filter((k) => k < dayKey() && G.days[k].length).sort().reverse().slice(0, 4);
+  $('goalPast').replaceChildren(...(past.length
+    ? past.map((k) => {
+      const [y, m, d] = k.split('-').map(Number);
+      return el('section', { className: 'past' },
+        el('h3', { textContent: longDate(new Date(y, m - 1, d)) }),
+        el('ul', {}, ...G.days[k].map((g) => el('li', { className: g.done ? 'done' : '', textContent: g.text }))));
+    })
+    : [el('p', { className: 'empty', textContent: 'Days you set goals for will show up here, so you can see how far you have come.' })]));
 }
 function addGoal(text) {
   text = text.trim().slice(0, 80);
@@ -623,6 +700,7 @@ function show() {
   for (const b of document.querySelectorAll('.tabs [data-view]')) {
     if (b.dataset.view === current) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
+  document.body.dataset.view = current;
   $('moreBtn').classList.toggle('on', current === 'sounds');
   // on phones the tabs scroll sideways: keep the open one in sight
   const tab = current === 'sounds' ? $('moreBtn') : document.querySelector(`.tabs [data-view="${current}"]`);

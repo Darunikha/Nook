@@ -54,12 +54,14 @@
       <i class="tape a" aria-hidden="true"></i>
 
       <div data-for="room timer goals" class="today">
-        <header class="head">
+        <header class="head" data-for="room">
           <p class="date" id="date"></p>
           <h1 id="greet">Welcome to your desk</h1>
         </header>
+        <header class="head" data-for="timer"><p class="date">one round at a time</p><h1>Pomodoro</h1></header>
+        <header class="head" data-for="goals"><p class="date">small steps count</p><h1>Study goals</h1></header>
 
-        <div class="timer" id="timerCard" tabindex="-1">
+        <div class="timer" id="timerCard" tabindex="-1" data-for="room timer">
           <i class="tape small" aria-hidden="true"></i>
           <svg class="deco clip" aria-hidden="true"><use href="#clip"/></svg>
           <div class="modes" id="modes" role="group" aria-label="Session length">
@@ -86,9 +88,14 @@
           <div class="actions"><button type="button" class="btn main" id="start">Start</button><button type="button" class="btn" id="reset">Reset</button></div>
           <p class="msg" id="timerMsg" aria-live="polite"></p>
           <p class="tally" id="tally"></p>
+          <div class="rounds" data-for="timer">
+            <div class="dots" id="roundDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p id="roundText"></p>
+          </div>
         </div>
+        <p class="tip" data-for="timer">Focus, then rest for five minutes. After four rounds, take a longer break: stretch, drink some water, look out of a window. When a session ends, the next one is set up for you.</p>
 
-        <div class="goals" id="goalsCard">
+        <div class="goals" id="goalsCard" data-for="room goals">
           <div class="row"><h2>Today’s goals</h2><span class="count" id="count"></span></div>
           <ul id="goals"></ul>
           <form class="add" id="form" autocomplete="off"><input id="goal" maxlength="80" placeholder="Add a goal and press Enter" aria-label="New goal"></form>
@@ -96,6 +103,7 @@
           <div class="links"><button type="button" class="link" id="carry">Carry over unfinished</button><button type="button" class="link" id="clearDone">Clear completed</button></div>
           <p class="msg" id="goalMsg" aria-live="polite"></p>
         </div>
+        <p class="tip" data-for="goals">Pick two or three things you can really finish today. Anything left over can be carried to tomorrow with one tap.</p>
       </div>
 
       <div data-for="notes">
@@ -121,7 +129,7 @@
         <p class="lead">Every sound is made live in your browser. It keeps playing while you turn to other pages.</p>
       </div>
 
-      <div class="sticker mini" data-for="room timer goals" aria-hidden="true">you’ve<br>got this</div>
+      <div class="sticker mini" data-for="room goals" aria-hidden="true">you’ve<br>got this</div>
       <svg class="deco sprig-left" aria-hidden="true"><use href="#sprig"/></svg>
     </section>
 
@@ -129,7 +137,7 @@
     <section class="page right" aria-label="Right page">
       <i class="tape b" aria-hidden="true"></i>
 
-      <div class="notes" data-for="room timer goals notes">
+      <div class="notes" data-for="room notes">
         <div class="row">
           <h2>Notes</h2>
           <div class="notes-nav">
@@ -158,6 +166,24 @@
         <textarea id="text" class="ruled" maxlength="4000" placeholder="Write here…" aria-label="Page text"></textarea>
         <p class="msg" id="photoMsg" aria-live="polite"></p>
         <div class="foot"><span id="saved" aria-live="polite"></span><button type="button" class="add-photo" id="addPhoto">+ add photos</button><input type="file" id="photoInput" accept="image/*" multiple hidden><button type="button" class="link" id="del">Delete page</button></div>
+      </div>
+
+      <div data-for="timer" class="log">
+        <header class="head"><p class="date">every minute counts</p><h1>Focus log</h1></header>
+        <div class="stats" id="focusStats"></div>
+        <h2>The last seven days</h2>
+        <div class="chart" id="focusChart" role="img"></div>
+        <h2>By subject this week</h2>
+        <ul class="subjects" id="focusSubjects"></ul>
+      </div>
+
+      <div data-for="goals" class="log">
+        <header class="head"><p class="date">how far you’ve come</p><h1>Looking back</h1></header>
+        <div class="stats" id="goalStats"></div>
+        <h2>The last seven days</h2>
+        <ol class="week" id="goalWeek"></ol>
+        <h2>Recent days</h2>
+        <div id="goalPast"></div>
       </div>
 
       <div data-for="settings">
