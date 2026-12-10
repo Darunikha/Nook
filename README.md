@@ -2,15 +2,17 @@
 
 A scrapbook study journal. The left page holds today: a focus timer and your goals. The right page is for notes. Divider tabs open the other spreads.
 
-- **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects.
+- **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects. A soft chime marks the end of a session, and the card keeps a count of today's focused minutes.
 - **Goals:** up to 12 a day. Each day starts with a fresh list.
 - **Notes:** titled pages that save as you type, with a contents list under My Notes.
 - **Photos:** add pictures of your notes to a page (button, drag and drop, or paste) then open them with "view photo" to read them large. They are stored in this browser (IndexedDB) and are not part of the text export.
 - **Write up as a document:** Claude reads the photos on a page and writes an organised document you can edit, copy or download as a Word file. This sends those photos to Claude and works only when the app is opened as a published Claude artifact.
-- **Settings:** default session length, reduce motion, copy or export your notes, clear the notebook.
+- **Settings:** default session length, reduce motion, session chime, copy or export your notes, clear the notebook.
 - **Study sounds** (under More): rain, fire, wind and a ticking clock, generated in the browser.
 
-Notes, goals and settings are saved in this browser (localStorage). Nothing is sent anywhere unless you ask for photos to be written up. The page loads its fonts from Google Fonts.
+Shortcuts: Space starts or pauses the timer (when you're not typing); Alt + ←/→ turns note pages.
+
+Notes, goals, focus minutes and settings are saved in this browser (localStorage). Nothing is sent anywhere unless you ask for photos to be written up. The page loads its fonts from Google Fonts.
 
 ## Run it
 

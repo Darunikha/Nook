@@ -14,7 +14,7 @@ const el = (tag, props = {}, ...children) => { const node = Object.assign(docume
 
 /* ---------- settings (other saved fields are left as they are) ---------- */
 const SKEY = 'nook.settings.v1';
-const S = { len: 25, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, subject: 'Biology', ...store.get(SKEY, {}) };
+const S = { len: 25, chime: true, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, subject: 'Biology', ...store.get(SKEY, {}) };
 const saveSettings = () => store.set(SKEY, S);
 
 /* ---------- today ---------- */
@@ -38,10 +38,48 @@ function paintTimer() {
   for (const b of $('modes').children) b.setAttribute('aria-pressed', String(+b.dataset.min === minutes));
 }
 function stop() { clearInterval(tick); tick = null; }
+
+/* minutes of focus per day, kept in their own key so nothing older changes */
+const FKEY = 'nook.focus.v1';
+const F = store.get(FKEY, null)?.days ? store.get(FKEY, null) : { days: {} };
+function paintTally() {
+  const d = F.days[dayKey()];
+  $('tally').textContent = d?.sessions
+    ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'} · ${d.minutes} min focused today`
+    : '';
+}
+function logFocus(min) {
+  const d = F.days[dayKey()] || (F.days[dayKey()] = { sessions: 0, minutes: 0 });
+  d.sessions += 1;
+  d.minutes += min;
+  store.set(FKEY, F);
+  paintTally();
+}
+// a soft two-note bell, made in the browser
+function chime() {
+  if (!S.chime) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [[659.25, 0], [880, .28]].forEach(([freq, at]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+      o.type = 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(.22, t + .02);
+      g.gain.exponentialRampToValueAtTime(.001, t + 1.6);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 1.7);
+    });
+    setTimeout(() => ctx.close(), 2400);
+  } catch { /* no sound available */ }
+}
 function step() {
   left = Math.max(0, (endAt - Date.now()) / 1000);
   if (!left) {
     stop();
+    if (minutes !== 5) logFocus(minutes);
+    chime();
     $('timerMsg').textContent = minutes === 5 ? 'Break over. Ready for another round?' : `Session finished. Nice work on ${S.subject}.`;
     left = minutes * 60;
   }
@@ -53,6 +91,12 @@ $('start').onclick = () => {
   paintTimer();
 };
 $('reset').onclick = resetTimer;
+// Space starts or pauses the timer, unless you are typing or on a button
+const typing = (t) => t.closest('input, textarea, select, button, [contenteditable="true"], dialog');
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+  if (e.code === 'Space' && !$('timerCard').closest('[hidden]')) { e.preventDefault(); $('start').click(); }
+});
 $('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) { minutes = +b.dataset.min; resetTimer(); } };
 
 /* subjects: a starter list plus your own */
@@ -218,6 +262,14 @@ function paintNote() {
   paintPhotos();
 }
 function turnTo(i) { N.cur = i; store.set(NKEY, N); paintNote(); }
+// Alt + arrows turn note pages, even while writing
+document.addEventListener('keydown', (e) => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight'].includes(e.key) || document.querySelector('dialog[open]')) return;
+  const i = N.cur + (e.key === 'ArrowLeft' ? -1 : 1);
+  if (i < 0 || i >= N.pages.length) return;
+  e.preventDefault();
+  turnTo(i);
+});
 $('title').oninput = $('text').oninput = () => {
   Object.assign(N.pages[N.cur], { title: $('title').value, text: $('text').value });
   noteStatus(store.set(NKEY, N));
@@ -459,6 +511,7 @@ $('docSave').onclick = () => saveDoc(N.pages[N.cur], onPage);
 function paintSettings() {
   for (const b of $('setLen').children) b.setAttribute('aria-pressed', String(+b.dataset.len === S.len));
   $('setMotion').checked = !!S.reduce;
+  $('setChime').checked = S.chime !== false;
   document.body.classList.toggle('still', !!S.reduce);
 }
 $('setLen').onclick = (e) => {
@@ -469,6 +522,7 @@ $('setLen').onclick = (e) => {
   paintSettings();
   if (!tick && left === minutes * 60 && minutes !== 5) { minutes = S.len; resetTimer(); }
 };
+$('setChime').onchange = () => { S.chime = $('setChime').checked; saveSettings(); if (S.chime) chime(); };
 $('setMotion').onchange = () => { S.reduce = $('setMotion').checked; saveSettings(); paintSettings(); };
 const notesAsText = () => ['Nook notebook', `Exported ${new Date().toLocaleString()}`, '',
   ...N.pages.flatMap((p, i) => [`--- Page ${i + 1}${p.title ? `: ${p.title}` : ''} (${longDate(p.created)}) ---`, p.text || '(blank)', ...(p.doc ? ['', p.doc.text] : []), ...(p.photos?.length ? [`[${p.photos.length} photo(s) not included]`] : []), ''])].join('\n');
@@ -511,7 +565,8 @@ const gains = {};
 function setLevel(c) { if (ac) gains[c.id].gain.setTargetAtTime((c.v / 100) * c.gain, ac.currentTime, .15); }
 for (const c of CH) {
   const out = el('output', { textContent: c.v });
-  const range = el('input', { type: 'range', id: `v-${c.id}`, min: 0, max: 100, value: c.v, oninput() { c.v = +range.value; out.textContent = c.v; setLevel(c); } });
+  const range = el('input', { type: 'range', id: `v-${c.id}`, min: 0, max: 100, value: c.v, oninput() { c.v = +range.value; out.textContent = c.v; range.style.setProperty('--v', `${c.v}%`); setLevel(c); } });
+  range.style.setProperty('--v', `${c.v}%`);
   $('mix').append(el('label', {}, c.name, range, out));
 }
 function initAudio() {
@@ -568,6 +623,11 @@ function show() {
   for (const b of document.querySelectorAll('.tabs [data-view]')) {
     if (b.dataset.view === current) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
+  $('moreBtn').classList.toggle('on', current === 'sounds');
+  // on phones the tabs scroll sideways: keep the open one in sight
+  const tab = current === 'sounds' ? $('moreBtn') : document.querySelector(`.tabs [data-view="${current}"]`);
+  const row = tab?.parentElement;
+  if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2 });
   closeMore();
   const target = { timer: $('timerCard'), goals: $('goalsCard') }[current];
   if (target) {
@@ -593,10 +653,11 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMore(); });
 addEventListener('hashchange', show);
 // a tab left open overnight picks up the new day when you come back to it
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); paintTally(); } });
 
 today();
 paintTimer();
+paintTally();
 paintGoals();
 paintNote();
 paintSettings();

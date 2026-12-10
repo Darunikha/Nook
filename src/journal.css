@@ -235,3 +235,48 @@ body.still *, body.still *::before, body.still *::after { animation: none !impor
 .add input:focus, .add input:focus-visible, #title:focus-visible, #text:focus-visible, .subject input:focus-visible, .doc-source:focus-visible { outline: none; }
 .add:focus-within { border-bottom-color: var(--rose); }
 .subject input:focus { border-bottom-color: var(--rose); }
+
+/* ---------- polish ---------- */
+/* buttons answer the pointer softly */
+.btn, .tabs button, .modes button, .choice button, .suggest button, .pick { transition: background-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.btn:hover { background: rgba(201,143,150,.16); }
+.btn.main:hover { background: #4a332d; }
+.btn:active, .suggest button:active { transform: scale(.97); }
+.tabs button:not([aria-current="page"]):hover { padding-bottom: 14px; filter: brightness(1.03); }
+.tabs #moreBtn.on { background: var(--grain), var(--ivory); color: var(--brown); font-weight: 700; padding-bottom: 17px; box-shadow: inset 0 3px 0 var(--rose); }
+
+/* a section chosen from the tabs lifts and glows for a moment, rather than getting a hard outline */
+.flash { animation: spot 1.6s ease; }
+@keyframes spot { 18%, 55% { box-shadow: 0 0 0 6px rgba(235,198,201,.55), 0 14px 30px -10px rgba(89,64,56,.35); transform: translateY(-2px); } }
+#timerCard:focus, #start:focus:not(:focus-visible), #goal:focus { outline: none; }
+
+/* today's focus total under the timer */
+.tally { margin: 0; font: 400 16px var(--hand); color: var(--rose); min-height: 0; text-align: center; }
+.tally:empty { display: none; }
+
+/* sliders in the journal's colours */
+.mix input[type="range"] { appearance: none; -webkit-appearance: none; height: 22px; background: transparent; cursor: pointer; --v: 0%; }
+.mix input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: linear-gradient(90deg, var(--rose) var(--v), rgba(165,140,128,.28) var(--v)); }
+.mix input[type="range"]::-moz-range-track { height: 5px; border-radius: 99px; background: rgba(165,140,128,.28); }
+.mix input[type="range"]::-moz-range-progress { height: 5px; border-radius: 99px; background: var(--rose); }
+.mix input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 50%; background: var(--ivory); border: 2px solid var(--rose); box-shadow: 0 2px 5px rgba(89,64,56,.25); }
+.mix input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ivory); border: 2px solid var(--rose); box-shadow: 0 2px 5px rgba(89,64,56,.25); }
+.mix input[type="range"]:focus-visible { outline: 1.5px dashed var(--rose); outline-offset: 2px; }
+
+/* shortcut hints in settings */
+.check + h2 { margin-top: 26px; }
+.hint { margin: 8px 0 0; color: var(--soft); font-size: 14px; line-height: 1.9; }
+kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border: 1px solid var(--line, #d9c8bb); border-bottom-width: 2px; border-radius: 5px; background: var(--ivory); font: 600 12px var(--body); color: var(--brown); text-align: center; }
+
+/* phones: one row of tabs that scrolls sideways, instead of two crowded rows */
+@media (max-width: 820px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 6px 0; scroll-padding: 0 12px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button, .tabs button[aria-current="page"], .tabs #moreBtn.on { flex: none; padding: 8px 14px 9px; }
+  .tabs button[aria-current="page"], .tabs #moreBtn.on { padding-bottom: 12px; }
+  .tabs #moreBtn { margin-left: auto; }
+  .more { position: fixed; top: 58px; }
+  .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .tape.a { top: 6px; left: auto; right: 18px; width: 92px; height: 24px; transform: rotate(3deg); }
+  .btn { padding: 10px 22px; }
+}

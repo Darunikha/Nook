@@ -85,6 +85,7 @@
           </div>
           <div class="actions"><button type="button" class="btn main" id="start">Start</button><button type="button" class="btn" id="reset">Reset</button></div>
           <p class="msg" id="timerMsg" aria-live="polite"></p>
+          <p class="tally" id="tally"></p>
         </div>
 
         <div class="goals" id="goalsCard">
@@ -108,6 +109,9 @@
         <div class="choice" id="setLen" role="group" aria-label="Default session length"><button type="button" data-len="25">25 minutes</button><button type="button" data-len="50">50 minutes</button></div>
         <h2>Comfort</h2>
         <label class="check"><input type="checkbox" id="setMotion"> Reduce motion</label>
+        <label class="check"><input type="checkbox" id="setChime"> Soft chime when a session ends</label>
+        <h2>Shortcuts</h2>
+        <p class="hint"><kbd>Space</kbd> starts or pauses the timer when you’re not typing. <kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> turns note pages.</p>
       </div>
 
       <div data-for="sounds">
