@@ -21,6 +21,10 @@ const saveSettings = () => store.set(SKEY, S);
 function today() {
   const hour = new Date().getHours();
   $('date').textContent = longDate(Date.now());
+  for (const n of document.querySelectorAll('[data-today]')) n.textContent = longDate(Date.now());
+  const [first, last] = [lastDays()[0], lastDays()[6]];
+  const md = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  for (const n of document.querySelectorAll('[data-week]')) n.textContent = `${md(first)} – ${md(last)}`;
   $('greet').textContent = hour < 12 ? 'Good morning, welcome in' : hour < 18 ? 'Good afternoon, welcome in' : 'Good evening, welcome in';
 }
 
@@ -71,7 +75,6 @@ function streak(hit) {
   return n;
 }
 const shortDay = (d) => d.toLocaleDateString([], { weekday: 'short' });
-const stat = (big, small) => el('div', { className: 'stat' }, el('b', { textContent: big }), el('span', { textContent: small }));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`);
 
@@ -79,12 +82,14 @@ function paintFocusLog() {
   const week = lastDays().map((d) => ({ d, m: F.days[dayKey(d)]?.minutes || 0, s: F.days[dayKey(d)]?.subjects || {} }));
   const total = week.reduce((a, x) => a + x.m, 0), todayMin = week[6].m;
   const run = streak((k) => (F.days[k]?.sessions || 0) > 0);
-  $('focusStats').replaceChildren(stat(hm(todayMin), 'today'), stat(hm(total), 'this week'), stat(plural(run, 'day'), 'in a row'));
+  $('focusStats').textContent = total
+    ? `${todayMin ? `${hm(todayMin)} today` : 'Nothing yet today'}, ${hm(total)} this week.${run > 1 ? ` ${run} days running.` : ''}`
+    : 'Nothing logged yet.';
   const top = Math.max(60, ...week.map((x) => x.m));
   $('focusChart').replaceChildren(...week.map((x, i) => {
     const bar = el('i');
     bar.style.height = `${Math.round((100 * x.m) / top)}%`;
-    return el('div', { className: i === 6 ? 'day now' : 'day' }, el('small', { textContent: x.m ? `${x.m}` : '' }), el('div', { className: 'col' }, bar), el('span', { textContent: i === 6 ? 'today' : shortDay(x.d) }));
+    return el('div', { className: i === 6 ? 'day now' : 'day' }, el('small', { textContent: x.m ? `${x.m}` : '' }), el('div', { className: 'col' }, bar), el('span', { textContent: i === 6 ? 'today' : shortDay(x.d).toLowerCase() }));
   }));
   $('focusChart').setAttribute('aria-label', `Minutes focused: ${week.map((x, i) => `${i === 6 ? 'today' : shortDay(x.d)} ${x.m}`).join(', ')}`);
   const by = {};
@@ -97,12 +102,12 @@ function paintFocusLog() {
       li.style.setProperty('--w', `${Math.round((100 * min) / rows[0][1])}%`);
       return li;
     })
-    : [el('li', { className: 'empty', textContent: 'Finish a focus session and it will be noted here.' })]));
+    : [el('li', { className: 'empty', textContent: 'Nothing yet.' })]));
 }
 function paintRounds() {
   const n = F.days[dayKey()]?.sessions || 0, filled = n === 0 ? 0 : n % 4 || 4;
   [...$('roundDots').children].forEach((dot, i) => dot.classList.toggle('on', i < filled));
-  $('roundText').textContent = n === 0 ? 'Round 1 of 4' : filled === 4 ? 'Four rounds done. Time for a longer break.' : `Round ${filled + 1} of 4`;
+  $('roundText').textContent = n === 0 ? 'Round 1 of 4' : filled === 4 ? '4 rounds done, take a long break' : `Round ${filled + 1} of 4`;
 }
 // a soft two-note bell, made in the browser
 function chime() {
@@ -129,7 +134,7 @@ function step() {
     stop();
     if (minutes !== 5) logFocus(minutes);
     chime();
-    $('timerMsg').textContent = minutes === 5 ? 'Break over. Your next focus session is ready.' : `Session finished. Nice work on ${S.subject}. Your break is ready.`;
+    $('timerMsg').textContent = minutes === 5 ? 'Break’s over.' : `${minutes} min of ${S.subject} done. Break next.`;
     minutes = minutes === 5 ? (S.len === 50 ? 50 : 25) : 5;
     left = minutes * 60;
   }
@@ -250,7 +255,7 @@ function paintGoals() {
   $('goals').replaceChildren(...list.map((g) => {
     const box = el('input', {
       type: 'checkbox', id: `g-${g.id}`, checked: g.done,
-      onchange() { g.done = box.checked; saveGoals(); if (list.every((x) => x.done)) $('goalMsg').textContent = 'Every goal for today is done. Well done!'; },
+      onchange() { g.done = box.checked; saveGoals(); if (list.every((x) => x.done)) $('goalMsg').textContent = 'All done for today.'; },
     });
     const remove = el('button', { type: 'button', className: 'x', textContent: '×', onclick() { list.splice(list.indexOf(g), 1); saveGoals(); } });
     remove.setAttribute('aria-label', `Remove ${g.text}`);
@@ -268,14 +273,16 @@ function paintGoalLog() {
   const all = week.flatMap((x) => x.list), done = all.filter((g) => g.done).length;
   const full = week.filter((x) => x.list.length && x.list.every((g) => g.done)).length;
   const run = streak((k) => (G.days[k] || []).some((g) => g.done));
-  $('goalStats').replaceChildren(stat(`${done} of ${all.length}`, 'done this week'), stat(plural(full, 'day'), 'all ticked'), stat(plural(run, 'day'), 'in a row'));
+  $('goalStats').textContent = all.length
+    ? `${done} of ${all.length} done this week.${full ? ` Everything ticked on ${plural(full, 'day')}.` : ''}${run > 1 ? ` ${run} days running.` : ''}`
+    : 'No goals set this week.';
   $('goalWeek').replaceChildren(...week.map((x, i) => {
     const n = x.list.length, d = x.list.filter((g) => g.done).length;
-    const li = el('li', { className: `${i === 6 ? 'now ' : ''}${n && d === n ? 'full' : ''}` },
-      el('span', { textContent: i === 6 ? 'today' : shortDay(x.d) }),
-      el('b', { textContent: n ? `${d}/${n}` : '–' }),
-      el('div', { className: 'mini' }, el('i')));
-    li.querySelector('i').style.width = n ? `${(100 * d) / n}%` : '0';
+    const li = el('li', { className: `${i === 6 ? 'now ' : ''}${!n ? 'none' : d === n ? 'full' : d ? 'part' : 'zero'}` },
+      el('i', { className: 'ring' }),
+      el('span', { textContent: i === 6 ? 'today' : shortDay(x.d).toLowerCase() }),
+      el('b', { textContent: n ? `${d}/${n}` : '' }));
+    li.style.setProperty('--p', n ? `${Math.round((100 * d) / n)}%` : '0%');
     li.title = n ? `${d} of ${n} goals done` : 'No goals';
     return li;
   }));
@@ -287,7 +294,7 @@ function paintGoalLog() {
         el('h3', { textContent: longDate(new Date(y, m - 1, d)) }),
         el('ul', {}, ...G.days[k].map((g) => el('li', { className: g.done ? 'done' : '', textContent: g.text }))));
     })
-    : [el('p', { className: 'empty', textContent: 'Days you set goals for will show up here, so you can see how far you have come.' })]));
+    : [el('p', { className: 'empty', textContent: 'No earlier days yet.' })]));
 }
 function addGoal(text) {
   text = text.trim().slice(0, 80);
@@ -314,6 +321,7 @@ function noteStatus(ok = true) {
   $('saved').textContent = `${n} ${n === 1 ? 'word' : 'words'} · ${ok ? 'saved' : 'not saving in this browser'}`;
 }
 function paintContents() {
+  $('pageCount').textContent = N.pages.length === 1 ? '1 page' : `${N.pages.length} pages`;
   $('contents').replaceChildren(...N.pages.map((p, i) => {
     const b = el('button', { type: 'button', onclick: () => turnTo(i) },
       el('b', { textContent: p.title || p.text.split('\n')[0] || (p.photos?.length ? 'Photo notes' : 'Blank page') }),

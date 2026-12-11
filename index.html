@@ -58,8 +58,8 @@
           <p class="date" id="date"></p>
           <h1 id="greet">Welcome to your desk</h1>
         </header>
-        <header class="head" data-for="timer"><p class="date">one round at a time</p><h1>Pomodoro</h1></header>
-        <header class="head" data-for="goals"><p class="date">small steps count</p><h1>Study goals</h1></header>
+        <header class="head" data-for="timer"><p class="date" data-today></p><h1>Pomodoro</h1></header>
+        <header class="head" data-for="goals"><p class="date" data-today></p><h1>Study goals</h1></header>
 
         <div class="timer" id="timerCard" tabindex="-1" data-for="room timer">
           <i class="tape small" aria-hidden="true"></i>
@@ -93,7 +93,6 @@
             <p id="roundText"></p>
           </div>
         </div>
-        <p class="tip" data-for="timer">Focus, then rest for five minutes. After four rounds, take a longer break: stretch, drink some water, look out of a window. When a session ends, the next one is set up for you.</p>
 
         <div class="goals" id="goalsCard" data-for="room goals">
           <div class="row"><h2>Today’s goals</h2><span class="count" id="count"></span></div>
@@ -103,16 +102,15 @@
           <div class="links"><button type="button" class="link" id="carry">Carry over unfinished</button><button type="button" class="link" id="clearDone">Clear completed</button></div>
           <p class="msg" id="goalMsg" aria-live="polite"></p>
         </div>
-        <p class="tip" data-for="goals">Pick two or three things you can really finish today. Anything left over can be carried to tomorrow with one tap.</p>
       </div>
 
       <div data-for="notes">
-        <header class="head"><p class="date">everything you’ve written</p><h1>Contents</h1></header>
+        <header class="head"><p class="date" id="pageCount"></p><h1>Contents</h1></header>
         <ol class="contents" id="contents"></ol>
       </div>
 
       <div data-for="settings">
-        <header class="head"><p class="date">make it yours</p><h1>Settings</h1></header>
+        <header class="head"><p class="date" data-today></p><h1>Settings</h1></header>
         <h2>Default session</h2>
         <div class="choice" id="setLen" role="group" aria-label="Default session length"><button type="button" data-len="25">25 minutes</button><button type="button" data-len="50">50 minutes</button></div>
         <h2>Comfort</h2>
@@ -123,10 +121,10 @@
       </div>
 
       <div data-for="sounds">
-        <header class="head"><p class="date">for company while you work</p><h1>Study sounds</h1></header>
+        <header class="head"><p class="date" data-today></p><h1>Study sounds</h1></header>
         <div class="mix" id="mix"></div>
         <div class="actions start"><button type="button" class="btn main" id="play">Play sounds</button></div>
-        <p class="lead">Every sound is made live in your browser. It keeps playing while you turn to other pages.</p>
+        <p class="lead">They keep playing when you switch pages.</p>
       </div>
 
       <div class="sticker mini" data-for="room goals" aria-hidden="true">you’ve<br>got this</div>
@@ -169,25 +167,25 @@
       </div>
 
       <div data-for="timer" class="log">
-        <header class="head"><p class="date">every minute counts</p><h1>Focus log</h1></header>
-        <div class="stats" id="focusStats"></div>
-        <h2>The last seven days</h2>
+        <header class="head"><p class="date" data-week></p><h1>Focus log</h1></header>
+        <p class="scrawl" id="focusStats"></p>
+        <h2>Minutes, day by day</h2>
         <div class="chart" id="focusChart" role="img"></div>
         <h2>By subject this week</h2>
         <ul class="subjects" id="focusSubjects"></ul>
       </div>
 
       <div data-for="goals" class="log">
-        <header class="head"><p class="date">how far you’ve come</p><h1>Looking back</h1></header>
-        <div class="stats" id="goalStats"></div>
-        <h2>The last seven days</h2>
+        <header class="head"><p class="date" data-week></p><h1>Looking back</h1></header>
+        <p class="scrawl" id="goalStats"></p>
+        <h2>This week</h2>
         <ol class="week" id="goalWeek"></ol>
         <h2>Recent days</h2>
         <div id="goalPast"></div>
       </div>
 
       <div data-for="settings">
-        <header class="head"><p class="date">your words stay with you</p><h1>Your journal</h1></header>
+        <header class="head"><p class="date">kept in this browser</p><h1>Your journal</h1></header>
         <p class="lead">Notes, photos, goals and settings are saved in this browser only. Photos go to Claude only when you ask for them to be written up.</p>
         <div class="actions start">
           <button type="button" class="btn" id="copy">Copy all notes</button>
