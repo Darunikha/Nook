@@ -2,7 +2,7 @@
 
 A scrapbook study journal. The left page holds today: a focus timer and your goals. The right page is for notes. Divider tabs open the other spreads.
 
-- **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects. A soft chime marks the end of a session, and the next one (break or focus) is set up for you. The **Pomodoro** tab shows a larger timer with four-round dots, and a Focus log: minutes for the last seven days, a streak and time per subject.
+- **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects. A soft chime marks the end of a session, and the next one (break or focus) is set up for you. The **Pomodoro** tab has a ring with a little seedling that sprouts, grows a bud and blooms as you focus. Count down (15, 25, 45 or 60 minutes, plus a 5 minute break) or count up and press Finish. Each finished session presses a flower in your garden, coloured by subject. **Your hours** on the right page shows a day, week, month or year, filtered by subject.
 - **Goals:** up to 12 a day. Each day starts with a fresh list. The **Study Goals** tab adds Looking back: this week's progress, a streak, the last seven days and recent days' goals.
 - **Notes:** titled pages that save as you type, with a contents list under My Notes.
 - **Photos:** add pictures of your notes to a page (button, drag and drop, or paste) then open them with "view photo" to read them large. They are stored in this browser (IndexedDB) and are not part of the text export.

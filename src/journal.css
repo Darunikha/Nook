@@ -281,16 +281,6 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border: 1px soli
   .btn { padding: 10px 22px; }
 }
 
-/* ---------- Pomodoro page: a bigger timer with its rounds ---------- */
-body[data-view="timer"] .timer { padding: 30px 22px 18px; margin-top: 8px; }
-body[data-view="timer"] .time { font-size: clamp(76px, 8vw, 112px); }
-body[data-view="timer"] .bar { max-width: 360px; }
-.rounds { margin: 10px 0 4px; }
-.rounds p { margin: 4px 0 0; font-size: 13px; color: var(--soft); }
-.dots { display: flex; justify-content: center; gap: 9px; }
-.dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--rose); background: transparent; transition: background-color .3s ease; }
-.dots i.on { background: var(--rose); }
-
 /* ---------- Focus log and Looking back: drawn like a bullet journal, not a dashboard ---------- */
 .log h2 { margin: 26px 0 12px; font-size: 19px; }
 .scrawl { margin: -6px 0 0; font: 500 25px/1.35 var(--hand); color: var(--brown); transform: rotate(-.6deg); }
@@ -307,12 +297,6 @@ body[data-view="timer"] .bar { max-width: 360px; }
 .chart span { font: 500 18px var(--hand); color: var(--soft); }
 .chart .now span { color: #a8646d; font-weight: 700; }
 
-.subjects { list-style: none; margin: 0; padding: 0; }
-.subjects li { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
-.subjects li::before { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--w, 0); background: var(--dot, var(--rose)); opacity: .7; }
-.subjects .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--rose)); flex: none; }
-.subjects b { flex: 1; font: 700 20px var(--hand); }
-.subjects li > span:last-child { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .empty { color: var(--soft); font: 400 19px/1.4 var(--hand); border: 0 !important; padding: 6px 0; margin: 0; }
 
 /* a habit-tracker row of hand-drawn circles: empty, half or filled in */
@@ -343,3 +327,64 @@ body[data-view="timer"] .bar { max-width: 360px; }
 }
 .log { padding-bottom: 30px; }
 @media (max-width: 820px) { .log { padding-bottom: 64px; } }
+
+/* ---------- Pomodoro page: a seedling that grows while you focus ---------- */
+.pomo { --dot: #C98F96; text-align: center; padding-top: 2px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(255,250,243,.7); box-shadow: inset 0 0 0 1px var(--line); }
+.seg button { border: 0; background: none; border-radius: 99px; padding: 6px 16px; font-weight: 600; font-size: 14px; color: var(--soft); transition: background-color .18s ease; }
+.seg button[aria-pressed="true"] { background: var(--grain), var(--pink); color: var(--brown); box-shadow: 0 1px 3px rgba(89,64,56,.2); }
+.seg button:disabled:not([aria-pressed="true"]) { opacity: .45; cursor: default; }
+.ringbox { position: relative; width: min(250px, 68vw); aspect-ratio: 1; margin: 14px auto 2px; }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ring .track { fill: rgba(255,250,243,.6); stroke: rgba(165,140,128,.18); stroke-width: 12; }
+.ring .arc { fill: none; stroke: var(--dot); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .4s linear, stroke .3s ease; }
+.pomo.rest .arc { stroke: var(--taupe); }
+.buddy { position: absolute; inset: 9% 5% 7%; display: grid; place-items: end center; }
+.buddy svg { width: 100%; height: auto; overflow: visible; }
+.buddy.pop svg { animation: pop .55s ease; transform-origin: 50% 90%; }
+@keyframes pop { 40% { transform: scale(1.09); } }
+.ptime { font: 600 clamp(60px, 13vw, 84px)/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.pcap { margin: 0 0 10px; font: 500 22px var(--hand); color: var(--soft); min-height: 30px; }
+.pomo .subject { margin-bottom: 14px; }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 6px 22px; }
+.presets button { position: relative; display: grid; justify-items: center; gap: 0; padding: 8px 4px 6px; border: 0; border-radius: 3px; background: var(--grain), rgba(255,250,243,.85); box-shadow: 0 1px 0 #d9c8b8, 0 3px 7px rgba(89,64,56,.14); font: 700 14px var(--body); color: var(--brown); transform: rotate(-1.2deg); transition: transform .18s ease, box-shadow .18s ease; }
+.presets button:nth-child(2n) { transform: rotate(1deg); }
+.presets button:hover:not(:disabled) { transform: rotate(0) translateY(-2px); }
+.presets button:disabled:not([aria-pressed="true"]) { opacity: .5; cursor: default; }
+.presets button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--rose), 0 4px 9px rgba(89,64,56,.2); }
+.presets button[aria-pressed="true"]::before { content: ""; position: absolute; top: -7px; left: calc(50% - 17px); width: 34px; height: 12px; background: var(--grain), var(--pink); opacity: .92; transform: rotate(-3deg); }
+.presets .ico { display: block; width: 46px; }
+.presets .ico svg { display: block; width: 100%; height: auto; }
+.pstart { display: grid; justify-items: center; gap: 2px; }
+.go { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; border: 3px solid #fffaf3; background: linear-gradient(135deg, var(--pink), var(--lavender)); box-shadow: 0 6px 16px rgba(89,64,56,.25); transition: transform .15s ease, filter .15s ease; }
+.go:hover { filter: brightness(1.04); }
+.go:active { transform: scale(.94); }
+.go::before { content: ""; margin-left: 6px; border-left: 22px solid var(--brown); border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
+.go[data-state="pause"]::before { width: 22px; height: 26px; margin: 0; border: 0; background: linear-gradient(90deg, var(--brown) 0 36%, transparent 36% 64%, var(--brown) 64%); }
+#pStartLabel { font: 500 20px var(--hand); color: var(--soft); }
+.pextra { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 22px; margin-top: 6px; min-height: 22px; }
+
+/* ---------- Your hours: day, week, month or year, and the garden of pressed flowers ---------- */
+.hours .seg { display: flex; }
+.hours .seg button { flex: 1; }
+.period { display: flex; align-items: center; justify-content: space-between; margin: 12px 2px 8px; font: 700 23px var(--hand); color: #a8646d; }
+.period button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: rgba(255,250,243,.6); font-size: 16px; font-weight: 600; }
+.period button:disabled { opacity: .3; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.chips button { display: inline-flex; align-items: center; gap: 6px; padding: 1px 12px; border: 1.5px dashed var(--taupe); border-radius: 99px; background: transparent; font: 500 19px var(--hand); color: var(--soft); }
+.chips button:not(:first-child)::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
+.chips button[aria-pressed="true"] { border-style: solid; border-color: var(--rose); background: rgba(235,198,201,.45); color: var(--brown); font-weight: 700; }
+.hours .scrawl { margin: 0 0 14px; }
+.chart.dense { gap: 2px; }
+.chart.dense .col { max-width: 11px; }
+.chart.dense span { font-size: 15px; white-space: nowrap; }
+.sessions { list-style: none; margin: 0; padding: 0; }
+.sessions li { display: flex; align-items: center; gap: 12px; padding: 3px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--soft); }
+.sessions .at { width: 66px; font-variant-numeric: tabular-nums; }
+.sessions .fl svg { display: block; width: 26px; height: 33px; }
+.sessions b { flex: 1; font: 700 21px var(--hand); color: var(--brown); }
+.garden { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 6px; min-height: 56px; padding: 4px; }
+.bloom { display: block; width: 38px; }
+.bloom svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 1px 1px rgba(89,64,56,.2)); }
+.garden .empty { margin: 0; }
+@media (max-width: 820px) { .hours { padding-bottom: 64px; } .presets { margin: 0 0 22px; } }

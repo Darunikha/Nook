@@ -61,7 +61,7 @@
         <header class="head" data-for="timer"><p class="date" data-today></p><h1>Pomodoro</h1></header>
         <header class="head" data-for="goals"><p class="date" data-today></p><h1>Study goals</h1></header>
 
-        <div class="timer" id="timerCard" tabindex="-1" data-for="room timer">
+        <div class="timer" id="timerCard" tabindex="-1" data-for="room">
           <i class="tape small" aria-hidden="true"></i>
           <svg class="deco clip" aria-hidden="true"><use href="#clip"/></svg>
           <div class="modes" id="modes" role="group" aria-label="Session length">
@@ -71,7 +71,7 @@
           </div>
           <div class="time" id="time" role="timer">25:00</div>
           <div class="bar" aria-hidden="true"><i id="fill"></i></div>
-          <div class="subject">
+          <div id="roomSubject"><div class="subject" id="subjectWrap">
             <div class="picker" id="picker">
               <span>studying</span>
               <button type="button" class="pick" id="subjectBtn" aria-haspopup="true" aria-expanded="false" aria-controls="subjectMenu"></button>
@@ -84,14 +84,31 @@
               </div>
             </div>
             <form id="subjectForm" autocomplete="off" hidden><input id="subjectName" maxlength="30" placeholder="name your subject" aria-label="New subject name"><button type="submit">Add</button><button type="button" id="subjectCancel" aria-label="Cancel">×</button></form>
-          </div>
+          </div></div>
           <div class="actions"><button type="button" class="btn main" id="start">Start</button><button type="button" class="btn" id="reset">Reset</button></div>
           <p class="msg" id="timerMsg" aria-live="polite"></p>
           <p class="tally" id="tally"></p>
-          <div class="rounds" data-for="timer">
-            <div class="dots" id="roundDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-            <p id="roundText"></p>
+        </div>
+
+        <div class="pomo" id="pomo" data-for="timer">
+          <div class="seg" id="countMode" role="group" aria-label="How to count">
+            <button type="button" data-up="0">Count down</button><button type="button" data-up="1">Count up</button>
           </div>
+          <div class="ringbox">
+            <svg class="ring" viewBox="0 0 300 300" aria-hidden="true"><circle class="track" cx="150" cy="150" r="138"/><circle class="arc" id="arc" cx="150" cy="150" r="138" pathLength="100" transform="rotate(-90 150 150)"/></svg>
+            <div class="buddy" id="buddy" aria-hidden="true"></div>
+          </div>
+          <div class="ptime" id="pTime" role="timer">25:00</div>
+          <p class="pcap" id="pCap" aria-live="polite"></p>
+          <div id="pomoSubject"></div>
+          <div class="presets" id="presets" role="group" aria-label="Session length">
+            <button type="button" data-min="15"><span class="ico"></span><b>15m</b></button>
+            <button type="button" data-min="25"><span class="ico"></span><b>25m</b></button>
+            <button type="button" data-min="45"><span class="ico"></span><b>45m</b></button>
+            <button type="button" data-min="60"><span class="ico"></span><b>60m</b></button>
+          </div>
+          <div class="pstart"><button type="button" class="go" id="pStart" aria-label="Start"></button><span id="pStartLabel">Start</span></div>
+          <div class="pextra"><button type="button" class="link" id="pFinish" hidden>Finish and press a flower</button><button type="button" class="link" id="pReset">Reset</button><button type="button" class="link" id="pBreak">5 min break</button></div>
         </div>
 
         <div class="goals" id="goalsCard" data-for="room goals">
@@ -166,13 +183,18 @@
         <div class="foot"><span id="saved" aria-live="polite"></span><button type="button" class="add-photo" id="addPhoto">+ add photos</button><input type="file" id="photoInput" accept="image/*" multiple hidden><button type="button" class="link" id="del">Delete page</button></div>
       </div>
 
-      <div data-for="timer" class="log">
-        <header class="head"><p class="date" data-week></p><h1>Focus log</h1></header>
+      <div data-for="timer" class="log hours">
+        <header class="head"><p class="date" data-today></p><h1>Your hours</h1></header>
+        <div class="seg" id="range" role="group" aria-label="Period">
+          <button type="button" data-r="day">Day</button><button type="button" data-r="week">Week</button><button type="button" data-r="month">Month</button><button type="button" data-r="year">Year</button>
+        </div>
+        <div class="period"><button type="button" id="perPrev" aria-label="Earlier">‹</button><span id="perLabel"></span><button type="button" id="perNext" aria-label="Later">›</button></div>
+        <div class="chips" id="chips" role="group" aria-label="Subject"></div>
         <p class="scrawl" id="focusStats"></p>
-        <h2>Minutes, day by day</h2>
         <div class="chart" id="focusChart" role="img"></div>
-        <h2>By subject this week</h2>
-        <ul class="subjects" id="focusSubjects"></ul>
+        <ol class="sessions" id="daySessions" hidden></ol>
+        <h2>Your garden</h2>
+        <div class="garden" id="garden"></div>
       </div>
 
       <div data-for="goals" class="log">

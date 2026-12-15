@@ -29,17 +29,102 @@ function today() {
 }
 
 /* ---------- timer: counts against a fixed end time, so a background tab stays accurate ---------- */
-let minutes = S.len === 50 ? 50 : 25, left = minutes * 60, endAt = 0, tick = null;
-const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+let minutes = S.len === 50 ? 50 : 25, lastFocus = minutes, left = minutes * 60, endAt = 0, tick = null;
+let up = !!S.countUp, elapsed = 0, beganAt = 0, bloomed = false;
+const clock = (s) => {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return `${h ? `${h}:${String(m).padStart(2, '0')}` : String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+const secondsNow = () => (up ? Math.floor(elapsed) : Math.ceil(left));
+const began = () => (up ? elapsed > 0 : left < minutes * 60);
+const resting = () => !up && minutes === 5;
+const progress = () => (up ? (elapsed % 3600) / 3600 : 1 - left / (minutes * 60));
+// 0 to 3 while it grows, 4 once it has bloomed
+function growth() {
+  if (bloomed && !began()) return 4;
+  if (resting()) return 0;
+  if (up) { const m = elapsed / 60; return m >= 30 ? 3 : m >= 15 ? 2 : m >= 5 ? 1 : 0; }
+  return Math.min(3, Math.floor(progress() * 4));
+}
+
+/* the seedling: a round little bulb that sprouts, grows a bud and blooms */
+const INK = '#594038';
+function plantSVG(stage, face = 'awake') {
+  const leaf = (d, c) => `<path d="${d}" fill="${c}"/>`;
+  const eyes = face === 'sleep'
+    ? `<path d="M80 122q6 6 12 0M108 122q6 6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
+    : face === 'happy'
+      ? `<path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
+      : `<circle cx="86" cy="121" r="5" fill="${INK}"/><circle cx="114" cy="121" r="5" fill="${INK}"/><circle cx="87.6" cy="119.3" r="1.6" fill="#fff"/><circle cx="115.6" cy="119.3" r="1.6" fill="#fff"/>`;
+  const stem = (y) => `<path d="M100 80V${y}" stroke="#8f9c7a" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+  const petals = [0, 51, 103, 154, 206, 257, 309].map((a) => `<ellipse cx="0" cy="-14" rx="8.5" ry="14" transform="rotate(${a})" fill="#EBC6C9" stroke="#C98F96" stroke-width="1.6"/>`).join('');
+  const top = [
+    '',
+    stem(62) + leaf('M100 68c-11 0-17-6-18-13 9-1 17 3 18 13z', '#a9b596') + leaf('M100 63c10 0 16-6 17-13-9-1-16 3-17 13z', '#b8c2a3'),
+    stem(44) + leaf('M100 68c-14 0-22-7-24-16 12-1 22 4 24 16z', '#a9b596') + leaf('M100 58c13 0 21-7 23-16-12-1-21 4-23 16z', '#b8c2a3') + leaf('M100 48c-7-1-11-5-11-10 6 0 10 3 11 10z', '#a9b596'),
+    stem(52) + leaf('M100 72c-13 0-20-6-22-14 11-1 20 3 22 14z', '#a9b596') + leaf('M100 66c12 0 19-6 21-14-11-1-19 3-21 14z', '#b8c2a3')
+      + '<path d="M100 54c-12-4-15-17-10-28 6 2 10 7 10 11 0-4 4-9 10-11 5 11 2 24-10 28z" fill="#C98F96"/><path d="M96 40c-2-5-2-8-1-10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><path d="M89 52c4 4 7 5 11 5s7-1 11-5c-4-1-7-1-11-1s-7 0-11 1z" fill="#a9b596"/>',
+    stem(48) + leaf('M100 72c-13 0-20-6-22-14 11-1 20 3 22 14z', '#a9b596') + leaf('M100 66c12 0 19-6 21-14-11-1-19 3-21 14z', '#b8c2a3')
+      + `<g transform="translate(100 34)">${petals}<circle r="7" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/></g>`,
+  ][stage];
+  const k = 1 + stage * 0.035;
+  return `<svg viewBox="0 0 200 180" aria-hidden="true"><ellipse cx="100" cy="162" rx="60" ry="11" fill="#d6bfae"/>`
+    + `<g transform="translate(100 160) scale(${k}) translate(-100 -160)">`
+    + `<path d="M100 74c30 0 50 22 50 46 0 22-20 38-50 38s-50-16-50-38c0-24 20-46 50-46z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="2"/>`
+    + `<ellipse cx="76" cy="95" rx="10" ry="5.5" transform="rotate(-32 76 95)" fill="#fff" fill-opacity=".6"/>`
+    + `<ellipse cx="73" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/><ellipse cx="127" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/>`
+    + `${eyes}<path d="M94 133q6 6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>${top}</g>`
+    + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/></svg>`;
+}
+// one pressed flower for the garden: more petals for a longer session, coloured by subject
+function flowerSVG(min, color) {
+  const kind = min < 20 ? 0 : min < 35 ? 1 : min < 50 ? 2 : 3;
+  const n = [5, 6, 7, 9][kind], len = [7, 8.5, 10, 11][kind];
+  const petals = Array.from({ length: n }, (_, i) => `<ellipse cx="0" cy="${-len}" rx="${(len * 0.55).toFixed(1)}" ry="${len}" transform="rotate(${(i * 360) / n})" fill="${color}" fill-opacity=".72" stroke="#7d665c" stroke-opacity=".45" stroke-width="1"/>`).join('');
+  return `<svg viewBox="-24 -24 48 62" aria-hidden="true"><path d="M0 4C1 18 -1 26 -3 35" fill="none" stroke="#8f9c7a" stroke-width="2.2" stroke-linecap="round"/><path d="M-1 24c-7 0-11-4-12-9 7-1 11 3 12 9z" fill="#a9b596"/>${petals}<circle r="${(len * 0.38).toFixed(1)}" fill="#f1dca3" stroke="#c9a85c" stroke-width=".8"/></svg>`;
+}
+const gardenSeed = (i) => ((i * 37) % 21) - 10; // a small tilt, so no two look pressed the same
+
+let shownLook = '';
+function paintBuddy() {
+  const stage = growth(), rest = resting();
+  const face = stage === 4 ? 'happy' : rest || (!tick && !began()) ? 'sleep' : 'awake';
+  const look = `${stage}${face}`;
+  if (look !== shownLook) {
+    const grew = shownLook && stage > +shownLook[0];
+    $('buddy').innerHTML = plantSVG(stage, face);
+    if (grew) { $('buddy').classList.remove('pop'); void $('buddy').offsetWidth; $('buddy').classList.add('pop'); }
+    shownLook = look;
+  }
+  $('pCap').textContent = stage === 4 ? 'In bloom. Pressed in your garden.'
+    : rest ? (tick ? 'Rest your eyes for a bit.' : 'Five minutes to rest.')
+    : !began() ? (up ? 'Press start to plant a new seed.' : `Stay for all ${minutes}m and it blooms.`)
+    : !tick ? 'Paused. It will wait for you.'
+    : ['Settling in.', 'A little sprout.', 'Growing leaves.', 'A bud is forming.'][stage];
+}
 function paintTimer() {
-  const text = clock(Math.ceil(left)), started = left < minutes * 60;
-  $('time').textContent = text;
-  $('fill').style.width = `${100 * (1 - left / (minutes * 60))}%`;
-  $('start').textContent = tick ? 'Pause' : started ? 'Resume' : 'Start';
+  const text = clock(secondsNow()), started = began(), p = progress();
+  $('time').textContent = $('pTime').textContent = text;
+  $('fill').style.width = `${100 * p}%`;
+  const label = tick ? 'Pause' : started ? 'Resume' : 'Start';
+  $('start').textContent = label;
+  $('pStartLabel').textContent = label;
+  $('pStart').setAttribute('aria-label', label);
+  $('pStart').dataset.state = tick ? 'pause' : 'play';
   $('tabTime').textContent = text;
   $('tabTime').hidden = !tick && !started;
   document.title = tick ? `${text} · Nook` : 'Nook';
-  for (const b of $('modes').children) b.setAttribute('aria-pressed', String(+b.dataset.min === minutes));
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', String(!up && +b.dataset.min === minutes));
+  for (const b of $('presets').children) { b.setAttribute('aria-pressed', String(!up && +b.dataset.min === minutes)); b.disabled = started; }
+  for (const b of $('countMode').children) { b.setAttribute('aria-pressed', String((b.dataset.up === '1') === up)); b.disabled = started; }
+  $('presets').hidden = up;
+  $('pBreak').hidden = up || resting() || started;
+  $('pReset').hidden = !started;
+  $('pFinish').hidden = !(up && started);
+  $('pomo').classList.toggle('rest', resting());
+  $('arc').style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
+  $('arc').style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
+  paintBuddy();
 }
 function stop() { clearInterval(tick); tick = null; }
 
@@ -47,8 +132,7 @@ function stop() { clearInterval(tick); tick = null; }
 const FKEY = 'nook.focus.v1';
 const F = store.get(FKEY, null)?.days ? store.get(FKEY, null) : { days: {} };
 function paintTally() {
-  paintFocusLog();
-  paintRounds();
+  paintHours();
   const d = F.days[dayKey()];
   $('tally').textContent = d?.sessions
     ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'} · ${d.minutes} min focused today`
@@ -60,9 +144,88 @@ function logFocus(min) {
   d.minutes += min;
   d.subjects = d.subjects || {};
   d.subjects[S.subject] = (d.subjects[S.subject] || 0) + min;
+  (d.flowers = d.flowers || []).push({ min, subject: S.subject, at: Date.now() });
   store.set(FKEY, F);
   paintTally();
 }
+
+/* ---------- your hours: a day, week, month or year, for one subject or all of them ---------- */
+const view = { r: 'week', off: 0, sub: 'all' };
+const at12 = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
+const addDays = (d, n) => { const x = at12(d); x.setDate(x.getDate() + n); return x; };
+const dm = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+function periodOf(r, off) {
+  const now = at12(new Date());
+  if (r === 'day') { const d = addDays(now, -off); return { from: d, to: addDays(d, 1), label: off === 0 ? 'Today' : off === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) }; }
+  if (r === 'week') {
+    const start = addDays(now, -((now.getDay() + 6) % 7) - 7 * off), end = addDays(start, 6);
+    return { from: start, to: addDays(start, 7), label: `${dm(start)} – ${start.getMonth() === end.getMonth() ? end.getDate() : dm(end)}` };
+  }
+  if (r === 'month') { const d = new Date(now.getFullYear(), now.getMonth() - off, 1, 12); return { from: d, to: new Date(d.getFullYear(), d.getMonth() + 1, 1, 12), label: d.toLocaleDateString([], { month: 'long', year: 'numeric' }) }; }
+  const y = now.getFullYear() - off;
+  return { from: new Date(y, 0, 1, 12), to: new Date(y + 1, 0, 1, 12), label: String(y) };
+}
+const minutesOf = (day) => (!day ? 0 : view.sub === 'all' ? day.minutes || 0 : day.subjects?.[view.sub] || 0);
+const shortHours = (m) => (m >= 60 ? `${Math.round(m / 6) / 10}h` : String(m));
+function paintHours() {
+  const { from, to, label } = periodOf(view.r, view.off);
+  for (const b of $('range').children) b.setAttribute('aria-pressed', String(b.dataset.r === view.r));
+  $('perLabel').textContent = label;
+  $('perNext').disabled = view.off === 0;
+  $('chips').replaceChildren(...['all', ...subjects()].map((name) => {
+    const b = el('button', { type: 'button', textContent: name === 'all' ? 'All' : name, onclick() { view.sub = name; paintHours(); } });
+    b.setAttribute('aria-pressed', String(name === view.sub));
+    if (name !== 'all') b.style.setProperty('--dot', dotFor(name));
+    return b;
+  }));
+  if (view.sub !== 'all' && !subjects().includes(view.sub)) view.sub = 'all';
+
+  const days = [];
+  for (let d = at12(from); d < to; d = addDays(d, 1)) days.push(d);
+  const buckets = view.r === 'year'
+    ? Array.from({ length: 12 }, (_, m) => ({ label: 'JFMAMJJASOND'[m], m: days.filter((d) => d.getMonth() === m).reduce((a, d) => a + minutesOf(F.days[dayKey(d)]), 0), now: view.off === 0 && new Date().getMonth() === m }))
+    : days.map((d) => ({ label: view.r === 'week' ? 'mtwtfss'[(d.getDay() + 6) % 7] : (d.getDate() === 1 || d.getDate() % 5 === 0 ? String(d.getDate()) : ''), m: minutesOf(F.days[dayKey(d)]), now: dayKey(d) === dayKey() }));
+  const total = buckets.reduce((a, x) => a + x.m, 0);
+  const flowers = days.flatMap((d) => (F.days[dayKey(d)]?.flowers || []).filter((f) => view.sub === 'all' || f.subject === view.sub));
+  const names = { day: ['today', 'yesterday'], week: ['this week', 'last week'], month: ['this month', 'last month'], year: ['this year', 'last year'] }[view.r];
+  const when = view.off < 2 ? names[view.off] : `in ${label}`;
+  const sessions = days.reduce((a, d) => { const x = F.days[dayKey(d)]; return a + (view.sub === 'all' ? x?.sessions || 0 : (x?.flowers || []).filter((f) => f.subject === view.sub).length); }, 0);
+  $('focusStats').textContent = total ? `${hm(total)} ${when}${sessions ? `, ${plural(sessions, 'session')}` : ''}.` : `Nothing logged ${when}.`;
+
+  const chart = $('focusChart'), list = $('daySessions');
+  chart.hidden = view.r === 'day';
+  list.hidden = view.r !== 'day' || !flowers.length;
+  if (view.r === 'day') {
+    list.replaceChildren(...flowers.slice().sort((a, b) => a.at - b.at).map((f) => {
+      const li = el('li', {}, el('span', { className: 'at', textContent: new Date(f.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }), el('span', { className: 'fl' }), el('b', { textContent: f.subject }), el('span', { textContent: `${f.min} min` }));
+      li.querySelector('.fl').innerHTML = flowerSVG(f.min, dotFor(f.subject));
+      return li;
+    }));
+  } else {
+    const top = Math.max(view.r === 'year' ? 600 : 60, ...buckets.map((x) => x.m));
+    chart.style.gridTemplateColumns = `repeat(${buckets.length}, minmax(0, 1fr))`;
+    chart.classList.toggle('dense', buckets.length > 12);
+    chart.replaceChildren(...buckets.map((x) => {
+      const bar = el('i');
+      bar.style.height = `${Math.round((100 * x.m) / top)}%`;
+      return el('div', { className: x.now ? 'day now' : 'day' }, el('small', { textContent: buckets.length > 12 || !x.m ? '' : shortHours(x.m) }), el('div', { className: 'col' }, bar), el('span', { textContent: x.label }));
+    }));
+    chart.setAttribute('aria-label', `Minutes focused ${when}: ${total}`);
+  }
+
+  const cap = 120, shown = flowers.slice(-cap);
+  $('garden').replaceChildren(...(flowers.length
+    ? [...shown.map((f, i) => {
+      const s = el('span', { className: 'bloom', title: `${f.subject} · ${f.min} min · ${dm(new Date(f.at))}` });
+      s.innerHTML = flowerSVG(f.min, dotFor(f.subject));
+      s.style.transform = `rotate(${gardenSeed(i)}deg)`;
+      return s;
+    }), ...(flowers.length > cap ? [el('p', { className: 'empty', textContent: `and ${flowers.length - cap} more` })] : [])]
+    : [el('p', { className: 'empty', textContent: 'Nothing pressed here yet.' })]));
+}
+$('range').onclick = (e) => { const b = e.target.closest('button'); if (b) { view.r = b.dataset.r; view.off = 0; paintHours(); } };
+$('perPrev').onclick = () => { view.off += 1; paintHours(); };
+$('perNext').onclick = () => { view.off = Math.max(0, view.off - 1); paintHours(); };
 
 /* the last seven days, oldest first, and a streak that only breaks once a whole day is missed */
 const lastDays = (n = 7) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (n - 1 - i)); return d; });
@@ -78,37 +241,6 @@ const shortDay = (d) => d.toLocaleDateString([], { weekday: 'short' });
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`);
 
-function paintFocusLog() {
-  const week = lastDays().map((d) => ({ d, m: F.days[dayKey(d)]?.minutes || 0, s: F.days[dayKey(d)]?.subjects || {} }));
-  const total = week.reduce((a, x) => a + x.m, 0), todayMin = week[6].m;
-  const run = streak((k) => (F.days[k]?.sessions || 0) > 0);
-  $('focusStats').textContent = total
-    ? `${todayMin ? `${hm(todayMin)} today` : 'Nothing yet today'}, ${hm(total)} this week.${run > 1 ? ` ${run} days running.` : ''}`
-    : 'Nothing logged yet.';
-  const top = Math.max(60, ...week.map((x) => x.m));
-  $('focusChart').replaceChildren(...week.map((x, i) => {
-    const bar = el('i');
-    bar.style.height = `${Math.round((100 * x.m) / top)}%`;
-    return el('div', { className: i === 6 ? 'day now' : 'day' }, el('small', { textContent: x.m ? `${x.m}` : '' }), el('div', { className: 'col' }, bar), el('span', { textContent: i === 6 ? 'today' : shortDay(x.d).toLowerCase() }));
-  }));
-  $('focusChart').setAttribute('aria-label', `Minutes focused: ${week.map((x, i) => `${i === 6 ? 'today' : shortDay(x.d)} ${x.m}`).join(', ')}`);
-  const by = {};
-  for (const x of week) for (const [k, v] of Object.entries(x.s)) by[k] = (by[k] || 0) + v;
-  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
-  $('focusSubjects').replaceChildren(...(rows.length
-    ? rows.map(([name, min]) => {
-      const li = el('li', {}, el('span', { className: 'dot' }), el('b', { textContent: name }), el('span', { textContent: hm(min) }));
-      li.style.setProperty('--dot', dotFor(name));
-      li.style.setProperty('--w', `${Math.round((100 * min) / rows[0][1])}%`);
-      return li;
-    })
-    : [el('li', { className: 'empty', textContent: 'Nothing yet.' })]));
-}
-function paintRounds() {
-  const n = F.days[dayKey()]?.sessions || 0, filled = n === 0 ? 0 : n % 4 || 4;
-  [...$('roundDots').children].forEach((dot, i) => dot.classList.toggle('on', i < filled));
-  $('roundText').textContent = n === 0 ? 'Round 1 of 4' : filled === 4 ? '4 rounds done, take a long break' : `Round ${filled + 1} of 4`;
-}
 // a soft two-note bell, made in the browser
 function chime() {
   if (!S.chime) return;
@@ -129,30 +261,59 @@ function chime() {
   } catch { /* no sound available */ }
 }
 function step() {
+  if (up) { elapsed = (Date.now() - beganAt) / 1000; paintTimer(); return; }
   left = Math.max(0, (endAt - Date.now()) / 1000);
   if (!left) {
     stop();
-    if (minutes !== 5) logFocus(minutes);
+    const rest = minutes === 5;
+    if (!rest) { logFocus(minutes); bloomed = true; }
     chime();
-    $('timerMsg').textContent = minutes === 5 ? 'Break’s over.' : `${minutes} min of ${S.subject} done. Break next.`;
-    minutes = minutes === 5 ? (S.len === 50 ? 50 : 25) : 5;
+    $('timerMsg').textContent = rest ? 'Break’s over.' : `${minutes} min of ${S.subject} done. Break next.`;
+    minutes = rest ? lastFocus : 5;
     left = minutes * 60;
   }
   paintTimer();
 }
-function resetTimer() { stop(); left = minutes * 60; $('timerMsg').textContent = ''; paintTimer(); }
-$('start').onclick = () => {
-  if (tick) { step(); stop(); } else { endAt = Date.now() + left * 1000; tick = setInterval(step, 250); $('timerMsg').textContent = ''; }
+function resetTimer() { stop(); left = minutes * 60; elapsed = 0; bloomed = false; $('timerMsg').textContent = ''; paintTimer(); }
+function toggleTimer() {
+  if (tick) { step(); stop(); } else {
+    bloomed = false;
+    if (up) beganAt = Date.now() - elapsed * 1000; else endAt = Date.now() + left * 1000;
+    tick = setInterval(step, 250);
+    $('timerMsg').textContent = '';
+  }
   paintTimer();
-};
-$('reset').onclick = resetTimer;
+}
+// count up has no end of its own: finishing it presses a flower for the minutes you stayed
+function finishCountUp() {
+  step(); stop();
+  const min = Math.floor(elapsed / 60);
+  elapsed = 0;
+  bloomed = false;
+  if (min >= 1) { logFocus(min); bloomed = true; $('timerMsg').textContent = `${min} min of ${S.subject} done.`; chime(); }
+  paintTimer();
+}
+$('start').onclick = $('pStart').onclick = toggleTimer;
+$('reset').onclick = $('pReset').onclick = resetTimer;
+$('pFinish').onclick = finishCountUp;
+$('pBreak').onclick = () => { minutes = 5; resetTimer(); };
 // Space starts or pauses the timer, unless you are typing or on a button
 const typing = (t) => t.closest('input, textarea, select, button, [contenteditable="true"], dialog');
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-  if (e.code === 'Space' && !$('timerCard').closest('[hidden]')) { e.preventDefault(); $('start').click(); }
+  if (e.code === 'Space' && (!$('timerCard').closest('[hidden]') || !$('pomo').closest('[hidden]'))) { e.preventDefault(); toggleTimer(); }
 });
-$('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) { minutes = +b.dataset.min; resetTimer(); } };
+$('modes').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  minutes = +b.dataset.min;
+  if (minutes !== 5) lastFocus = minutes;
+  if (up) { up = false; S.countUp = false; saveSettings(); }
+  resetTimer();
+};
+$('presets').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { minutes = lastFocus = +b.dataset.min; resetTimer(); } };
+$('countMode').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { up = b.dataset.up === '1'; S.countUp = up; saveSettings(); resetTimer(); } };
+for (const [i, b] of [...$('presets').children].entries()) b.querySelector('.ico').innerHTML = plantSVG(i + 1, 'awake');
 
 /* subjects: a starter list plus your own */
 const STARTERS = ['Biology', 'Literature', 'Maths', 'History', 'Art'];
@@ -164,6 +325,8 @@ function paintSubjects() {
   if (!subjects().includes(S.subject)) S.subject = STARTERS[0];
   $('subjectBtn').textContent = S.subject;
   $('subjectBtn').style.setProperty('--dot', dotFor(S.subject));
+  $('pomo').style.setProperty('--dot', dotFor(S.subject));
+  paintHours();
   $('subjectList').replaceChildren(...subjects().map((name) => {
     const choose = el('button', { type: 'button', className: 'opt', textContent: name, onclick() { S.subject = name; saveSettings(); paintSubjects(); closeMenu(true); } });
     choose.style.setProperty('--dot', dotFor(name));
@@ -715,13 +878,15 @@ function show() {
   const row = tab?.parentElement;
   if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2 });
   closeMore();
-  const target = { timer: $('timerCard'), goals: $('goalsCard') }[current];
-  if (target) {
+  // one subject picker, kept in whichever timer is showing
+  $(current === 'timer' ? 'pomoSubject' : 'roomSubject').append($('subjectWrap'));
+  if (current === 'goals') {
+    const target = $('goalsCard');
     target.scrollIntoView({ block: 'nearest' });
     target.classList.remove('flash');
     void target.offsetWidth;
     target.classList.add('flash');
-    (current === 'goals' ? $('goal') : $('start')).focus({ preventScroll: true });
+    $('goal').focus({ preventScroll: true });
   } else scrollTo(0, 0);
 }
 function closeMore() { $('more').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); }
