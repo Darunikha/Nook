@@ -440,15 +440,15 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
 
 /* ---------- Study Room card: a candle that burns down with the session, a steaming cup on breaks ---------- */
 .timer { --dot: #C98F96; padding-top: 22px; }
-.room-top { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 10px 0 10px; }
-.scene-wrap { position: relative; flex: none; width: 136px; transform: rotate(-2.5deg); }
-.scene-wrap .tape { top: -12px; left: calc(50% - 39px); }
-.scene { padding: 10px 6px 4px; background: var(--grain), #fffaf3; border-radius: 3px; box-shadow: 0 1px 0 #d9c8b8, 0 6px 14px rgba(89,64,56,.22); }
-.scene svg { display: block; width: 100%; height: auto; overflow: visible; }
-.room-read { flex: 0 1 232px; max-width: 100%; text-align: left; min-width: 0; }
-.room-read .time { margin: 0; }
-.room-cap { margin: 0; font: 500 20px/1.15 var(--hand); color: var(--soft); min-height: 46px; }
-.time.long { font-size: clamp(44px, 4.4vw, 60px); }
+.room-top { display: grid; justify-items: center; gap: 0; margin: 12px 0 8px; }
+.ringbox.hero { width: min(236px, 66vw); margin: 0; }
+.ringbox.hero .scene { position: absolute; inset: 7% 9% 9%; padding: 0; background: none; box-shadow: none; display: grid; place-items: center; }
+.ringbox.hero .scene svg { width: 100%; height: 100%; }
+.timer.has-light .ringbox.hero .track { fill: rgba(255,244,226,.85); }
+.room-read { text-align: center; min-width: 0; max-width: 100%; }
+.room-read .time { margin: 4px 0 0; font-size: clamp(60px, 13vw, 84px); }
+.room-read .time.long { font-size: clamp(46px, 10vw, 62px); }
+.room-cap { margin: 0 0 6px; font: 500 22px/1.15 var(--hand); color: var(--soft); min-height: 26px; }
 .ptime.long { font-size: clamp(48px, 10vw, 66px); }
 /* the flame, its glow and the motes only show while it is lit */
 .scene .flame, .scene .glow, .scene .mote, .scene .smoke { opacity: 0; transition: opacity .5s ease; }
@@ -478,8 +478,3 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
 .today-garden { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0 4px; margin: 2px 0 8px; }
 .today-garden:empty { display: none; }
 .today-garden .bloom { width: 26px; }
-@media (max-width: 460px) {
-  .room-top { flex-direction: column; gap: 12px; }
-  .room-read { flex-basis: auto; text-align: center; }
-  .room-cap { min-height: 24px; }
-}

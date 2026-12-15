@@ -301,7 +301,7 @@ function flowerSVG(min, color) {
 const gardenSeed = (i) => ((i * 37) % 21) - 10; // a small tilt, so no two look pressed the same
 
 /* the Study Room card: a candle that burns down with your session, and a steaming cup for breaks */
-const CANDLE = `<svg viewBox="0 0 160 170" aria-hidden="true">
+const CANDLE = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <defs><radialGradient id="glowFill" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".9"/><stop offset="1" stop-color="#ffe3a6" stop-opacity="0"/></radialGradient></defs>
 <ellipse cx="80" cy="152" rx="54" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="149" rx="40" ry="6" fill="#d8cde2"/>
 <rect class="c-body" x="60" y="42" width="40" height="104" rx="5" fill="#F7EFE4" stroke="#E3B2B6" stroke-width="1.6"/>
@@ -319,7 +319,7 @@ const CANDLE = `<svg viewBox="0 0 160 170" aria-hidden="true">
 </g>
 <circle class="mote m1" cx="52" cy="70" r="2" fill="#f6d28f"/><circle class="mote m2" cx="110" cy="84" r="1.6" fill="#f6d28f"/><circle class="mote m3" cx="102" cy="56" r="1.8" fill="#f6d28f"/>
 <use href="#bow" x="104" y="134" width="34" height="24"/></svg>`;
-const CUP = `<svg viewBox="0 0 160 170" aria-hidden="true">
+const CUP = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <ellipse cx="80" cy="154" rx="56" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="151" rx="42" ry="6" fill="#d8cde2"/>
 <path d="M117 112c20-4 22 22 2 26" fill="none" stroke="#C98F96" stroke-width="7" stroke-linecap="round"/>
 <path d="M42 100h76v14c0 24-17 38-38 38s-38-14-38-38z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="1.8"/>
@@ -340,6 +340,7 @@ function paintScene() {
     sceneKind = kind;
     sceneParts = { body: box.querySelector('.c-body'), top: box.querySelector('.c-top') };
   }
+  $('timerCard').classList.toggle('has-light', !!tick && kind === 'candle');
   box.className = `scene ${kind}${tick ? ' lit' : ''}${started && !tick && !done ? ' dim' : ''}${done ? ' out' : ''}`;
   if (kind === 'candle') {
     const p = done ? 1 : progress(), h = 104 - 70 * p, y = 146 - h; // burns down, but never below the face
@@ -392,8 +393,10 @@ function paintTimer() {
   $('pReset').hidden = !started;
   $('pFinish').hidden = !(up && started);
   for (const box of [$('pomo'), $('timerCard')]) { box.classList.toggle('rest', resting()); box.classList.toggle('running', !!tick); }
-  $('arc').style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
-  $('arc').style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
+  for (const arc of [$('arc'), $('roomArc')]) {
+    arc.style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
+    arc.style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
+  }
   paintScene();
   paintBuddy();
 }
