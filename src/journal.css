@@ -388,3 +388,45 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border: 1px soli
 .bloom svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 1px 1px rgba(89,64,56,.2)); }
 .garden .empty { margin: 0; }
 @media (max-width: 820px) { .hours { padding-bottom: 64px; } .presets { margin: 0 0 22px; } }
+
+/* ---------- lock screen: the cover of the journal ---------- */
+body.locked { overflow: hidden; }
+body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
+.lock { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; overflow-y: auto;
+  background: var(--grain), radial-gradient(120% 90% at 50% 30%, #ae959a, var(--desk) 60%, #85696f); }
+.cover { position: relative; width: min(410px, 100%); padding: 26px 24px 26px 38px; border-radius: 8px 14px 14px 8px;
+  background: var(--grain), linear-gradient(160deg, #d9a8ad, #C98F96 52%, #b67b83);
+  box-shadow: 0 0 0 1px #a8737b, 0 30px 60px -10px rgba(45,22,28,.55), inset 0 0 0 1px rgba(255,250,243,.25); }
+/* the spine and the stitching */
+.cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 20px; border-radius: 8px 0 0 8px; background: linear-gradient(90deg, rgba(89,64,56,.35), rgba(89,64,56,.08) 70%, rgba(255,250,243,.2)); }
+.cover::after { content: ""; position: absolute; inset: 9px 9px 9px 28px; border: 1.5px dashed rgba(255,250,243,.7); border-radius: 6px; pointer-events: none; }
+.lock-bow { position: absolute; z-index: 3; width: 78px; height: 54px; right: -16px; top: -26px; transform: rotate(12deg); filter: drop-shadow(0 3px 3px rgba(89,64,56,.3)); }
+.cover-label { position: relative; padding: 30px 26px 20px; text-align: center; background: var(--grain), var(--blot), var(--ivory); border-radius: 3px; box-shadow: 0 1px 0 #d9c8b8, 0 8px 18px rgba(89,64,56,.25); transform: rotate(-.5deg); }
+.cover-label .tape.small { top: -12px; }
+.hello { margin: 0; font: 700 23px var(--hand); color: #a8646d; min-height: 30px; overflow-wrap: anywhere; }
+.cover-label h1 { font-size: 46px; margin-bottom: 14px; }
+.fields { display: grid; gap: 12px; text-align: left; }
+.fields label { display: block; font: 700 20px var(--hand); color: #a8646d; }
+.fields input { display: block; width: 100%; padding: 2px 0 3px; border: 0; border-bottom: 1.5px solid var(--taupe); border-radius: 0; background: transparent; font: 500 19px var(--body); color: var(--brown); }
+.fields input:focus, .fields input:focus-visible { outline: none; border-bottom-color: var(--rose); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 46px; }
+.pw .link { position: absolute; right: 0; bottom: 6px; }
+.cover-label .msg { min-height: 22px; margin: 8px 0 6px; color: #a8464f; text-align: center; font-size: 14px; }
+.cover-label .btn.main { width: 100%; max-width: 230px; }
+.cover-label .btn:disabled { opacity: .55; cursor: default; }
+.lock-note { margin: 12px 4px 4px; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
+.lock-links { display: flex; justify-content: center; gap: 18px; margin-top: 6px; }
+.forgot { margin-top: 12px; padding: 12px; border: 1.5px dashed var(--rose); border-radius: 4px; background: rgba(235,198,201,.25); text-align: left; }
+.forgot p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--soft); }
+.forgot .btn { width: 100%; font-size: 13px; padding: 7px 10px; }
+.cover.shake { animation: shake .4s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+/* privacy in settings */
+.actions.tight { margin: 12px 0 6px; align-items: center; }
+.rm-form { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.rm-form input { flex: 1; max-width: 220px; padding: 6px 0; border: 0; border-bottom: 1.5px solid var(--taupe); background: transparent; font: 500 16px var(--body); color: var(--brown); }
+.rm-form input:focus { outline: none; border-bottom-color: var(--rose); }
+#lockBtn { margin-left: 4px; background: var(--grain), var(--ivory); color: var(--brown); }
+@media (max-width: 820px) { .tabs #lockBtn { margin-left: 0; } .cover { padding-left: 34px; } }

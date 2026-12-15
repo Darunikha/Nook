@@ -7,6 +7,7 @@ A scrapbook study journal. The left page holds today: a focus timer and your goa
 - **Notes:** titled pages that save as you type, with a contents list under My Notes.
 - **Photos:** add pictures of your notes to a page (button, drag and drop, or paste) then open them with "view photo" to read them large. They are stored in this browser (IndexedDB) and are not part of the text export.
 - **Write up as a document:** Claude reads the photos on a page and writes an organised document you can edit, copy or download as a Word file. This sends those photos to Claude and works only when the app is opened as a published Claude artifact.
+- **Lock screen:** the first visit shows the journal's cover, where you can set a name and password (or skip). The password is hashed with PBKDF2 and stays in this browser. It stops casual opening but does not encrypt your notes, and it can't be recovered: forgetting it means erasing the journal. Lock now, change or remove it under Settings > Privacy.
 - **Settings:** default session length, reduce motion, session chime, copy or export your notes, clear the notebook.
 - **Study sounds** (under More): rain, fire, wind and a ticking clock, generated in the browser.
 

@@ -40,6 +40,7 @@
     <button type="button" data-view="goals">Study Goals</button>
     <button type="button" data-view="settings">Settings</button>
     <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more">More ▾</button>
+    <button type="button" id="lockBtn" hidden>Lock</button>
   </nav>
   <div class="more" id="more" hidden>
     <button type="button" data-view="sounds">Study sounds</button>
@@ -133,6 +134,15 @@
         <h2>Comfort</h2>
         <label class="check"><input type="checkbox" id="setMotion"> Reduce motion</label>
         <label class="check"><input type="checkbox" id="setChime"> Soft chime when a session ends</label>
+        <h2>Privacy</h2>
+        <p class="hint" id="privacyNote"></p>
+        <div class="actions start tight">
+          <button type="button" class="btn" id="setPass">Set a password</button>
+          <button type="button" class="btn" id="lockNow">Lock now</button>
+          <button type="button" class="link" id="removeBtn">Remove password</button>
+        </div>
+        <form class="rm-form" id="removeForm" autocomplete="off" hidden><input type="password" id="removeInput" placeholder="Current password" aria-label="Current password" autocomplete="current-password"><button type="submit" class="btn">Remove</button></form>
+        <p class="msg" id="privacyMsg" role="status"></p>
         <h2>Shortcuts</h2>
         <p class="hint"><kbd>Space</kbd> starts or pauses the timer when you’re not typing. <kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> turns note pages.</p>
       </div>
@@ -227,6 +237,30 @@
     </section>
   </main>
 </div>
+<div class="lock" id="lock" hidden>
+  <form class="cover" id="lockForm" autocomplete="off">
+    <svg class="lock-bow" aria-hidden="true"><use href="#bow"/></svg>
+    <div class="cover-label">
+      <i class="tape small" aria-hidden="true"></i>
+      <p class="hello" id="lockHello">your study journal</p>
+      <h1>Nook</h1>
+      <div class="fields">
+        <label id="nameRow">Your name<input id="lockName" maxlength="30" autocomplete="nickname"></label>
+        <label>Password<span class="pw"><input id="lockPass" type="password" autocomplete="current-password"><button type="button" class="link" id="lockShow">show</button></span></label>
+        <label id="confirmRow">Once more<input id="lockPass2" type="password" autocomplete="new-password"></label>
+      </div>
+      <p class="msg" id="lockMsg" role="alert"></p>
+      <button type="submit" class="btn main" id="lockGo">Open</button>
+      <p class="lock-note" id="lockNote">A lock for this browser only. If you forget the password, the journal has to be erased.</p>
+      <div class="lock-links"><button type="button" class="link" id="lockSkip">Skip for now</button><button type="button" class="link" id="lockForgot">Forgot password?</button></div>
+      <div class="forgot" id="forgotBox" hidden>
+        <p>Nothing ever leaves this browser, so a forgotten password can’t be recovered. You can erase this journal and start again.</p>
+        <button type="button" class="btn" id="eraseAll">Erase everything and start over</button>
+      </div>
+    </div>
+  </form>
+</div>
+
 <dialog class="viewer doc" id="docView" aria-label="Your typed up notes">
   <div class="viewer-bar">
     <button type="button" id="dEdit">Edit</button>

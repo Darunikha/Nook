@@ -17,6 +17,146 @@ const SKEY = 'nook.settings.v1';
 const S = { len: 25, chime: true, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, subject: 'Biology', ...store.get(SKEY, {}) };
 const saveSettings = () => store.set(SKEY, S);
 
+/* ---------- lock screen: a password for this browser. It stops casual opening; it does not encrypt your notes ---------- */
+const AKEY = 'nook.auth.v1', OPEN = 'nook.open';
+let A = store.get(AKEY, null); // { name, salt, hash }, { skipped: true, name? } or nothing yet
+const hasPass = () => !!A?.hash;
+const session = {
+  get() { try { return sessionStorage.getItem(OPEN) === '1'; } catch { return false; } },
+  set(on) { try { if (on) sessionStorage.setItem(OPEN, '1'); else sessionStorage.removeItem(OPEN); } catch { /* stays unlocked for this load only */ } },
+};
+const newSalt = () => {
+  const bytes = new Uint8Array(16);
+  if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(bytes); else bytes.forEach((_, i) => { bytes[i] = Math.random() * 256; });
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+};
+async function hashPass(pass, salt) {
+  const enc = new TextEncoder();
+  if (globalThis.crypto?.subtle) {
+    const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 150000, hash: 'SHA-256' }, key, 256);
+    return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; // this browser has no crypto here, so fall back to a plain string hash
+  for (const c of salt + pass) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return `x${h.toString(16)}`;
+}
+const guarded = () => [document.querySelector('.tabs'), $('more'), document.querySelector('.book')];
+let lockMode = 'setup', fromSettings = false, fails = 0, eraseArmed = false;
+function showLock(mode, fromS = false) {
+  lockMode = mode;
+  fromSettings = fromS;
+  const setup = mode === 'setup';
+  $('lock').hidden = false;
+  document.body.classList.add('locked');
+  for (const n of guarded()) n.inert = true;
+  $('lockHello').textContent = setup ? 'your study journal' : `welcome back, ${A.name}`;
+  $('nameRow').hidden = $('confirmRow').hidden = $('lockNote').hidden = !setup;
+  $('lockGo').textContent = setup ? 'Create my journal' : 'Open';
+  $('lockSkip').textContent = fromS ? 'Cancel' : 'Skip for now';
+  $('lockSkip').hidden = !setup;
+  $('lockForgot').hidden = setup;
+  $('forgotBox').hidden = true;
+  $('lockPass').autocomplete = setup ? 'new-password' : 'current-password';
+  $('lockPass').type = 'password';
+  $('lockShow').textContent = 'show';
+  $('lockName').value = A?.name || '';
+  $('lockPass').value = $('lockPass2').value = '';
+  $('lockMsg').textContent = '';
+  $('lockGo').disabled = false;
+  setTimeout(() => (setup ? $('lockName') : $('lockPass')).focus(), 0);
+}
+function hideLock() {
+  $('lock').hidden = true;
+  document.body.classList.remove('locked');
+  for (const n of guarded()) n.inert = false;
+  session.set(true);
+  today();
+  paintPrivacy();
+  show();
+}
+function lockApp() { session.set(false); showLock('login'); }
+function complain(text, field) {
+  $('lockMsg').textContent = text;
+  $(field).focus();
+  $('lockForm').classList.remove('shake');
+  void $('lockForm').offsetWidth;
+  $('lockForm').classList.add('shake');
+}
+$('lockForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const pass = $('lockPass').value;
+  if (lockMode === 'setup') {
+    const name = $('lockName').value.trim();
+    if (!name) return complain('What should I call you?', 'lockName');
+    if (pass.length < 4) return complain('Use at least 4 characters.', 'lockPass');
+    if (pass !== $('lockPass2').value) return complain('The two passwords don’t match.', 'lockPass2');
+    $('lockGo').disabled = true;
+    const salt = newSalt();
+    A = { name, salt, hash: await hashPass(pass, salt) };
+    store.set(AKEY, A);
+    hideLock();
+    return;
+  }
+  $('lockGo').disabled = true;
+  if (await hashPass(pass, A.salt) === A.hash) { fails = 0; hideLock(); return; }
+  fails += 1;
+  $('lockPass').value = '';
+  complain('That isn’t the right password.', 'lockPass');
+  setTimeout(() => { $('lockGo').disabled = false; }, Math.min(fails, 6) * 700); // slows down guessing
+};
+$('lockShow').onclick = () => {
+  const hidden = $('lockPass').type === 'password';
+  $('lockPass').type = hidden ? 'text' : 'password';
+  $('lockShow').textContent = hidden ? 'hide' : 'show';
+};
+$('lockSkip').onclick = () => {
+  if (!fromSettings) { A = { ...(A || {}), skipped: true }; store.set(AKEY, A); hideLock(); return; }
+  $('lock').hidden = true;
+  document.body.classList.remove('locked');
+  for (const n of guarded()) n.inert = false;
+};
+$('lockForgot').onclick = () => { $('forgotBox').hidden = !$('forgotBox').hidden; };
+$('eraseAll').onclick = () => {
+  if (!eraseArmed) {
+    eraseArmed = true;
+    $('eraseAll').textContent = 'Click again to erase it all';
+    setTimeout(() => { eraseArmed = false; $('eraseAll').textContent = 'Erase everything and start over'; }, 4000);
+    return;
+  }
+  for (const k of Object.keys(localStorage)) if (k.startsWith('nook.')) localStorage.removeItem(k);
+  session.set(false);
+  try { indexedDB.deleteDatabase('nook-photos'); } catch { /* nothing to remove */ }
+  location.hash = '';
+  location.reload();
+};
+function paintPrivacy() {
+  const on = hasPass();
+  $('lockBtn').hidden = $('lockNow').hidden = $('removeBtn').hidden = !on;
+  $('setPass').hidden = on;
+  if (!on) $('removeForm').hidden = true;
+  $('privacyNote').textContent = on
+    ? 'Nook asks for your password when you open it. It stays in this browser, and notes are not encrypted.'
+    : 'No password yet, so anyone who opens this browser can read your journal.';
+}
+$('setPass').onclick = () => showLock('setup', true);
+$('lockNow').onclick = $('lockBtn').onclick = lockApp;
+$('removeBtn').onclick = () => { $('removeForm').hidden = !$('removeForm').hidden; $('privacyMsg').textContent = ''; if (!$('removeForm').hidden) $('removeInput').focus(); };
+$('removeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (await hashPass($('removeInput').value, A.salt) !== A.hash) { $('privacyMsg').textContent = 'That isn’t the right password.'; return; }
+  A = { name: A.name, skipped: true };
+  store.set(AKEY, A);
+  $('removeInput').value = '';
+  $('privacyMsg').textContent = 'Password removed.';
+  paintPrivacy();
+};
+function initLock() {
+  paintPrivacy();
+  if (A === null) showLock('setup');
+  else if (hasPass() && !session.get()) showLock('login');
+}
+
 /* ---------- today ---------- */
 function today() {
   const hour = new Date().getHours();
@@ -25,7 +165,8 @@ function today() {
   const [first, last] = [lastDays()[0], lastDays()[6]];
   const md = (d) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   for (const n of document.querySelectorAll('[data-week]')) n.textContent = `${md(first)} – ${md(last)}`;
-  $('greet').textContent = hour < 12 ? 'Good morning, welcome in' : hour < 18 ? 'Good afternoon, welcome in' : 'Good evening, welcome in';
+  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  $('greet').textContent = A?.name ? `${part}, ${A.name}` : `${part}, welcome in`;
 }
 
 /* ---------- timer: counts against a fixed end time, so a background tab stays accurate ---------- */
@@ -907,6 +1048,7 @@ addEventListener('hashchange', show);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); paintTally(); } });
 
 today();
+initLock();
 paintTimer();
 paintTally();
 paintGoals();
