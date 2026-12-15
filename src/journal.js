@@ -300,6 +300,60 @@ function flowerSVG(min, color) {
 }
 const gardenSeed = (i) => ((i * 37) % 21) - 10; // a small tilt, so no two look pressed the same
 
+/* the Study Room card: a candle that burns down with your session, and a steaming cup for breaks */
+const CANDLE = `<svg viewBox="0 0 160 170" aria-hidden="true">
+<defs><radialGradient id="glowFill" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".9"/><stop offset="1" stop-color="#ffe3a6" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="80" cy="152" rx="54" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="149" rx="40" ry="6" fill="#d8cde2"/>
+<rect class="c-body" x="60" y="42" width="40" height="104" rx="5" fill="#F7EFE4" stroke="#E3B2B6" stroke-width="1.6"/>
+<rect x="60.8" y="138" width="38.4" height="7.4" rx="3" fill="#EBC6C9"/>
+<g class="face"><ellipse cx="68" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="92" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/>
+<g class="eyes-open"><circle cx="72" cy="124" r="3" fill="${INK}"/><circle cx="88" cy="124" r="3" fill="${INK}"/><circle cx="73" cy="123" r="1" fill="#fff"/><circle cx="89" cy="123" r="1" fill="#fff"/></g>
+<path class="eyes-shut" d="M68.5 124q3.5 3.5 7 0M84.5 124q3.5 3.5 7 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M76.5 131q3.5 3.5 7 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/></g>
+<g class="c-top" transform="translate(0 42)">
+<ellipse cx="80" cy="0" rx="20" ry="4.5" fill="#fffaf3" stroke="#E3B2B6" stroke-width="1.4"/><rect x="61" y="0" width="8" height="15" rx="4" fill="#fffaf3" stroke="#E3B2B6" stroke-width="1.2"/>
+<path d="M80 0v-10" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+<circle class="glow" cx="80" cy="-30" r="36" fill="url(#glowFill)"/>
+<g class="flame"><path d="M80 -9C70 -20 73 -34 80 -48C87 -34 90 -20 80 -9z" fill="#F2B38A"/><path d="M80 -10C75 -18 77 -27 80 -34C83 -27 85 -18 80 -10z" fill="#FFE3A6"/></g>
+<g class="smoke" fill="none" stroke="#A58C80" stroke-width="2.2" stroke-linecap="round"><path class="w1" d="M80 -11c-6-8 6-14 0-24"/><path class="w2" d="M82 -11c6-8-5-14 1-22"/></g>
+</g>
+<circle class="mote m1" cx="52" cy="70" r="2" fill="#f6d28f"/><circle class="mote m2" cx="110" cy="84" r="1.6" fill="#f6d28f"/><circle class="mote m3" cx="102" cy="56" r="1.8" fill="#f6d28f"/>
+<use href="#bow" x="104" y="134" width="34" height="24"/></svg>`;
+const CUP = `<svg viewBox="0 0 160 170" aria-hidden="true">
+<ellipse cx="80" cy="154" rx="56" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="151" rx="42" ry="6" fill="#d8cde2"/>
+<path d="M117 112c20-4 22 22 2 26" fill="none" stroke="#C98F96" stroke-width="7" stroke-linecap="round"/>
+<path d="M42 100h76v14c0 24-17 38-38 38s-38-14-38-38z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="1.8"/>
+<ellipse cx="80" cy="100" rx="38" ry="8" fill="#f7e0d6" stroke="#E3B2B6" stroke-width="1.6"/><ellipse cx="80" cy="101" rx="32" ry="5.4" fill="#c99872"/>
+<g class="face"><ellipse cx="58" cy="131" rx="6" ry="3.4" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="102" cy="131" rx="6" ry="3.4" fill="#EBA9AE" fill-opacity=".7"/>
+<g class="eyes-open"><circle cx="68" cy="123" r="3.6" fill="${INK}"/><circle cx="92" cy="123" r="3.6" fill="${INK}"/><circle cx="69.2" cy="121.8" r="1.2" fill="#fff"/><circle cx="93.2" cy="121.8" r="1.2" fill="#fff"/></g>
+<path class="eyes-shut" d="M63.5 123q4.5 4.5 9 0M87.5 123q4.5 4.5 9 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M75 131q5 5 10 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></g>
+<g class="steam" fill="none" stroke="#b9a79b" stroke-width="3" stroke-linecap="round"><path class="st s1" d="M64 90c-7-9 7-13 0-24"/><path class="st s2" d="M80 88c-7-9 7-13 0-26"/><path class="st s3" d="M96 90c-7-9 7-13 0-22"/></g>
+<use href="#bow" x="20" y="132" width="32" height="22" transform="rotate(-14 36 143)"/></svg>`;
+let sceneKind = '', sceneParts = {};
+function paintScene() {
+  const box = $('roomScene'), rest = resting(), started = began();
+  const done = bloomed && !started;
+  const kind = rest && !done ? 'cup' : 'candle';
+  if (kind !== sceneKind) {
+    box.innerHTML = kind === 'cup' ? CUP : CANDLE;
+    sceneKind = kind;
+    sceneParts = { body: box.querySelector('.c-body'), top: box.querySelector('.c-top') };
+  }
+  box.className = `scene ${kind}${tick ? ' lit' : ''}${started && !tick && !done ? ' dim' : ''}${done ? ' out' : ''}`;
+  if (kind === 'candle') {
+    const p = done ? 1 : progress(), h = 104 - 70 * p, y = 146 - h; // burns down, but never below the face
+    sceneParts.body.setAttribute('y', y.toFixed(2));
+    sceneParts.body.setAttribute('height', h.toFixed(2));
+    sceneParts.top.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
+  }
+  $('roomCap').textContent = done ? (rest ? 'Burnt all the way down. Tea next.' : 'Burnt all the way down.')
+    : rest ? (tick ? 'Sip it slowly.' : 'Time for a cup of tea.')
+    : !started ? (up ? 'Light it when you’re ready.' : 'Press start to light the candle.')
+    : !tick ? 'Paused. The flame waits.'
+    : ['Just lit.', 'Burning steadily.', 'Halfway down.', 'Nearly out.'][growth()];
+}
+
 let shownLook = '';
 function paintBuddy() {
   const stage = growth(), rest = resting();
@@ -307,13 +361,11 @@ function paintBuddy() {
   const look = `${stage}${face}`;
   if (look !== shownLook) {
     const grew = shownLook && stage > +shownLook[0];
-    for (const box of [$('buddy'), $('roomBuddy')]) {
-      box.innerHTML = plantSVG(stage, face);
-      if (grew) { box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
-    }
+    $('buddy').innerHTML = plantSVG(stage, face);
+    if (grew) { $('buddy').classList.remove('pop'); void $('buddy').offsetWidth; $('buddy').classList.add('pop'); }
     shownLook = look;
   }
-  $('pCap').textContent = $('roomCap').textContent = stage === 4 ? 'In bloom. Pressed in your garden.'
+  $('pCap').textContent = stage === 4 ? 'In bloom. Pressed in your garden.'
     : rest ? (tick ? 'Rest your eyes for a bit.' : 'Five minutes to rest.')
     : !began() ? (up ? 'Press start to plant a new seed.' : `Stay for all ${minutes}m and it blooms.`)
     : !tick ? 'Paused. It will wait for you.'
@@ -322,6 +374,8 @@ function paintBuddy() {
 function paintTimer() {
   const text = clock(secondsNow()), started = began(), p = progress();
   $('time').textContent = $('pTime').textContent = text;
+  $('time').classList.toggle('long', text.length > 5);
+  $('pTime').classList.toggle('long', text.length > 5);
   const label = tick ? 'Pause' : started ? 'Resume' : 'Start';
   $('start').textContent = label;
   $('pStartLabel').textContent = label;
@@ -338,10 +392,9 @@ function paintTimer() {
   $('pReset').hidden = !started;
   $('pFinish').hidden = !(up && started);
   for (const box of [$('pomo'), $('timerCard')]) { box.classList.toggle('rest', resting()); box.classList.toggle('running', !!tick); }
-  for (const arc of [$('arc'), $('roomArc')]) {
-    arc.style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
-    arc.style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
-  }
+  $('arc').style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
+  $('arc').style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
+  paintScene();
   paintBuddy();
 }
 function stop() { clearInterval(tick); tick = null; }
