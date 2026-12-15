@@ -70,8 +70,16 @@
             <button type="button" data-min="50">Deep 50</button>
             <button type="button" data-min="5">Break 5</button>
           </div>
-          <div class="time" id="time" role="timer">25:00</div>
-          <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+          <div class="room-top">
+            <div class="ringbox small">
+              <svg class="ring" viewBox="0 0 300 300" aria-hidden="true"><circle class="track" cx="150" cy="150" r="138"/><circle class="arc" id="roomArc" cx="150" cy="150" r="138" pathLength="100" transform="rotate(-90 150 150)"/></svg>
+              <div class="buddy" id="roomBuddy" aria-hidden="true"></div>
+            </div>
+            <div class="room-read">
+              <div class="time" id="time" role="timer">25:00</div>
+              <p class="room-cap" id="roomCap"></p>
+            </div>
+          </div>
           <div id="roomSubject"><div class="subject" id="subjectWrap">
             <div class="picker" id="picker">
               <span>studying</span>
@@ -89,6 +97,7 @@
           <div class="actions"><button type="button" class="btn main" id="start">Start</button><button type="button" class="btn" id="reset">Reset</button></div>
           <p class="msg" id="timerMsg" aria-live="polite"></p>
           <p class="tally" id="tally"></p>
+          <div class="today-garden" id="roomGarden" aria-label="Flowers pressed today"></div>
         </div>
 
         <div class="pomo" id="pomo" data-for="timer">

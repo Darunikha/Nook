@@ -307,11 +307,13 @@ function paintBuddy() {
   const look = `${stage}${face}`;
   if (look !== shownLook) {
     const grew = shownLook && stage > +shownLook[0];
-    $('buddy').innerHTML = plantSVG(stage, face);
-    if (grew) { $('buddy').classList.remove('pop'); void $('buddy').offsetWidth; $('buddy').classList.add('pop'); }
+    for (const box of [$('buddy'), $('roomBuddy')]) {
+      box.innerHTML = plantSVG(stage, face);
+      if (grew) { box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
+    }
     shownLook = look;
   }
-  $('pCap').textContent = stage === 4 ? 'In bloom. Pressed in your garden.'
+  $('pCap').textContent = $('roomCap').textContent = stage === 4 ? 'In bloom. Pressed in your garden.'
     : rest ? (tick ? 'Rest your eyes for a bit.' : 'Five minutes to rest.')
     : !began() ? (up ? 'Press start to plant a new seed.' : `Stay for all ${minutes}m and it blooms.`)
     : !tick ? 'Paused. It will wait for you.'
@@ -320,7 +322,6 @@ function paintBuddy() {
 function paintTimer() {
   const text = clock(secondsNow()), started = began(), p = progress();
   $('time').textContent = $('pTime').textContent = text;
-  $('fill').style.width = `${100 * p}%`;
   const label = tick ? 'Pause' : started ? 'Resume' : 'Start';
   $('start').textContent = label;
   $('pStartLabel').textContent = label;
@@ -336,9 +337,11 @@ function paintTimer() {
   $('pBreak').hidden = up || resting() || started;
   $('pReset').hidden = !started;
   $('pFinish').hidden = !(up && started);
-  $('pomo').classList.toggle('rest', resting());
-  $('arc').style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
-  $('arc').style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
+  for (const box of [$('pomo'), $('timerCard')]) { box.classList.toggle('rest', resting()); box.classList.toggle('running', !!tick); }
+  for (const arc of [$('arc'), $('roomArc')]) {
+    arc.style.strokeDashoffset = String(up ? 100 * (1 - p) : 100 * p);
+    arc.style.opacity = (up ? p === 0 : p >= 1) ? '0' : '1';
+  }
   paintBuddy();
 }
 function stop() { clearInterval(tick); tick = null; }
@@ -349,6 +352,13 @@ const F = store.get(FKEY, null)?.days ? store.get(FKEY, null) : { days: {} };
 function paintTally() {
   paintHours();
   const d = F.days[dayKey()];
+  const flowers = d?.flowers || [];
+  $('roomGarden').replaceChildren(...flowers.slice(-12).map((f, i) => {
+    const s = el('span', { className: 'bloom', title: `${f.subject} · ${f.min} min` });
+    s.innerHTML = flowerSVG(f.min, dotFor(f.subject));
+    s.style.transform = `rotate(${gardenSeed(i)}deg)`;
+    return s;
+  }));
   $('tally').textContent = d?.sessions
     ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'} · ${d.minutes} min focused today`
     : '';
@@ -541,6 +551,7 @@ function paintSubjects() {
   $('subjectBtn').textContent = S.subject;
   $('subjectBtn').style.setProperty('--dot', dotFor(S.subject));
   $('pomo').style.setProperty('--dot', dotFor(S.subject));
+  $('timerCard').style.setProperty('--dot', dotFor(S.subject));
   paintHours();
   $('subjectList').replaceChildren(...subjects().map((name) => {
     const choose = el('button', { type: 'button', className: 'opt', textContent: name, onclick() { S.subject = name; saveSettings(); paintSubjects(); closeMenu(true); } });
