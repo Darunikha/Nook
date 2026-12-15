@@ -41,6 +41,19 @@ async function hashPass(pass, salt) {
   for (const c of salt + pass) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
   return `x${h.toString(16)}`;
 }
+// a recovery code is shown once, so a forgotten password never costs the journal
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => {
+  const bytes = new Uint8Array(12);
+  if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(bytes); else bytes.forEach((_, i) => { bytes[i] = Math.random() * 256; });
+  const chars = [...bytes].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
+};
+const normCode = (c) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function makeRecovery() {
+  const code = newCode(), salt = newSalt();
+  return { code, rec: { salt, hash: await hashPass(normCode(code), salt) } };
+}
 const guarded = () => [document.querySelector('.tabs'), $('more'), document.querySelector('.book')];
 let lockMode = 'setup', fromSettings = false, fails = 0, eraseArmed = false;
 function showLock(mode, fromS = false) {
@@ -57,6 +70,8 @@ function showLock(mode, fromS = false) {
   $('lockSkip').hidden = !setup;
   $('lockForgot').hidden = setup;
   $('forgotBox').hidden = true;
+  $('lockMain').hidden = false;
+  $('recoveryBox').hidden = true;
   $('lockPass').autocomplete = setup ? 'new-password' : 'current-password';
   $('lockPass').type = 'password';
   $('lockShow').textContent = 'show';
@@ -92,10 +107,15 @@ $('lockForm').onsubmit = async (e) => {
     if (pass.length < 4) return complain('Use at least 4 characters.', 'lockPass');
     if (pass !== $('lockPass2').value) return complain('The two passwords don’t match.', 'lockPass2');
     $('lockGo').disabled = true;
-    const salt = newSalt();
-    A = { name, salt, hash: await hashPass(pass, salt) };
+    const salt = newSalt(), { code, rec } = await makeRecovery();
+    A = { name, salt, hash: await hashPass(pass, salt), rec };
     store.set(AKEY, A);
-    hideLock();
+    $('lockMain').hidden = true;
+    $('lockHello').textContent = 'keep this safe';
+    $('recCode').textContent = code;
+    $('recoveryBox').hidden = false;
+    $('recCopy').textContent = 'Copy code';
+    $('recDone').focus();
     return;
   }
   $('lockGo').disabled = true;
@@ -116,12 +136,49 @@ $('lockSkip').onclick = () => {
   document.body.classList.remove('locked');
   for (const n of guarded()) n.inert = false;
 };
-$('lockForgot').onclick = () => { $('forgotBox').hidden = !$('forgotBox').hidden; };
+$('recDone').onclick = hideLock;
+$('recCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('recCode').textContent); $('recCopy').textContent = 'Copied'; }
+  catch { $('recCopy').textContent = 'Copy blocked, write it down'; }
+};
+$('lockForgot').onclick = () => {
+  $('forgotBox').hidden = !$('forgotBox').hidden;
+  $('recForm').hidden = !A.rec;
+  $('noRec').hidden = !!A.rec;
+  $('lockMsg').textContent = '';
+  if (!$('forgotBox').hidden) (A.rec ? $('recInput') : $('dropLock')).focus();
+};
+async function recover() {
+  if (!A.rec) return;
+  if (await hashPass(normCode($('recInput').value), A.rec.salt) !== A.rec.hash) { $('recInput').value = ''; return complain('That code doesn’t match.', 'recInput'); }
+  const pass = $('recPass').value;
+  if (pass.length < 4) return complain('Use at least 4 characters for the new password.', 'recPass');
+  const salt = newSalt();
+  A = { ...A, salt, hash: await hashPass(pass, salt) };
+  store.set(AKEY, A);
+  fails = 0;
+  $('recInput').value = $('recPass').value = '';
+  hideLock();
+}
+$('recGo').onclick = recover;
+for (const id of ['recInput', 'recPass']) $(id).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); recover(); } };
+let dropArmed = false;
+$('dropLock').onclick = () => {
+  if (!dropArmed) {
+    dropArmed = true;
+    $('dropLock').textContent = 'Click again to remove the password';
+    setTimeout(() => { dropArmed = false; $('dropLock').textContent = 'Remove password, keep my notes'; }, 4000);
+    return;
+  }
+  A = { name: A.name, skipped: true };
+  store.set(AKEY, A);
+  hideLock();
+};
 $('eraseAll').onclick = () => {
   if (!eraseArmed) {
     eraseArmed = true;
     $('eraseAll').textContent = 'Click again to erase it all';
-    setTimeout(() => { eraseArmed = false; $('eraseAll').textContent = 'Erase everything and start over'; }, 4000);
+    setTimeout(() => { eraseArmed = false; $('eraseAll').textContent = 'Last resort: erase everything and start over'; }, 4000);
     return;
   }
   for (const k of Object.keys(localStorage)) if (k.startsWith('nook.')) localStorage.removeItem(k);
@@ -132,23 +189,40 @@ $('eraseAll').onclick = () => {
 };
 function paintPrivacy() {
   const on = hasPass();
-  $('lockBtn').hidden = $('lockNow').hidden = $('removeBtn').hidden = !on;
+  $('lockBtn').hidden = $('lockNow').hidden = $('removeBtn').hidden = $('codeBtn').hidden = !on;
   $('setPass').hidden = on;
   if (!on) $('removeForm').hidden = true;
   $('privacyNote').textContent = on
-    ? 'Nook asks for your password when you open it. It stays in this browser, and notes are not encrypted.'
+    ? `Nook asks for your password when you open it. ${A.rec ? 'Your recovery code gets you back in if you forget it.' : 'Make a recovery code so a forgotten password never costs you your notes.'} Notes are not encrypted.`
     : 'No password yet, so anyone who opens this browser can read your journal.';
 }
 $('setPass').onclick = () => showLock('setup', true);
 $('lockNow').onclick = $('lockBtn').onclick = lockApp;
-$('removeBtn').onclick = () => { $('removeForm').hidden = !$('removeForm').hidden; $('privacyMsg').textContent = ''; if (!$('removeForm').hidden) $('removeInput').focus(); };
+let privacyAction = 'remove';
+function askPassword(action) {
+  privacyAction = action;
+  $('removeForm').hidden = false;
+  $('removeForm').querySelector('button').textContent = action === 'remove' ? 'Remove' : 'Make code';
+  $('privacyMsg').textContent = '';
+  $('removeInput').focus();
+}
+$('removeBtn').onclick = () => askPassword('remove');
+$('codeBtn').onclick = () => askPassword('code');
 $('removeForm').onsubmit = async (e) => {
   e.preventDefault();
   if (await hashPass($('removeInput').value, A.salt) !== A.hash) { $('privacyMsg').textContent = 'That isn’t the right password.'; return; }
-  A = { name: A.name, skipped: true };
-  store.set(AKEY, A);
   $('removeInput').value = '';
-  $('privacyMsg').textContent = 'Password removed.';
+  if (privacyAction === 'code') {
+    const { code, rec } = await makeRecovery();
+    A = { ...A, rec };
+    store.set(AKEY, A);
+    $('removeForm').hidden = true;
+    $('privacyMsg').textContent = `Your new recovery code is ${code}. Write it down: it replaces the old one and is shown only once.`;
+  } else {
+    A = { name: A.name, skipped: true };
+    store.set(AKEY, A);
+    $('privacyMsg').textContent = 'Password removed.';
+  }
   paintPrivacy();
 };
 function initLock() {

@@ -139,6 +139,7 @@
         <div class="actions start tight">
           <button type="button" class="btn" id="setPass">Set a password</button>
           <button type="button" class="btn" id="lockNow">Lock now</button>
+          <button type="button" class="btn" id="codeBtn">New recovery code</button>
           <button type="button" class="link" id="removeBtn">Remove password</button>
         </div>
         <form class="rm-form" id="removeForm" autocomplete="off" hidden><input type="password" id="removeInput" placeholder="Current password" aria-label="Current password" autocomplete="current-password"><button type="submit" class="btn">Remove</button></form>
@@ -244,6 +245,7 @@
       <i class="tape small" aria-hidden="true"></i>
       <p class="hello" id="lockHello">your study journal</p>
       <h1>Nook</h1>
+      <div id="lockMain">
       <div class="fields">
         <label id="nameRow">Your name<input id="lockName" maxlength="30" autocomplete="nickname"></label>
         <label>Password<span class="pw"><input id="lockPass" type="password" autocomplete="current-password"><button type="button" class="link" id="lockShow">show</button></span></label>
@@ -251,11 +253,27 @@
       </div>
       <p class="msg" id="lockMsg" role="alert"></p>
       <button type="submit" class="btn main" id="lockGo">Open</button>
-      <p class="lock-note" id="lockNote">A lock for this browser only. If you forget the password, the journal has to be erased.</p>
+      <p class="lock-note" id="lockNote">A lock for this browser only. You’ll get a recovery code to keep, so a forgotten password never costs you your notes.</p>
       <div class="lock-links"><button type="button" class="link" id="lockSkip">Skip for now</button><button type="button" class="link" id="lockForgot">Forgot password?</button></div>
       <div class="forgot" id="forgotBox" hidden>
-        <p>Nothing ever leaves this browser, so a forgotten password can’t be recovered. You can erase this journal and start again.</p>
-        <button type="button" class="btn" id="eraseAll">Erase everything and start over</button>
+        <div id="recForm">
+          <p>Enter the recovery code you saved when you made this password. Your notes stay exactly as they are.</p>
+          <input id="recInput" placeholder="XXXX-XXXX-XXXX" aria-label="Recovery code" autocapitalize="characters" spellcheck="false" autocomplete="off">
+          <input id="recPass" type="password" placeholder="New password" aria-label="New password" autocomplete="new-password">
+          <button type="button" class="btn" id="recGo">Set a new password</button>
+        </div>
+        <div id="noRec" hidden>
+          <p>No recovery code was made for this password. Your notes are safe. You can remove the password and keep everything.</p>
+          <button type="button" class="btn" id="dropLock">Remove password, keep my notes</button>
+        </div>
+        <button type="button" class="link" id="eraseAll">Last resort: erase everything and start over</button>
+      </div>
+      </div>
+      <div class="recovery" id="recoveryBox" hidden>
+        <p class="rec-title">Your recovery code</p>
+        <p class="code" id="recCode"></p>
+        <p class="lock-note">Write it down or take a photo. If you forget your password, this code gets you back in without losing a thing. It is shown only once.</p>
+        <div class="actions"><button type="button" class="btn" id="recCopy">Copy code</button><button type="button" class="btn main" id="recDone">I’ve saved it</button></div>
       </div>
     </div>
   </form>
