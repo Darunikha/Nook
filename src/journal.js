@@ -262,6 +262,8 @@ function growth() {
   return Math.min(3, Math.floor(progress() * 4));
 }
 
+const heart = (x, y, n) => `<g transform="translate(${x} ${y})"><path class="heart h${n}" d="M0 7C-12-1-7-10 0-4C7-10 12-1 0 7z" fill="#E39AA2"/></g>`;
+
 /* the seedling: a round little bulb that sprouts, grows a bud and blooms */
 const INK = '#594038';
 function plantSVG(stage, face = 'awake') {
@@ -287,12 +289,12 @@ function plantSVG(stage, face = 'awake') {
   ][stage];
   const k = 1 + stage * 0.035;
   return `<svg viewBox="0 0 200 180" aria-hidden="true"><ellipse cx="100" cy="162" rx="60" ry="11" fill="#d6bfae"/>`
-    + `<g transform="translate(100 160) scale(${k}) translate(-100 -160)">`
+    + `<g transform="translate(100 160) scale(${k}) translate(-100 -160)"><g class="bounce">`
     + `<path d="M100 74c30 0 50 22 50 46 0 22-20 38-50 38s-50-16-50-38c0-24 20-46 50-46z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="2"/>`
     + `<ellipse cx="76" cy="95" rx="10" ry="5.5" transform="rotate(-32 76 95)" fill="#fff" fill-opacity=".6"/>`
     + `<ellipse cx="73" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/><ellipse cx="127" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/>`
-    + `${eyes}${mouth}${top}</g>`
-    + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/></svg>`;
+    + `<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}</g></g>`
+    + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/>${heart(46, 92, 1)}${heart(156, 76, 2)}</svg>`;
 }
 // one pressed flower for the garden: more petals for a longer session, coloured by subject
 function flowerSVG(min, color) {
@@ -307,7 +309,7 @@ const gardenSeed = (i) => ((i * 37) % 21) - 10; // a small tilt, so no two look 
 const CANDLE = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <defs><radialGradient id="glowFill" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".9"/><stop offset="1" stop-color="#ffe3a6" stop-opacity="0"/></radialGradient></defs>
 <ellipse cx="80" cy="152" rx="54" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="149" rx="40" ry="6" fill="#d8cde2"/>
-<rect class="c-body" x="60" y="42" width="40" height="104" rx="5" fill="#F7EFE4" stroke="#E3B2B6" stroke-width="1.6"/>
+<g class="bounce"><rect class="c-body" x="60" y="42" width="40" height="104" rx="5" fill="#F7EFE4" stroke="#E3B2B6" stroke-width="1.6"/>
 <rect x="60.8" y="138" width="38.4" height="7.4" rx="3" fill="#EBC6C9"/>
 <g class="face"><ellipse cx="68" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="92" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/>
 <g class="eyes-open"><circle cx="72" cy="124" r="3" fill="${INK}"/><circle cx="88" cy="124" r="3" fill="${INK}"/><circle cx="73" cy="123" r="1" fill="#fff"/><circle cx="89" cy="123" r="1" fill="#fff"/></g>
@@ -322,32 +324,34 @@ const CANDLE = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <g class="flame"><path d="M80 -9C70 -20 73 -34 80 -48C87 -34 90 -20 80 -9z" fill="#F2B38A"/><path d="M80 -10C75 -18 77 -27 80 -34C83 -27 85 -18 80 -10z" fill="#FFE3A6"/></g>
 <g class="smoke" fill="none" stroke="#A58C80" stroke-width="2.2" stroke-linecap="round"><path class="w1" d="M80 -11c-6-8 6-14 0-24"/><path class="w2" d="M82 -11c6-8-5-14 1-22"/></g>
 </g>
+</g>
 <circle class="mote m1" cx="52" cy="70" r="2" fill="#f6d28f"/><circle class="mote m2" cx="110" cy="84" r="1.6" fill="#f6d28f"/><circle class="mote m3" cx="102" cy="56" r="1.8" fill="#f6d28f"/>
-<use href="#bow" x="104" y="134" width="34" height="24"/></svg>`;
+<use href="#bow" x="104" y="134" width="34" height="24"/>${heart(42, 108, 1)}${heart(118, 92, 2)}</svg>`;
 const CUP = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <ellipse cx="80" cy="154" rx="56" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="151" rx="42" ry="6" fill="#d8cde2"/>
-<path d="M117 112c20-4 22 22 2 26" fill="none" stroke="#C98F96" stroke-width="7" stroke-linecap="round"/>
+<g class="bounce"><path d="M117 112c20-4 22 22 2 26" fill="none" stroke="#C98F96" stroke-width="7" stroke-linecap="round"/>
 <path d="M42 100h76v14c0 24-17 38-38 38s-38-14-38-38z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="1.8"/>
 <ellipse cx="80" cy="100" rx="38" ry="8" fill="#f7e0d6" stroke="#E3B2B6" stroke-width="1.6"/><ellipse cx="80" cy="101" rx="32" ry="5.4" fill="#c99872"/>
 <g class="face"><ellipse cx="58" cy="131" rx="6" ry="3.4" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="102" cy="131" rx="6" ry="3.4" fill="#EBA9AE" fill-opacity=".7"/>
 <g class="eyes-open"><circle cx="68" cy="123" r="3.6" fill="${INK}"/><circle cx="92" cy="123" r="3.6" fill="${INK}"/><circle cx="69.2" cy="121.8" r="1.2" fill="#fff"/><circle cx="93.2" cy="121.8" r="1.2" fill="#fff"/></g>
 <path class="eyes-shut" d="M63.5 123q4.5 4.5 9 0M87.5 123q4.5 4.5 9 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
-<path d="M75 131q5 5 10 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></g>
+<path class="smile" d="M75 131q5 5 10 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+<path class="eyes-glad" d="M63.5 125q4.5-6 9 0M87.5 125q4.5-6 9 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+<g class="grin"><path d="M71 130q9 13 18 0z" fill="${INK}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="80" cy="134" rx="4" ry="2" fill="#EBA9AE"/></g></g>
 <g class="steam" fill="none" stroke="#b9a79b" stroke-width="3" stroke-linecap="round"><path class="st s1" d="M64 90c-7-9 7-13 0-24"/><path class="st s2" d="M80 88c-7-9 7-13 0-26"/><path class="st s3" d="M96 90c-7-9 7-13 0-22"/></g>
-<use href="#bow" x="20" y="132" width="32" height="22" transform="rotate(-14 36 143)"/></svg>`;
-// a click makes whoever is on the page wiggle. Animated from here because the CSS
-// reduced-motion rule doesn't reach script animations, so check it ourselves.
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+</g>
+<use href="#bow" x="20" y="132" width="32" height="22" transform="rotate(-14 36 143)"/>${heart(34, 92, 1)}${heart(126, 82, 2)}</svg>`;
+// a click cheers up whoever is on the page: a happy face, a soft bounce and two hearts.
+// A data attribute, because paintScene rewrites the box's class while the timer runs.
 for (const box of [$('buddy'), $('roomScene')]) {
+  let timer;
   box.onclick = (e) => {
-    const svg = e.target.closest('svg');
-    if (!svg || calm.matches) return;
-    svg.getAnimations().find((a) => a.id === 'wiggle')?.cancel();
-    // squash, spring up, land, settle
-    svg.animate({
-      scale: ['1 1', '1.08 .92', '.95 1.06', '1.04 .96', '.99 1.01', '1 1'],
-      translate: ['0 0', '0 0', '0 -10px', '0 0', '0 -2px', '0 0'],
-    }, { id: 'wiggle', duration: 600, easing: 'ease-in-out' });
+    if (!e.target.closest('svg')) return;
+    clearTimeout(timer);
+    delete box.dataset.glad;
+    void box.offsetWidth; // so another click starts the bounce again
+    box.dataset.glad = '';
+    timer = setTimeout(() => delete box.dataset.glad, 1400);
   };
 }
 let sceneKind = '', sceneParts = {};

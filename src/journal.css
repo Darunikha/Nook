@@ -482,7 +482,19 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
 .buddy .blink, .scene .eyes-open { transform-box: fill-box; transform-origin: center; animation: blink 5.3s infinite; }
 .scene .eyes-open { animation-duration: 6.7s; }
 @keyframes blink { 0%, 93%, 97%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-.buddy svg, .scene svg { transform-origin: 50% 90%; cursor: pointer; }
+.buddy svg, .scene svg { cursor: pointer; }
+.glad, .heart { display: none; }
+[data-glad] .glad { display: inline; }
+[data-glad] .calm { display: none; }
+.scene[data-glad] .eyes-glad, .scene[data-glad] .grin { display: inline; }
+.scene[data-glad] .eyes-open, .scene[data-glad] .eyes-shut, .scene[data-glad] .smile { display: none; }
+/* a jelly bounce from the base that dies away, like something soft being patted */
+.bounce { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-glad] .bounce { animation: jelly 1s ease-in-out; }
+@keyframes jelly { 18% { transform: scale(1.05, .94); } 40% { transform: scale(.97, 1.04) rotate(-1.5deg); } 62% { transform: scale(1.02, .98) rotate(1deg); } 80% { transform: scale(.995, 1.005); } }
+[data-glad] .heart { display: inline; opacity: 0; transform-box: fill-box; transform-origin: center; animation: heart 1.2s ease-out forwards; }
+[data-glad] .h2 { animation-delay: .18s; }
+@keyframes heart { 0% { opacity: 0; transform: translateY(8px) scale(.4); } 25% { opacity: 1; transform: translateY(0) scale(1.1); } 100% { opacity: 0; transform: translateY(-26px) scale(.9); } }
 .today-garden { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0 4px; margin: 2px 0 8px; }
 .today-garden:empty { display: none; }
 .today-garden .bloom { width: 26px; }
