@@ -390,7 +390,7 @@ function paintTimer() {
   for (const b of $('countMode').children) { b.setAttribute('aria-pressed', String((b.dataset.up === '1') === up)); b.disabled = started; }
   $('presets').hidden = up;
   $('pBreak').hidden = up || resting() || started;
-  $('pReset').hidden = !started;
+  $('pReset').hidden = $('reset').hidden = !started;
   $('pFinish').hidden = !(up && started);
   for (const box of [$('pomo'), $('timerCard')]) { box.classList.toggle('rest', resting()); box.classList.toggle('running', !!tick); }
   for (const arc of [$('arc'), $('roomArc')]) {
