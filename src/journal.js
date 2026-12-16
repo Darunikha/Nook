@@ -270,7 +270,10 @@ function plantSVG(stage, face = 'awake') {
     ? `<path d="M80 122q6 6 12 0M108 122q6 6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
     : face === 'happy'
       ? `<path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
-      : `<circle cx="86" cy="121" r="5" fill="${INK}"/><circle cx="114" cy="121" r="5" fill="${INK}"/><circle cx="87.6" cy="119.3" r="1.6" fill="#fff"/><circle cx="115.6" cy="119.3" r="1.6" fill="#fff"/>`;
+      : `<g class="blink"><circle cx="86" cy="121" r="5" fill="${INK}"/><circle cx="114" cy="121" r="5" fill="${INK}"/><circle cx="87.6" cy="119.3" r="1.6" fill="#fff"/><circle cx="115.6" cy="119.3" r="1.6" fill="#fff"/></g>`;
+  const mouth = face === 'happy'
+    ? `<path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/>`
+    : `<path d="M94 133q6 6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
   const stem = (y) => `<path d="M100 80V${y}" stroke="#8f9c7a" stroke-width="4" stroke-linecap="round" fill="none"/>`;
   const petals = [0, 51, 103, 154, 206, 257, 309].map((a) => `<ellipse cx="0" cy="-14" rx="8.5" ry="14" transform="rotate(${a})" fill="#EBC6C9" stroke="#C98F96" stroke-width="1.6"/>`).join('');
   const top = [
@@ -288,7 +291,7 @@ function plantSVG(stage, face = 'awake') {
     + `<path d="M100 74c30 0 50 22 50 46 0 22-20 38-50 38s-50-16-50-38c0-24 20-46 50-46z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="2"/>`
     + `<ellipse cx="76" cy="95" rx="10" ry="5.5" transform="rotate(-32 76 95)" fill="#fff" fill-opacity=".6"/>`
     + `<ellipse cx="73" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/><ellipse cx="127" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/>`
-    + `${eyes}<path d="M94 133q6 6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>${top}</g>`
+    + `${eyes}${mouth}${top}</g>`
     + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/></svg>`;
 }
 // one pressed flower for the garden: more petals for a longer session, coloured by subject
@@ -309,7 +312,9 @@ const CANDLE = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <g class="face"><ellipse cx="68" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="92" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/>
 <g class="eyes-open"><circle cx="72" cy="124" r="3" fill="${INK}"/><circle cx="88" cy="124" r="3" fill="${INK}"/><circle cx="73" cy="123" r="1" fill="#fff"/><circle cx="89" cy="123" r="1" fill="#fff"/></g>
 <path class="eyes-shut" d="M68.5 124q3.5 3.5 7 0M84.5 124q3.5 3.5 7 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
-<path d="M76.5 131q3.5 3.5 7 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/></g>
+<path class="eyes-glad" d="M68.5 125.5q3.5-5 7 0M84.5 125.5q3.5-5 7 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+<path class="smile" d="M76.5 131q3.5 3.5 7 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+<g class="grin"><path d="M72.5 130q7.5 11 15 0z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="80" cy="133.4" rx="3.4" ry="1.7" fill="#EBA9AE"/></g></g>
 <g class="c-top" transform="translate(0 42)">
 <ellipse cx="80" cy="0" rx="20" ry="4.5" fill="#fffaf3" stroke="#E3B2B6" stroke-width="1.4"/><rect x="61" y="0" width="8" height="15" rx="4" fill="#fffaf3" stroke="#E3B2B6" stroke-width="1.2"/>
 <path d="M80 0v-10" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
@@ -330,6 +335,17 @@ const CUP = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <path d="M75 131q5 5 10 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></g>
 <g class="steam" fill="none" stroke="#b9a79b" stroke-width="3" stroke-linecap="round"><path class="st s1" d="M64 90c-7-9 7-13 0-24"/><path class="st s2" d="M80 88c-7-9 7-13 0-26"/><path class="st s3" d="M96 90c-7-9 7-13 0-22"/></g>
 <use href="#bow" x="20" y="132" width="32" height="22" transform="rotate(-14 36 143)"/></svg>`;
+// a click makes whoever is on the page wiggle. Animated from here because the CSS
+// reduced-motion rule doesn't reach script animations, so check it ourselves.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+for (const box of [$('buddy'), $('roomScene')]) {
+  box.onclick = (e) => {
+    const svg = e.target.closest('svg');
+    if (!svg || calm.matches) return;
+    svg.getAnimations().find((a) => a.id === 'wiggle')?.cancel();
+    svg.animate({ rotate: ['0deg', '-9deg', '8deg', '-5deg', '3deg', '0deg'] }, { id: 'wiggle', duration: 650, easing: 'ease-in-out' });
+  };
+}
 let sceneKind = '', sceneParts = {};
 function paintScene() {
   const box = $('roomScene'), rest = resting(), started = began();
