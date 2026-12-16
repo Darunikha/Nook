@@ -119,9 +119,16 @@ h2 { font-size: 21px; }
 #goals input, .check input { appearance: none; width: 19px; height: 19px; flex: none; margin: 0; border: 1.5px solid var(--brown); border-radius: 4px; display: grid; place-content: center; cursor: pointer; }
 #goals input:checked, .check input:checked { background: var(--rose); border-color: var(--rose); }
 #goals input:checked::after, .check input:checked::after { content: "✓"; color: #fffaf3; font: 700 13px/1 var(--body); }
-#goals label { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 500 22px/1.25 var(--hand); cursor: pointer; }
+#goals label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font: 500 22px/1.25 var(--hand); cursor: pointer; }
 #goals input:checked + label { text-decoration: line-through; color: var(--soft); }
 .x { border: 0; background: none; font-size: 20px; color: var(--soft); padding: 2px 6px; }
+#goals .x { margin-left: auto; }
+/* the stamp sits right after the words, like it was pressed onto the page */
+.stamp { flex: none; width: 32px; height: 32px; color: #b86f7b; opacity: .85; pointer-events: none; }
+.stamp svg { display: block; width: 100%; height: 100%; }
+.stamp.fresh { animation: thud .35s cubic-bezier(.3, .7, .4, 1); }
+@keyframes thud { 0% { opacity: 0; scale: 1.8; } 60% { opacity: 1; scale: .92; } }
+.past .stamp { width: 22px; height: 22px; align-self: center; }
 .add::before { content: "+"; width: 19px; text-align: center; color: var(--rose); font-size: 21px; }
 .add input { flex: 1; min-width: 0; border: 0; background: none; font: 500 22px var(--hand); padding: 4px 0; }
 ::placeholder { color: var(--taupe); }
@@ -333,7 +340,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border: 1px soli
 .seg button[aria-pressed="true"] { background: var(--grain), var(--pink); color: var(--brown); box-shadow: 0 1px 3px rgba(89,64,56,.2); }
 .seg button:disabled:not([aria-pressed="true"]) { opacity: .45; cursor: default; }
 .ringbox { position: relative; width: min(250px, 68vw); aspect-ratio: 1; margin: 14px auto 2px; }
-.ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ringbox .ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ring .track { fill: rgba(255,250,243,.6); stroke: rgba(165,140,128,.18); stroke-width: 12; }
 .ring .arc { fill: none; stroke: var(--dot); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .4s linear, stroke .3s ease; }
 .rest .arc { stroke: var(--taupe); }

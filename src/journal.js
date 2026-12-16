@@ -742,16 +742,36 @@ function saveGoals() {
   $('goalMsg').textContent = store.set(GKEY, G) ? '' : 'This browser is not saving. Your goals will be lost on reload.';
   paintGoals();
 }
+// a planner stamp for each ticked goal: hearts and bows, each pressed a little askew
+const STAMPS = {
+  heart: '<path d="M20 29C9 22 9 13 15 12c3 0 4 2 5 4 1-2 2-4 5-4 6 1 6 10-5 17z" fill="currentColor"/>',
+  bow: '<use href="#stampBow" x="7" y="10" width="26" height="21"/>',
+};
+function stampOf(g, i) {
+  const s = el('span', { className: `stamp${g.id === justStamped ? ' fresh' : ''}` });
+  s.setAttribute('aria-hidden', 'true'); // the ticked box already says it's done
+  s.innerHTML = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="1.5 3"/>${STAMPS[g.stamp] || STAMPS[i % 2 ? 'bow' : 'heart']}</svg>`;
+  s.style.rotate = `${gardenSeed(i + 1)}deg`;
+  return s;
+}
+let justStamped = '';
 function paintGoals() {
   const list = todays(), done = list.filter((g) => g.done).length;
-  $('goals').replaceChildren(...list.map((g) => {
+  $('goals').replaceChildren(...list.map((g, i) => {
     const box = el('input', {
       type: 'checkbox', id: `g-${g.id}`, checked: g.done,
-      onchange() { g.done = box.checked; saveGoals(); if (list.every((x) => x.done)) $('goalMsg').textContent = 'All done for today.'; },
+      onchange() {
+        g.done = box.checked;
+        // take turns, so a day's page gets a mix of both
+        if (g.done) { g.stamp = list.filter((x) => x.done).length % 2 ? 'heart' : 'bow'; justStamped = g.id; }
+        saveGoals();
+        justStamped = '';
+        if (list.every((x) => x.done)) $('goalMsg').textContent = 'All done for today.';
+      },
     });
     const remove = el('button', { type: 'button', className: 'x', textContent: '×', onclick() { list.splice(list.indexOf(g), 1); saveGoals(); } });
     remove.setAttribute('aria-label', `Remove ${g.text}`);
-    return el('li', {}, box, el('label', { htmlFor: box.id, textContent: g.text }), remove);
+    return el('li', {}, box, el('label', { htmlFor: box.id, textContent: g.text }), ...(g.done ? [stampOf(g, i)] : []), remove);
   }));
   $('count').textContent = list.length ? `${done} of ${list.length} done` : '';
   $('suggest').replaceChildren(...SUGGEST.filter((t) => !list.some((g) => g.text.toLowerCase() === t.toLowerCase())).slice(0, 3)
@@ -784,7 +804,7 @@ function paintGoalLog() {
       const [y, m, d] = k.split('-').map(Number);
       return el('section', { className: 'past' },
         el('h3', { textContent: longDate(new Date(y, m - 1, d)) }),
-        el('ul', {}, ...G.days[k].map((g) => el('li', { className: g.done ? 'done' : '', textContent: g.text }))));
+        el('ul', {}, ...G.days[k].map((g, i) => el('li', { className: g.done ? 'done' : '' }, el('span', { textContent: g.text }), ...(g.done ? [stampOf(g, i)] : [])))));
     })
     : [el('p', { className: 'empty', textContent: 'No earlier days yet.' })]));
 }
