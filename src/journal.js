@@ -343,7 +343,11 @@ for (const box of [$('buddy'), $('roomScene')]) {
     const svg = e.target.closest('svg');
     if (!svg || calm.matches) return;
     svg.getAnimations().find((a) => a.id === 'wiggle')?.cancel();
-    svg.animate({ rotate: ['0deg', '-9deg', '8deg', '-5deg', '3deg', '0deg'] }, { id: 'wiggle', duration: 650, easing: 'ease-in-out' });
+    // squash, spring up, land, settle
+    svg.animate({
+      scale: ['1 1', '1.08 .92', '.95 1.06', '1.04 .96', '.99 1.01', '1 1'],
+      translate: ['0 0', '0 0', '0 -10px', '0 0', '0 -2px', '0 0'],
+    }, { id: 'wiggle', duration: 600, easing: 'ease-in-out' });
   };
 }
 let sceneKind = '', sceneParts = {};
