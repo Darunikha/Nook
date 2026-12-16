@@ -448,6 +448,7 @@ function periodOf(r, off) {
 }
 const minutesOf = (day) => (!day ? 0 : view.sub === 'all' ? day.minutes || 0 : day.subjects?.[view.sub] || 0);
 const shortHours = (m) => (m >= 60 ? `${Math.round(m / 6) / 10}h` : String(m));
+const tiny = (m) => (m < 60 ? `${m}m` : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`);
 function paintHours() {
   const { from, to, label } = periodOf(view.r, view.off);
   for (const b of $('range').children) b.setAttribute('aria-pressed', String(b.dataset.r === view.r));
@@ -482,24 +483,46 @@ function paintHours() {
       li.querySelector('.fl').innerHTML = flowerSVG(f.min, dotFor(f.subject));
       return li;
     }));
-  } else {
-    const top = Math.max(view.r === 'year' ? 600 : 60, ...buckets.map((x) => x.m));
+  }
+  chart.classList.toggle('cal', view.r === 'month');
+  chart.hidden = view.r === 'day' || (view.r !== 'month' && !total);
+  if (view.r === 'month') {
+    // a month reads best as a calendar: each studied day is shaded and says how long
+    chart.style.gridTemplateColumns = '';
+    chart.replaceChildren(
+      ...[...'mtwtfss'].map((c) => el('span', { className: 'dow', textContent: c })),
+      ...Array.from({ length: (from.getDay() + 6) % 7 }, () => el('span')),
+      ...days.map((d, i) => {
+        const { m, now } = buckets[i];
+        const cell = el('div', { className: `cell${m ? ` on l${m < 30 ? 1 : m < 90 ? 2 : 3}` : ''}${now ? ' now' : ''}`, title: `${dm(d)}: ${m ? hm(m) : 'nothing logged'}` }, el('span', { textContent: d.getDate() }));
+        if (m) cell.append(el('b', { textContent: tiny(m) }));
+        return cell;
+      }),
+    );
+    chart.setAttribute('aria-label', `Minutes focused ${when}: ${total}`);
+  } else if (view.r !== 'day') {
+    const top = Math.max(view.r === 'year' ? 60 : 30, ...buckets.map((x) => x.m));
     chart.style.gridTemplateColumns = `repeat(${buckets.length}, minmax(0, 1fr))`;
     chart.classList.toggle('dense', buckets.length > 12);
     chart.replaceChildren(...buckets.map((x) => {
       const bar = el('i');
       bar.style.height = `${Math.round((100 * x.m) / top)}%`;
-      return el('div', { className: x.now ? 'day now' : 'day' }, el('small', { textContent: buckets.length > 12 || !x.m ? '' : shortHours(x.m) }), el('div', { className: 'col' }, bar), el('span', { textContent: x.label }));
+      bar.hidden = !x.m;
+      return el('div', { className: x.now ? 'day now' : 'day' }, el('small', { textContent: x.m ? tiny(x.m) : '' }), el('div', { className: 'col' }, bar), el('span', { textContent: x.label }));
     }));
     chart.setAttribute('aria-label', `Minutes focused ${when}: ${total}`);
   }
+
+  $('chartKey').textContent = !total || view.r === 'day' ? '' : view.r === 'month' ? 'Shaded days are days you studied.' : `Each bar is one ${view.r === 'year' ? 'month' : 'day'}. Taller means more time.`;
+  $('gardenKey').hidden = !flowers.length;
 
   const cap = 120, shown = flowers.slice(-cap);
   $('garden').replaceChildren(...(flowers.length
     ? [...shown.map((f, i) => {
       const s = el('span', { className: 'bloom', title: `${f.subject} · ${f.min} min · ${dm(new Date(f.at))}` });
       s.innerHTML = flowerSVG(f.min, dotFor(f.subject));
-      s.style.transform = `rotate(${gardenSeed(i)}deg)`;
+      s.firstElementChild.style.transform = `rotate(${gardenSeed(i)}deg)`;
+      s.append(el('small', { textContent: `${f.min}m` }));
       return s;
     }), ...(flowers.length > cap ? [el('p', { className: 'empty', textContent: `and ${flowers.length - cap} more` })] : [])]
     : [el('p', { className: 'empty', textContent: 'Nothing pressed here yet.' })]));

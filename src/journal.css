@@ -515,10 +515,34 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
 
   .hours .seg button { padding-top: 4px; padding-bottom: 4px; }
   .period { margin: 6px 2px 4px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; }
-  .chips button { flex: none; font-size: 17px; }
+  .chips { gap: 4px 5px; margin-bottom: 8px; }
+  .chips button { font-size: 17px; }
+  .chart.cal .cell { min-height: 25px; }
   .hours .scrawl { margin-bottom: 6px; font-size: 22px; }
-  .hours .chart { height: 112px; }
+  .hours .chart:not(.cal) { height: 112px; }
   .log h2 { margin: 12px 0 6px; }
   .hours { padding-bottom: 0; }
 }
+
+/* ---------- hours you can read at a glance ---------- */
+.key { margin: 5px 2px 0; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
+.key:empty { display: none; }
+.chart[hidden], .chart .col i[hidden] { display: none; }
+.hours .chart:not(.cal) .col i { background: #dfa9af; }
+.hours .chart:not(.cal) .now .col i { background: #c4808a; }
+.hours .chart.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; height: auto; padding: 0; border: 0; border-radius: 0; }
+.chart.cal .dow { text-align: center; font-size: 15px; }
+.chart.cal .cell { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: 30px; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; }
+.chart.cal .cell span { font-size: 16px; }
+.chart.cal .cell b { font-size: 12px; font-weight: 700; color: var(--brown); white-space: nowrap; }
+.chart.cal .l1 { background: rgba(201,143,150,.24); }
+.chart.cal .l2 { background: rgba(201,143,150,.42); }
+.chart.cal .l3 { background: rgba(201,143,150,.62); }
+.chart.cal .now { border: 2px solid #a8646d; }
+.chart.cal .now span { color: var(--brown); }
+.garden .bloom { display: inline-flex; flex-direction: column; align-items: center; }
+.garden .bloom small { font: 500 15px/1 var(--hand); color: var(--soft); }
+@media (max-width: 520px) { .chart.cal .cell { flex-direction: column; justify-content: center; padding: 1px 0; min-height: 36px; } }
+.chart.cal .cell { padding: 0 3px; gap: 4px; }
+.chart.cal .cell span { font-size: 14px; }
+.chart.cal .cell b { font-size: 11px; letter-spacing: -.01em; }
