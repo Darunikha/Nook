@@ -1235,7 +1235,14 @@ function paintSettings() {
   $('setMotion').checked = !!S.reduce;
   $('setChime').checked = S.chime !== false;
   document.body.classList.toggle('still', !!S.reduce);
+  const theme = S.theme || 'strawberry';
+  document.documentElement.dataset.theme = theme;
+  for (const b of $('setTheme').children) b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
 }
+$('setTheme').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (b) { S.theme = b.dataset.theme; saveSettings(); paintSettings(); }
+};
 $('setLen').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;

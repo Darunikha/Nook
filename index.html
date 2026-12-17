@@ -15,9 +15,9 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="bow" viewBox="0 0 64 44">
-    <path fill="#EBC6C9" stroke="#C98F96" stroke-width="1.5" stroke-linejoin="round" d="M32 17C24 6 8 1 5 9s2 19 9 18 13-5 18-10zm0 0C40 6 56 1 59 9s-2 19-9 18-13-5-18-10z"/>
-    <path fill="#EBC6C9" stroke="#C98F96" stroke-width="1.5" stroke-linejoin="round" d="M29 20L18 42l7-3 4 4 5-22zm6 0l11 22-7-3-4 4-5-22z"/>
-    <ellipse cx="32" cy="17" rx="5" ry="6" fill="#C98F96"/>
+    <path style="fill:var(--pink);stroke:var(--rose)" stroke-width="1.5" stroke-linejoin="round" d="M32 17C24 6 8 1 5 9s2 19 9 18 13-5 18-10zm0 0C40 6 56 1 59 9s-2 19-9 18-13-5-18-10z"/>
+    <path style="fill:var(--pink);stroke:var(--rose)" stroke-width="1.5" stroke-linejoin="round" d="M29 20L18 42l7-3 4 4 5-22zm6 0l11 22-7-3-4 4-5-22z"/>
+    <ellipse cx="32" cy="17" rx="5" ry="6" style="fill:var(--rose)"/>
   </symbol>
   <symbol id="stampBow" viewBox="0 0 64 44">
     <path fill="currentColor" d="M32 17C24 6 8 1 5 9s2 19 9 18 13-5 18-10zm0 0C40 6 56 1 59 9s-2 19-9 18-13-5-18-10zM29 20L18 42l7-3 4 4 5-22zm6 0l11 22-7-3-4 4-5-22z"/>
@@ -145,6 +145,8 @@
         <header class="head"><p class="date" data-today></p><h1>Settings</h1></header>
         <h2>Default session</h2>
         <div class="choice" id="setLen" role="group" aria-label="Default session length"><button type="button" data-len="25">25 minutes</button><button type="button" data-len="50">50 minutes</button></div>
+        <h2>Cover and tape</h2>
+        <div class="choice" id="setTheme" role="group" aria-label="Cover and tape theme"><button type="button" data-theme="strawberry" style="--swatch:#C98F96">Strawberry milk</button><button type="button" data-theme="matcha" style="--swatch:#8fa374">Matcha</button><button type="button" data-theme="lavender" style="--swatch:#a48fc0">Lavender</button></div>
         <h2>Comfort</h2>
         <label class="check"><input type="checkbox" id="setMotion"> Reduce motion</label>
         <label class="check"><input type="checkbox" id="setChime"> Soft chime when a session ends</label>
