@@ -544,7 +544,6 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
   .period { margin: 6px 2px 4px; }
   .chips { gap: 4px 5px; margin-bottom: 8px; }
   .chips button { font-size: 17px; }
-  .chart.cal .cell { min-height: 25px; }
   .hours .scrawl { margin-bottom: 6px; font-size: 22px; }
   .hours .chart:not(.cal) { height: 112px; }
   .log h2 { margin: 12px 0 6px; }
@@ -557,19 +556,26 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
 .chart[hidden], .chart .col i[hidden] { display: none; }
 .hours .chart:not(.cal) .col i { background: #dfa9af; }
 .hours .chart:not(.cal) .now .col i { background: #c4808a; }
-.hours .chart.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; height: auto; padding: 0; border: 0; border-radius: 0; }
+.hours .chart.cal { display: grid; align-items: stretch; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; height: auto; padding: 0; border: 0; border-radius: 0; }
 .chart.cal .dow { text-align: center; font-size: 15px; }
-.chart.cal .cell { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: 30px; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; }
-.chart.cal .cell span { font-size: 16px; }
+.chart.cal .cell { display: flex; flex-direction: column; align-items: center; min-height: 52px; padding: 0 2px 1px; border: 1px solid var(--line); border-radius: 6px; }
+.chart.cal .cell > span:first-child { align-self: flex-start; padding-left: 3px; font-size: 14px; line-height: 1.1; }
+/* a white edge, so each one looks peeled off a sheet and stuck on */
+.sticker-day { width: 24px; height: 24px; filter: drop-shadow(1px 0 #fffaf3) drop-shadow(-1px 0 #fffaf3) drop-shadow(0 1px #fffaf3) drop-shadow(0 -1px #fffaf3) drop-shadow(0 1px 1px rgba(89,64,56,.3)); }
+.sticker-day svg { display: block; width: 100%; height: 100%; }
 .chart.cal .cell b { font-size: 12px; font-weight: 700; color: var(--brown); white-space: nowrap; }
-.chart.cal .l1 { background: rgba(201,143,150,.24); }
-.chart.cal .l2 { background: rgba(201,143,150,.42); }
-.chart.cal .l3 { background: rgba(201,143,150,.62); }
+.chart.cal .l1 { background: rgba(201,143,150,.10); }
+.chart.cal .l2 { background: rgba(201,143,150,.18); }
+.chart.cal .l3 { background: rgba(201,143,150,.28); }
 .chart.cal .now { border: 2px solid #a8646d; }
 .chart.cal .now span { color: var(--brown); }
 .garden .bloom { display: inline-flex; flex-direction: column; align-items: center; }
 .garden .bloom small { font: 500 15px/1 var(--hand); color: var(--soft); }
 @media (max-width: 520px) { .chart.cal .cell { flex-direction: column; justify-content: center; padding: 1px 0; min-height: 36px; } }
-.chart.cal .cell { padding: 0 3px; gap: 4px; }
+.chart.cal .cell { padding: 0 3px 1px; gap: 0; }
 .chart.cal .cell span { font-size: 14px; }
-.chart.cal .cell b { font-size: 11px; letter-spacing: -.01em; }
+.chart.cal .cell b { font-size: 11px; line-height: 1.15; letter-spacing: -.01em; }
+@media (min-width: 821px) and (max-height: 820px) {
+  .chart.cal .cell { min-height: 42px; }
+  .sticker-day { width: 18px; height: 18px; }
+}

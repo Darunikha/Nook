@@ -473,6 +473,17 @@ function periodOf(r, off) {
 const minutesOf = (day) => (!day ? 0 : view.sub === 'all' ? day.minutes || 0 : day.subjects?.[view.sub] || 0);
 const shortHours = (m) => (m >= 60 ? `${Math.round(m / 6) / 10}h` : String(m));
 const tiny = (m) => (m < 60 ? `${m}m` : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`);
+// a calendar sticker for each day you studied. Picked from the date, so a day keeps the one it got
+const STRAWBERRY = '<path d="M12 22C6 20 2.500 14 3.500 10c1-4 5.500-4 8.500-2 3-2 7.500-2 8.500 2 1 4-2.500 10-8.500 12z" fill="#dd7f86"/><path d="M12 8.500L6.500 6l4-.5L12 2l1.500 3.500 4 .5z" fill="#8fa274"/><g fill="#fbe3b5"><circle cx="8" cy="12" r=".9"/><circle cx="12" cy="14" r=".9"/><circle cx="16" cy="12" r=".9"/><circle cx="10" cy="17.500" r=".9"/><circle cx="14" cy="17.500" r=".9"/></g>';
+const DAISY = (c) => [0, 72, 144, 216, 288].map((a) => `<ellipse cx="12" cy="6.500" rx="4.200" ry="5.500" transform="rotate(${a} 12 12)" fill="${c}"/>`).join('') + '<circle cx="12" cy="12" r="3.400" fill="#f3d488"/>';
+function stickerFor(d) {
+  const n = d.getDate() + d.getMonth();
+  const s = el('span', { className: 'sticker-day' });
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<svg viewBox="0 0 24 24">${n % 2 ? STRAWBERRY : DAISY(n % 4 ? '#d99aa4' : '#b4a1c8')}</svg>`;
+  s.style.rotate = `${gardenSeed(d.getDate())}deg`;
+  return s;
+}
 function paintHours() {
   const { from, to, label } = periodOf(view.r, view.off);
   for (const b of $('range').children) b.setAttribute('aria-pressed', String(b.dataset.r === view.r));
@@ -519,7 +530,7 @@ function paintHours() {
       ...days.map((d, i) => {
         const { m, now } = buckets[i];
         const cell = el('div', { className: `cell${m ? ` on l${m < 30 ? 1 : m < 90 ? 2 : 3}` : ''}${now ? ' now' : ''}`, title: `${dm(d)}: ${m ? hm(m) : 'nothing logged'}` }, el('span', { textContent: d.getDate() }));
-        if (m) cell.append(el('b', { textContent: tiny(m) }));
+        if (m) cell.append(stickerFor(d), el('b', { textContent: tiny(m) }));
         return cell;
       }),
     );
@@ -537,7 +548,7 @@ function paintHours() {
     chart.setAttribute('aria-label', `Minutes focused ${when}: ${total}`);
   }
 
-  $('chartKey').textContent = !total || view.r === 'day' ? '' : view.r === 'month' ? 'Shaded days are days you studied.' : `Each bar is one ${view.r === 'year' ? 'month' : 'day'}. Taller means more time.`;
+  $('chartKey').textContent = !total || view.r === 'day' ? '' : view.r === 'month' ? 'A sticker marks each day you studied.' : `Each bar is one ${view.r === 'year' ? 'month' : 'day'}. Taller means more time.`;
   $('gardenKey').hidden = !flowers.length;
 
   const cap = 120, shown = flowers.slice(-cap);
