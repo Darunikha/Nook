@@ -868,6 +868,7 @@ function paintNote() {
   $('photoMsg').textContent = '';
   paintDocRow();
   paintPhotos();
+  paintStickers();
 }
 function turnTo(i) { N.cur = i; store.set(NKEY, N); paintNote(); }
 // Alt + arrows turn note pages, even while writing
@@ -887,7 +888,7 @@ $('prev').onclick = () => turnTo(N.cur - 1);
 $('next').onclick = () => turnTo(N.cur + 1);
 $('new').onclick = () => {
   const last = N.pages[N.pages.length - 1];
-  if (last.title || last.text || last.photos?.length || last.doc) N.pages.push(blank());
+  if (last.title || last.text || last.photos?.length || last.doc || last.stickers?.length) N.pages.push(blank());
   turnTo(N.pages.length - 1);
   $('text').focus();
 };
@@ -900,9 +901,106 @@ $('del').onclick = () => {
     return;
   }
   deletePhotos(p.photos || []);
-  if (N.pages.length === 1) Object.assign(p, { title: '', text: '', photos: [], doc: undefined }); else N.pages.splice(N.cur, 1);
+  if (N.pages.length === 1) Object.assign(p, { title: '', text: '', photos: [], stickers: [], doc: undefined }); else N.pages.splice(N.cur, 1);
   turnTo(Math.min(N.cur, N.pages.length - 1));
 };
+
+/* ---------- stickers on a note: drag from the tray, move them about, drag off the page to peel away ---------- */
+const ART = {
+  bow: '<use href="#bow" x="2" y="8" width="40" height="28"/>',
+  cherry: '<path d="M14 28C17 16 23 10 32 6M30 30C30 20 31 13 32 6" fill="none" stroke="#7f9268" stroke-width="2.2" stroke-linecap="round"/><path d="M32 7c-6-5-13-3-15 1 5 4 11 3 15-1z" fill="#a9b596"/><circle cx="13" cy="31" r="8.5" fill="#cf6370"/><circle cx="30" cy="33" r="8.5" fill="#dd7f86"/><circle cx="10" cy="28" r="2.2" fill="#fff" opacity=".7"/><circle cx="27" cy="30" r="2.2" fill="#fff" opacity=".7"/>',
+  cloud: '<path d="M11 34c-10 0-10-13 0-13 0-12 16-15 20-5 12-4 15 18 2 18z" fill="#cfdcec" stroke="#a9bbd3" stroke-width="1.4"/><circle cx="17" cy="25" r="1.6" fill="#594038"/><circle cx="28" cy="25" r="1.6" fill="#594038"/><path d="M20 28q2.500 2.500 5 0" fill="none" stroke="#594038" stroke-width="1.4" stroke-linecap="round"/>',
+  star: '<path d="M22 5l5 10.500 11.500 1.500-8.500 8 2 11.500-10-5.800-10 5.800 2-11.500-8.500-8L17 15.500z" fill="#f3d488" stroke="#d9ad55" stroke-width="1.6" stroke-linejoin="round"/>',
+};
+const stickerSVG = (k) => `<svg viewBox="0 0 44 44" aria-hidden="true">${ART[k] || ART.star}</svg>`;
+const clamp01 = (n) => Math.min(1, Math.max(0, n));
+const MOST = 40;
+
+function saveStickers() { noteStatus(store.set(NKEY, N)); paintStickers(); }
+// x is a share of the page width, so a narrower screen keeps the layout; y is pixels down, to stay by its line
+function addSticker(k, x, y) {
+  const list = (N.pages[N.cur].stickers ||= []);
+  if (list.length >= MOST) { $('photoMsg').textContent = 'This page is full of stickers. Drag one off to add another.'; return; }
+  list.push({ id: uid(), k, x, y, r: Math.round(Math.random() * 24 - 12), fresh: true });
+  saveStickers();
+  delete list[list.length - 1].fresh;
+  store.set(NKEY, N);
+}
+function paintStickers() {
+  const list = N.pages[N.cur].stickers || [];
+  $('stuck').replaceChildren(...list.map((s) => {
+    const b = el('button', { type: 'button', className: `peel${s.fresh ? ' fresh' : ''}` });
+    b.setAttribute('aria-label', `${s.k} sticker. Arrow keys move it, Delete removes it.`);
+    b.innerHTML = stickerSVG(s.k);
+    b.style.left = `calc((100% - 46px) * ${s.x})`;
+    b.style.top = `min(${s.y}px, 100% - 46px)`;
+    b.style.rotate = `${s.r}deg`;
+    b.onpointerdown = (e) => drag(e, b, s.k, s);
+    b.onkeydown = (e) => {
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      const i = list.indexOf(s);
+      if (e.key === 'Delete' || e.key === 'Backspace') list.splice(i, 1);
+      else if (step && !e.altKey) { s.x = clamp01(s.x + step[0] * .02); s.y = Math.max(0, s.y + step[1] * 8); } else return;
+      e.preventDefault();
+      saveStickers();
+      $('stuck').children[i]?.focus();
+    };
+    return b;
+  }));
+}
+// one drag for both: a new sticker from the tray (no `placed`), or one already on the page
+function drag(e, source, k, placed) {
+  if (e.button) return;
+  e.preventDefault();
+  const page = N.pages[N.cur], box = source.getBoundingClientRect(), from = { x: e.clientX, y: e.clientY };
+  const grab = placed ? { x: e.clientX - (box.left + box.width / 2), y: e.clientY - (box.top + box.height / 2) } : { x: 0, y: 0 };
+  let ghost = null;
+  const move = (ev) => {
+    if (!ghost) {
+      if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 5) return;
+      ghost = el('div', { className: 'peel ghost' });
+      ghost.innerHTML = stickerSVG(k);
+      document.body.append(ghost);
+      if (placed) source.style.visibility = 'hidden';
+    }
+    ghost.style.left = `${ev.clientX - grab.x - 23}px`;
+    ghost.style.top = `${ev.clientY - grab.y - 23}px`;
+  };
+  const end = (ev) => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', end);
+    removeEventListener('pointercancel', end);
+    ghost?.remove();
+    source.style.visibility = '';
+    if (ev.type === 'pointercancel' || N.pages[N.cur] !== page) return;
+    const area = $('stuck').getBoundingClientRect();
+    if (!ghost) { if (!placed) tapSticker(k); else source.focus(); return; }
+    const cx = ev.clientX - grab.x, cy = ev.clientY - grab.y;
+    const on = cx >= area.left && cx <= area.right && cy >= area.top && cy <= area.bottom;
+    const x = clamp01((cx - area.left - 23) / (area.width - 46));
+    const y = Math.round(Math.min(area.height - 46, Math.max(0, cy - area.top - 23)));
+    if (!placed) { if (on) addSticker(k, x, y); return; }
+    if (on) { Object.assign(placed, { x, y }); page.stickers.push(...page.stickers.splice(page.stickers.indexOf(placed), 1)); } // last moved sits on top
+    else page.stickers.splice(page.stickers.indexOf(placed), 1);
+    saveStickers();
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+}
+// a plain click (or Enter) puts one near the top right, stepping along so they don't pile up
+function tapSticker(k) {
+  const n = (N.pages[N.cur].stickers || []).length;
+  addSticker(k, 1 - (n % 6) * .11, 60 + Math.floor(n / 6) * 48);
+}
+for (const k of Object.keys(ART)) {
+  const b = el('button', { type: 'button', title: `${k}: drag onto your note` });
+  b.setAttribute('aria-label', `Add a ${k} sticker`);
+  b.innerHTML = stickerSVG(k);
+  b.onpointerdown = (e) => drag(e, b, k);
+  b.onclick = (e) => { if (!e.detail) tapSticker(k); }; // keyboard only; pointers are handled by drag
+  $('tray').append(b);
+}
 
 /* ---------- photos of notes ---------- */
 let shown = [], paintRun = 0;
