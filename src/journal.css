@@ -160,6 +160,18 @@ h2 { font-size: 21px; }
 .peel.fresh { animation: thud .3s ease-out; }
 .peel.ghost { position: fixed; z-index: 100; pointer-events: none; scale: 1.15; cursor: grabbing; }
 
+/* ---------- petals when a session is finished ---------- */
+.petals { position: fixed; inset: 0; z-index: 150; overflow: hidden; pointer-events: none; }
+.petals i { position: absolute; top: -24px; width: var(--size); height: calc(var(--size) * 1.3); border-radius: 80% 10% 70% 40%; background: linear-gradient(135deg, #f7dcdd, #e3a3ab); opacity: 0; animation: petal var(--time) cubic-bezier(.35, .2, .6, 1) var(--wait) forwards; }
+.petals i:nth-child(3n) { background: linear-gradient(135deg, #e6dcee, #c0add3); }
+@keyframes petal {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  12% { opacity: .95; }
+  35% { transform: translate(var(--sway), 34vh) rotate(calc(var(--spin) * .35)) scaleX(.6); }
+  65% { opacity: .9; transform: translate(0, 66vh) rotate(calc(var(--spin) * .65)) scaleX(1); }
+  100% { opacity: 0; transform: translate(var(--sway), 100vh) rotate(var(--spin)) scaleX(.7); }
+}
+
 /* ---------- photos of notes ---------- */
 .add-photo { border: 1.5px dashed var(--rose); border-radius: 99px; background: rgba(235,198,201,.28); padding: 2px 14px; font: 700 18px var(--hand); color: var(--brown); white-space: nowrap; }
 .add-photo:hover { background: var(--pink); }

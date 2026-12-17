@@ -599,13 +599,29 @@ function chime() {
     setTimeout(() => ctx.close(), 2400);
   } catch { /* no sound available */ }
 }
+// a few petals drift down when a focus session is finished. If you're on another tab, they wait for you
+function petals() {
+  if (S.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.hidden) { document.addEventListener('visibilitychange', petals, { once: true }); return; }
+  const rain = el('div', { className: 'petals' });
+  rain.setAttribute('aria-hidden', 'true');
+  const between = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 18; i++) {
+    const p = el('i');
+    // spread across the width, each with its own size, sway, spin and start
+    p.style.cssText = `left:${(i + Math.random()) * (100 / 18)}%;--size:${between(11, 19)}px;--sway:${between(-70, 70)}px;--spin:${between(-300, 300)}deg;--time:${between(2.2, 3)}s;--wait:${between(0, .6)}s`;
+    rain.append(p);
+  }
+  document.body.append(rain);
+  setTimeout(() => rain.remove(), 3700);
+}
 function step() {
   if (up) { elapsed = (Date.now() - beganAt) / 1000; paintTimer(); return; }
   left = Math.max(0, (endAt - Date.now()) / 1000);
   if (!left) {
     stop();
     const rest = minutes === 5;
-    if (!rest) { logFocus(minutes); bloomed = true; }
+    if (!rest) { logFocus(minutes); bloomed = true; petals(); }
     chime();
     $('timerMsg').textContent = rest ? 'Break’s over.' : `${minutes} min of ${S.subject} done. Break next.`;
     minutes = rest ? lastFocus : 5;
@@ -629,7 +645,7 @@ function finishCountUp() {
   const min = Math.floor(elapsed / 60);
   elapsed = 0;
   bloomed = false;
-  if (min >= 1) { logFocus(min); bloomed = true; $('timerMsg').textContent = `${min} min of ${S.subject} done.`; chime(); }
+  if (min >= 1) { logFocus(min); bloomed = true; $('timerMsg').textContent = `${min} min of ${S.subject} done.`; chime(); petals(); }
   paintTimer();
 }
 $('start').onclick = $('pStart').onclick = toggleTimer;
