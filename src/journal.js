@@ -293,7 +293,7 @@ function plantSVG(stage, face = 'awake') {
     + `<path d="M100 74c30 0 50 22 50 46 0 22-20 38-50 38s-50-16-50-38c0-24 20-46 50-46z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="2"/>`
     + `<ellipse cx="76" cy="95" rx="10" ry="5.5" transform="rotate(-32 76 95)" fill="#fff" fill-opacity=".6"/>`
     + `<ellipse cx="73" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/><ellipse cx="127" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/>`
-    + `<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}</g></g>`
+    + `${face === 'sleep' ? '<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="146" y="104" font-size="20">z</text><text class="z2" x="160" y="86" font-size="26">z</text></g>' : ''}<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}</g></g>`
     + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/>${heart(46, 92, 1)}${heart(156, 76, 2)}</svg>`;
 }
 // one pressed flower for the garden: more petals for a longer session, coloured by subject
@@ -309,6 +309,7 @@ const gardenSeed = (i) => ((i * 37) % 21) - 10; // a small tilt, so no two look 
 const CANDLE = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <defs><radialGradient id="glowFill" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".9"/><stop offset="1" stop-color="#ffe3a6" stop-opacity="0"/></radialGradient></defs>
 <ellipse cx="80" cy="152" rx="54" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="149" rx="40" ry="6" fill="#d8cde2"/>
+<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="106" y="110" font-size="17">z</text><text class="z2" x="118" y="94" font-size="22">z</text></g>
 <g class="bounce"><rect class="c-body" x="60" y="42" width="40" height="104" rx="5" fill="#F7EFE4" stroke="#E3B2B6" stroke-width="1.6"/>
 <rect x="60.8" y="138" width="38.4" height="7.4" rx="3" fill="#EBC6C9"/>
 <g class="face"><ellipse cx="68" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="92" cy="131" rx="4.6" ry="2.8" fill="#EBA9AE" fill-opacity=".7"/>
@@ -329,6 +330,7 @@ const CANDLE = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <use href="#bow" x="104" y="134" width="34" height="24"/>${heart(42, 108, 1)}${heart(118, 92, 2)}</svg>`;
 const CUP = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <ellipse cx="80" cy="154" rx="56" ry="10" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.4"/><ellipse cx="80" cy="151" rx="42" ry="6" fill="#d8cde2"/>
+<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="110" y="84" font-size="17">z</text><text class="z2" x="122" y="68" font-size="22">z</text></g>
 <g class="bounce"><path d="M117 112c20-4 22 22 2 26" fill="none" stroke="#C98F96" stroke-width="7" stroke-linecap="round"/>
 <path d="M42 100h76v14c0 24-17 38-38 38s-38-14-38-38z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="1.8"/>
 <ellipse cx="80" cy="100" rx="38" ry="8" fill="#f7e0d6" stroke="#E3B2B6" stroke-width="1.6"/><ellipse cx="80" cy="101" rx="32" ry="5.4" fill="#c99872"/>
@@ -454,6 +456,14 @@ function logFocus(min) {
   paintTally();
 }
 
+// a tiny sleepy bean for pages with nothing on them yet
+const sleepyBean = () => {
+  const s = el('span', { className: 'bean' });
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<svg viewBox="0 0 30 26"><path d="M15 2c8 0 13 5 13 11s-5 11-13 11S2 19 2 13 7 2 15 2z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="1.400"/><path d="M9 12q2 2 4 0M17 12q2 2 4 0M13.500 16q1.500 1.500 3 0" fill="none" stroke="${INK}" stroke-width="1.300" stroke-linecap="round"/><ellipse cx="7" cy="16" rx="2" ry="1.200" fill="#EBA9AE" fill-opacity=".7"/><ellipse cx="23" cy="16" rx="2" ry="1.200" fill="#EBA9AE" fill-opacity=".7"/></svg>`;
+  return s;
+};
+
 /* ---------- your hours: a day, week, month or year, for one subject or all of them ---------- */
 const view = { r: 'week', off: 0, sub: 'all' };
 const at12 = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
@@ -560,7 +570,7 @@ function paintHours() {
       s.append(el('small', { textContent: `${f.min}m` }));
       return s;
     }), ...(flowers.length > cap ? [el('p', { className: 'empty', textContent: `and ${flowers.length - cap} more` })] : [])]
-    : [el('p', { className: 'empty', textContent: 'Nothing pressed here yet.' })]));
+    : [el('p', { className: 'empty' }, sleepyBean(), 'Nothing pressed here yet.')]));
 }
 $('range').onclick = (e) => { const b = e.target.closest('button'); if (b) { view.r = b.dataset.r; view.off = 0; paintHours(); } };
 $('perPrev').onclick = () => { view.off += 1; paintHours(); };
@@ -833,7 +843,7 @@ function paintGoalLog() {
         el('h3', { textContent: longDate(new Date(y, m - 1, d)) }),
         el('ul', {}, ...G.days[k].map((g, i) => el('li', { className: g.done ? 'done' : '' }, el('span', { textContent: g.text }), ...(g.done ? [stampOf(g, i)] : [])))));
     })
-    : [el('p', { className: 'empty', textContent: 'No earlier days yet.' })]));
+    : [el('p', { className: 'empty' }, sleepyBean(), 'No earlier days yet.')]));
 }
 function addGoal(text) {
   text = text.trim().slice(0, 80);

@@ -135,7 +135,8 @@ h2 { font-size: 21px; }
 #goals li, .add { display: flex; align-items: center; gap: 12px; min-height: 38px; border-bottom: 1px solid var(--line); }
 #goals input, .check input { appearance: none; width: 19px; height: 19px; flex: none; margin: 0; border: 1.5px solid var(--brown); border-radius: 4px; display: grid; place-content: center; cursor: pointer; }
 #goals input:checked, .check input:checked { background: var(--rose); border-color: var(--rose); }
-#goals input:checked::after, .check input:checked::after { content: "✓"; color: #fffaf3; font: 700 13px/1 var(--body); }
+#goals input:checked::after, .check input:checked::after { content: "♥"; color: #fffaf3; font: 700 12px/1 var(--body); animation: tick .3s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tick { from { scale: 0; } }
 #goals label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font: 500 22px/1.25 var(--hand); cursor: pointer; }
 #goals input:checked + label { text-decoration: line-through; color: var(--soft); }
 .x { border: 0; background: none; font-size: 20px; color: var(--soft); padding: 2px 6px; }
@@ -191,6 +192,24 @@ h2 { font-size: 21px; }
 
 /* theme swatches in Settings */
 #setTheme button::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(89,64,56,.25); }
+
+/* ---------- a little extra cute ---------- */
+.empty { display: flex; align-items: center; gap: 8px; }
+.bean { flex: none; width: 30px; }
+.bean svg { display: block; width: 100%; height: auto; }
+/* the seedling and candle breathe a little; a pat (data-glad) takes over from this */
+.buddy .bounce, .scene .bounce { animation: breathe 4.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.018, 1.03); } }
+/* snoring z's while they sleep (no session running) */
+.zzz { display: none; }
+.buddy .zzz, .scene:not(.lit):not(.dim):not(.out) .zzz { display: inline; }
+.zzz text { animation: snore 3.4s ease-in-out infinite; transform-box: fill-box; }
+.zzz .z2 { animation-delay: 1.1s; }
+@keyframes snore { 0% { opacity: 0; transform: translate(-4px, 6px); } 30%, 60% { opacity: .9; } 100% { opacity: 0; transform: translate(5px, -10px); } }
+[data-glad] .zzz { display: none !important; }
+.tabs button:not([aria-current="page"]) { transition: translate .15s ease; }
+.tabs button:not([aria-current="page"]):hover { translate: 0 -3px; }
+.btn.main:hover { translate: 0 -1px; box-shadow: 0 3px 8px rgba(89,64,56,.25); }
 
 /* ---------- photos of notes ---------- */
 .add-photo { border: 1.5px dashed var(--rose); border-radius: 99px; background: rgba(var(--pink-rgb),.28); padding: 2px 14px; font: 700 18px var(--hand); color: var(--brown); white-space: nowrap; }
