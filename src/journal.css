@@ -211,6 +211,17 @@ h2 { font-size: 21px; }
 .tabs button:not([aria-current="page"]):hover { translate: 0 -3px; }
 .btn.main:hover { translate: 0 -1px; box-shadow: 0 3px 8px rgba(89,64,56,.25); }
 
+/* ---------- the study buddy by your goals ---------- */
+.pal { position: relative; align-self: flex-end; margin: -14px auto -4px 8px; width: 72px; }
+.pal svg { display: block; width: 100%; height: auto; overflow: visible; cursor: pointer; }
+.pal .zzz { display: inline; }
+.pal .bounce { animation: breathe 4.2s ease-in-out infinite; }
+.pal[data-glad] .bounce { animation: jelly 1s ease-in-out; }
+.pal[data-glad] svg { animation: hop .7s ease-in-out; }
+@keyframes hop { 30% { translate: 0 -10px; } 55% { translate: 0 0; } 75% { translate: 0 -4px; } }
+.bubble { position: absolute; left: calc(100% + 2px); bottom: 24px; padding: 1px 12px; border-radius: 14px 14px 14px 3px; background: #fffaf3; border: 1.5px solid var(--pink); font: 700 18px var(--hand); color: var(--ink); white-space: nowrap; opacity: 0; scale: .6; transform-origin: 0 100%; transition: opacity .2s ease, scale .2s ease; pointer-events: none; }
+.pal.says .bubble { opacity: 1; scale: 1; }
+
 /* ---------- photos of notes ---------- */
 .add-photo { border: 1.5px dashed var(--rose); border-radius: 99px; background: rgba(var(--pink-rgb),.28); padding: 2px 14px; font: 700 18px var(--hand); color: var(--brown); white-space: nowrap; }
 .add-photo:hover { background: var(--pink); }

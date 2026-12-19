@@ -345,17 +345,15 @@ const CUP = `<svg viewBox="14 -14 132 184" aria-hidden="true">
 <use href="#bow" x="20" y="132" width="32" height="22" transform="rotate(-14 36 143)"/>${heart(34, 92, 1)}${heart(126, 82, 2)}</svg>`;
 // a click cheers up whoever is on the page: a happy face, a soft bounce and two hearts.
 // A data attribute, because paintScene rewrites the box's class while the timer runs.
-for (const box of [$('buddy'), $('roomScene')]) {
-  let timer;
-  box.onclick = (e) => {
-    if (!e.target.closest('svg')) return;
-    clearTimeout(timer);
-    delete box.dataset.glad;
-    void box.offsetWidth; // so another click starts the bounce again
-    box.dataset.glad = '';
-    timer = setTimeout(() => delete box.dataset.glad, 1400);
-  };
+const patTimers = new Map();
+function pat(box) {
+  clearTimeout(patTimers.get(box));
+  delete box.dataset.glad;
+  void box.offsetWidth; // so another pat starts the bounce again
+  box.dataset.glad = '';
+  patTimers.set(box, setTimeout(() => delete box.dataset.glad, 1400));
 }
+for (const box of [$('buddy'), $('roomScene'), $('pal')]) box.onclick = (e) => { if (e.target.closest('svg')) pat(box); };
 let sceneKind = '', sceneParts = {};
 function paintScene() {
   const box = $('roomScene'), rest = resting(), started = began();
@@ -792,6 +790,25 @@ function stampOf(g, i) {
   return s;
 }
 let justStamped = '';
+// the seedling by your goals: asleep on an empty list, growing as you tick, in bloom when all are done
+let palLook = '', palQuiet = 0;
+function paintPal(done, n) {
+  const all = n > 0 && done === n;
+  const stage = !n ? 1 : all ? 4 : 1 + Math.floor((2 * done) / n) + (done ? 1 : 0);
+  const face = !n ? 'sleep' : all ? 'happy' : 'awake';
+  const look = `${Math.min(stage, all ? 4 : 3)}${face}`;
+  if (look === palLook) return;
+  palLook = look;
+  $('palArt').innerHTML = plantSVG(+look[0], face);
+}
+const CHEERS = ['Yay!', 'You did it!', 'Nice one!', 'Go you!', 'One down!'];
+function cheer(all) {
+  clearTimeout(palQuiet);
+  $('palSays').textContent = all ? 'All done! So proud!' : CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  $('pal').classList.add('says');
+  pat($('pal'));
+  palQuiet = setTimeout(() => $('pal').classList.remove('says'), all ? 3200 : 1800);
+}
 function paintGoals() {
   const list = todays(), done = list.filter((g) => g.done).length;
   $('goals').replaceChildren(...list.map((g, i) => {
@@ -803,6 +820,7 @@ function paintGoals() {
         if (g.done) { g.stamp = list.filter((x) => x.done).length % 2 ? 'heart' : 'bow'; justStamped = g.id; }
         saveGoals();
         justStamped = '';
+        if (g.done) cheer(list.every((x) => x.done));
         if (list.every((x) => x.done)) $('goalMsg').textContent = 'All done for today.';
       },
     });
@@ -814,6 +832,7 @@ function paintGoals() {
   $('suggest').replaceChildren(...SUGGEST.filter((t) => !list.some((g) => g.text.toLowerCase() === t.toLowerCase())).slice(0, 3)
     .map((t) => el('button', { type: 'button', textContent: `+ ${t}`, onclick: () => addGoal(t) })));
   $('carry').disabled = !unfinished().length;
+  paintPal(done, list.length);
   paintGoalLog();
   $('clearDone').disabled = !done;
 }
