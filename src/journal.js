@@ -271,6 +271,21 @@ const OUTFITS = {
   hat: { days: 14, art: '<g transform="translate(130 89) rotate(24)"><path d="M-17 2C-17-20 17-20 17 2z" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.6"/><ellipse cx="0" cy="2" rx="25" ry="5.500" fill="#d8cde2" stroke="#a894bb" stroke-width="1.6"/><path d="M-16-3q16 5 32 0" fill="none" stroke="#C98F96" stroke-width="3.500"/></g>' },
 };
 
+// the time of year: snow and a scarf in December, blossoms from March to May
+const SEASON = ((m) => (m === 11 ? 'winter' : m >= 2 && m <= 4 ? 'spring' : ''))(new Date().getMonth());
+const SCARF = '<g fill="none" stroke-linecap="round"><path d="M57 140q43 23 86 0" stroke="#c4626c" stroke-width="11"/><path d="M122 149l7 17" stroke="#c4626c" stroke-width="11"/><path d="M57 140q43 23 86 0M122 149l7 17" stroke="#f7dcdd" stroke-width="2.500" stroke-dasharray="3 9"/></g>';
+if (SEASON) {
+  const sky = el('div', { className: `season ${SEASON}` });
+  sky.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 16; i++) {
+    const bit = el('i');
+    // spread across the screen; a negative delay means some are already mid-air when you arrive
+    bit.style.cssText = `left:${(i + Math.random()) * (100 / 16)}%;--size:${10 + Math.random() * 9}px;--sway:${Math.random() * 90 - 45}px;--time:${11 + Math.random() * 9}s;--wait:${-Math.random() * 20}s`;
+    sky.append(bit);
+  }
+  document.body.append(sky);
+}
+
 /* the seedling: a round little bulb that sprouts, grows a bud and blooms */
 const INK = '#594038';
 function plantSVG(stage, face = 'awake', wear = []) {
@@ -300,7 +315,7 @@ function plantSVG(stage, face = 'awake', wear = []) {
     + `<path d="M100 74c30 0 50 22 50 46 0 22-20 38-50 38s-50-16-50-38c0-24 20-46 50-46z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="2"/>`
     + `<ellipse cx="76" cy="95" rx="10" ry="5.5" transform="rotate(-32 76 95)" fill="#fff" fill-opacity=".6"/>`
     + `<ellipse cx="73" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/><ellipse cx="127" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/>`
-    + `${face === 'sleep' ? '<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="162" y="122" font-size="20">z</text><text class="z2" x="174" y="102" font-size="26">z</text></g>' : ''}<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}${wear.map((k) => OUTFITS[k].art).join('')}</g></g>`
+    + `${face === 'sleep' ? '<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="162" y="122" font-size="20">z</text><text class="z2" x="174" y="102" font-size="26">z</text></g>' : ''}<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}${SEASON === 'winter' ? SCARF : ''}${wear.map((k) => OUTFITS[k].art).join('')}</g></g>`
     + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/>${heart(46, 92, 1)}${heart(156, 76, 2)}</svg>`;
 }
 // one pressed flower for the garden: more petals for a longer session, coloured by subject
