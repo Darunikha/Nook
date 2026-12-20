@@ -264,9 +264,16 @@ function growth() {
 
 const heart = (x, y, n) => `<g transform="translate(${x} ${y})"><path class="heart h${n}" d="M0 7C-12-1-7-10 0-4C7-10 12-1 0 7z" fill="#E39AA2"/></g>`;
 
+// outfits the seedling earns, by the number of days you've studied
+const OUTFITS = {
+  bow: { days: 3, art: '<g transform="translate(70 90) rotate(-28)"><use href="#bow" x="-17" y="-12" width="34" height="24"/></g>' },
+  glasses: { days: 7, art: '<g fill="#fff" fill-opacity=".18" stroke="#7d665c" stroke-width="2.4"><circle cx="86" cy="121" r="11"/><circle cx="114" cy="121" r="11"/><path d="M97 120q3-3 6 0M75 119l-8-3M125 119l8-3" fill="none" stroke-linecap="round"/></g>' },
+  hat: { days: 14, art: '<g transform="translate(130 89) rotate(24)"><path d="M-17 2C-17-20 17-20 17 2z" fill="#C9BBD4" stroke="#a894bb" stroke-width="1.6"/><ellipse cx="0" cy="2" rx="25" ry="5.500" fill="#d8cde2" stroke="#a894bb" stroke-width="1.6"/><path d="M-16-3q16 5 32 0" fill="none" stroke="#C98F96" stroke-width="3.500"/></g>' },
+};
+
 /* the seedling: a round little bulb that sprouts, grows a bud and blooms */
 const INK = '#594038';
-function plantSVG(stage, face = 'awake') {
+function plantSVG(stage, face = 'awake', wear = []) {
   const leaf = (d, c) => `<path d="${d}" fill="${c}"/>`;
   const eyes = face === 'sleep'
     ? `<path d="M80 122q6 6 12 0M108 122q6 6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
@@ -293,7 +300,7 @@ function plantSVG(stage, face = 'awake') {
     + `<path d="M100 74c30 0 50 22 50 46 0 22-20 38-50 38s-50-16-50-38c0-24 20-46 50-46z" fill="#F4D3D1" stroke="#E3B2B6" stroke-width="2"/>`
     + `<ellipse cx="76" cy="95" rx="10" ry="5.5" transform="rotate(-32 76 95)" fill="#fff" fill-opacity=".6"/>`
     + `<ellipse cx="73" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/><ellipse cx="127" cy="134" rx="8" ry="4.5" fill="#EBA9AE" fill-opacity=".65"/>`
-    + `${face === 'sleep' ? '<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="146" y="104" font-size="20">z</text><text class="z2" x="160" y="86" font-size="26">z</text></g>' : ''}<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}</g></g>`
+    + `${face === 'sleep' ? '<g class="zzz" font-family="Caveat, cursive" font-weight="700" fill="#a894bb"><text class="z1" x="162" y="122" font-size="20">z</text><text class="z2" x="174" y="102" font-size="26">z</text></g>' : ''}<g class="calm">${eyes}${mouth}</g><g class="glad"><path d="M80 125q6-8 12 0M108 125q6-8 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 132q12 17 24 0z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="137.5" rx="5.5" ry="2.6" fill="#EBA9AE"/></g>${top}${wear.map((k) => OUTFITS[k].art).join('')}</g></g>`
     + `<ellipse cx="100" cy="164" rx="58" ry="9" fill="#d6bfae"/>${heart(46, 92, 1)}${heart(156, 76, 2)}</svg>`;
 }
 // one pressed flower for the garden: more petals for a longer session, coloured by subject
@@ -379,14 +386,43 @@ function paintScene() {
     : ['Just lit.', 'Burning steadily.', 'Halfway down.', 'Nearly out.'][growth()];
 }
 
+const studyDays = () => Object.values(F.days).filter((d) => d.sessions).length;
+const earned = () => Object.keys(OUTFITS).filter((k) => studyDays() >= OUTFITS[k].days);
+if (!Array.isArray(S.bare)) S.bare = []; // earned things you've chosen to take off
+const wearing = () => earned().filter((k) => !S.bare.includes(k));
+function paintWardrobe() {
+  const have = earned(), on = wearing();
+  $('wardrobe').replaceChildren(...Object.entries(OUTFITS).map(([k, o]) => {
+    const got = have.includes(k), left = o.days - studyDays();
+    const b = el('button', {
+      type: 'button', disabled: !got,
+      title: got ? `${on.includes(k) ? 'Take off' : 'Wear'} the ${k}` : `${k}: ${left} more study ${left === 1 ? 'day' : 'days'}`,
+      onclick() {
+        S.bare = S.bare.includes(k) ? S.bare.filter((x) => x !== k) : [...S.bare, k];
+        saveSettings();
+        paintOutfits();
+        pat($('buddy'));
+      },
+    });
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', String(on.includes(k)));
+    // each icon is the item itself, cropped out of the seedling's drawing
+    const view = { bow: '50 72 40 36', glasses: '64 101 72 40', hat: '98 62 64 48' }[k];
+    b.innerHTML = `<svg viewBox="${view}" aria-hidden="true">${o.art}</svg><small>${got ? k : `${o.days} days`}</small>`;
+    return b;
+  }));
+}
+function paintOutfits() { paintWardrobe(); paintBuddy(); paintGoals(); }
+
 let shownLook = '';
 function paintBuddy() {
   const stage = growth(), rest = resting();
   const face = stage === 4 ? 'happy' : rest || (!tick && !began()) ? 'sleep' : 'awake';
-  const look = `${stage}${face}`;
+  const wear = wearing();
+  const look = `${stage}${face}${wear}`;
   if (look !== shownLook) {
     const grew = shownLook && stage > +shownLook[0];
-    $('buddy').innerHTML = plantSVG(stage, face);
+    $('buddy').innerHTML = plantSVG(stage, face, wear);
     if (grew) { $('buddy').classList.remove('pop'); void $('buddy').offsetWidth; $('buddy').classList.add('pop'); }
     shownLook = look;
   }
@@ -452,6 +488,8 @@ function logFocus(min) {
   (d.flowers = d.flowers || []).push({ min, subject: S.subject, at: Date.now() });
   store.set(FKEY, F);
   paintTally();
+  paintWardrobe();
+  paintGoals();
 }
 
 // a tiny sleepy bean for pages with nothing on them yet
@@ -796,10 +834,11 @@ function paintPal(done, n) {
   const all = n > 0 && done === n;
   const stage = !n ? 1 : all ? 4 : 1 + Math.floor((2 * done) / n) + (done ? 1 : 0);
   const face = !n ? 'sleep' : all ? 'happy' : 'awake';
-  const look = `${Math.min(stage, all ? 4 : 3)}${face}`;
+  const wear = wearing();
+  const look = `${Math.min(stage, all ? 4 : 3)}${face}${wear}`;
   if (look === palLook) return;
   palLook = look;
-  $('palArt').innerHTML = plantSVG(+look[0], face);
+  $('palArt').innerHTML = plantSVG(+look[0], face, wear);
 }
 const CHEERS = ['Yay!', 'You did it!', 'Nice one!', 'Go you!', 'One down!'];
 function cheer(all) {
@@ -1421,6 +1460,7 @@ initLock();
 paintTimer();
 paintTally();
 paintGoals();
+paintWardrobe();
 paintNote();
 paintSettings();
 show();

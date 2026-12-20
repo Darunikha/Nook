@@ -222,6 +222,16 @@ h2 { font-size: 21px; }
 .bubble { position: absolute; left: calc(100% + 2px); bottom: 24px; padding: 1px 12px; border-radius: 14px 14px 14px 3px; background: #fffaf3; border: 1.5px solid var(--pink); font: 700 18px var(--hand); color: var(--ink); white-space: nowrap; opacity: 0; scale: .6; transform-origin: 0 100%; transition: opacity .2s ease, scale .2s ease; pointer-events: none; }
 .pal.says .bubble { opacity: 1; scale: 1; }
 
+/* ---------- the seedling's wardrobe, beside its ring ---------- */
+.dresser { position: relative; }
+.wardrobe { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; gap: 8px; }
+.wardrobe button { display: grid; justify-items: center; width: 58px; padding: 5px 4px 1px; border: 1.5px solid var(--line); border-radius: 12px; background: rgba(255,250,243,.8); }
+.wardrobe button[aria-pressed="true"] { border-color: var(--rose); background: rgba(var(--pink-rgb),.45); }
+.wardrobe button:disabled { border-style: dashed; opacity: .55; }
+.wardrobe svg { width: 34px; height: 24px; }
+.wardrobe small { font: 700 15px/1.2 var(--hand); color: var(--soft); }
+@media (max-width: 520px) { .wardrobe { position: static; translate: none; display: flex; justify-content: center; margin-top: 8px; } }
+
 /* ---------- photos of notes ---------- */
 .add-photo { border: 1.5px dashed var(--rose); border-radius: 99px; background: rgba(var(--pink-rgb),.28); padding: 2px 14px; font: 700 18px var(--hand); color: var(--brown); white-space: nowrap; }
 .add-photo:hover { background: var(--pink); }
