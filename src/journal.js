@@ -515,6 +515,29 @@ const sleepyBean = () => {
   return s;
 };
 
+// how studying went: one face a day, shown on that day in the month
+const line = (d) => `<path d="${d}" fill="none" stroke="#594038" stroke-width="1.700" stroke-linecap="round"/>`;
+const dots = '<circle cx="8.500" cy="10.500" r="1.500" fill="#594038"/><circle cx="15.500" cy="10.500" r="1.500" fill="#594038"/>';
+const MOODS = {
+  great: ['#f6d98b', line('M7 11q1.500-2.500 3 0M14 11q1.500-2.500 3 0') + '<path d="M7.500 14h9q-4.500 7-9 0z" fill="#594038"/>'],
+  good: ['#f4c3c6', dots + line('M8.500 14.500q3.500 3.500 7 0')],
+  okay: ['#cfdfb8', dots + line('M9 15.500h6')],
+  tired: ['#d9cde9', line('M7 10.500q1.500 1.500 3 0M14 10.500q1.500 1.500 3 0') + '<circle cx="12" cy="15.500" r="1.800" fill="#594038"/>'],
+  hard: ['#c4d4ea', dots + line('M8.500 17q3.500-3.500 7 0')],
+};
+const moodSVG = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="${MOODS[k][0]}" stroke="#594038" stroke-opacity=".35"/>${MOODS[k][1]}</svg>`;
+for (const k of Object.keys(MOODS)) {
+  const b = el('button', { type: 'button', onclick() {
+    const d = F.days[dayKey()] || (F.days[dayKey()] = { sessions: 0, minutes: 0 });
+    if (d.mood === k) delete d.mood; else d.mood = k; // a second click takes it back
+    store.set(FKEY, F);
+    paintHours();
+  } });
+  b.dataset.mood = k;
+  b.innerHTML = `${moodSVG(k)}<small>${k}</small>`;
+  $('moods').append(b);
+}
+
 /* ---------- your hours: a day, week, month or year, for one subject or all of them ---------- */
 const view = { r: 'week', off: 0, sub: 'all' };
 const at12 = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
@@ -546,6 +569,7 @@ function stickerFor(d) {
   return s;
 }
 function paintHours() {
+  for (const b of $('moods').querySelectorAll('button')) b.setAttribute('aria-pressed', String(F.days[dayKey()]?.mood === b.dataset.mood));
   const { from, to, label } = periodOf(view.r, view.off);
   for (const b of $('range').children) b.setAttribute('aria-pressed', String(b.dataset.r === view.r));
   $('perLabel').textContent = label;
@@ -592,6 +616,13 @@ function paintHours() {
         const { m, now } = buckets[i];
         const cell = el('div', { className: `cell${m ? ` on l${m < 30 ? 1 : m < 90 ? 2 : 3}` : ''}${now ? ' now' : ''}`, title: `${dm(d)}: ${m ? hm(m) : 'nothing logged'}` }, el('span', { textContent: d.getDate() }));
         if (m) cell.append(stickerFor(d), el('b', { textContent: tiny(m) }));
+        const mood = F.days[dayKey(d)]?.mood;
+        if (MOODS[mood]) {
+          const face = el('span', { className: `mood${m ? '' : ' alone'}` });
+          face.innerHTML = moodSVG(mood);
+          cell.append(face);
+          cell.title += `, felt ${mood}`;
+        }
         return cell;
       }),
     );
