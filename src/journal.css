@@ -4,7 +4,7 @@
   --soft: #7d665c; /* taupe darkened so small text stays readable */
   --line: rgba(165,140,128,.34);
   --desk: #9d838a;
-  --display: "Fraunces", Georgia, serif; --body: "Karla", system-ui, sans-serif; --hand: "Caveat", "Segoe Print", cursive;
+  --display: "Fredoka", "Nunito", system-ui, sans-serif; --body: "Nunito", system-ui, sans-serif; --hand: "Caveat", "Segoe Print", cursive;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .22 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   --blot: radial-gradient(60% 35% at 8% 4%, rgba(165,140,128,.14), transparent 70%), radial-gradient(40% 30% at 96% 92%, rgba(var(--rose-rgb),.12), transparent 70%);
   color-scheme: light;
@@ -684,3 +684,17 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
   .chart.cal .cell { min-height: 42px; }
   .sticker-day { width: 18px; height: 18px; }
 }
+
+/* rounder, bubblier buttons */
+.tabs button { border-radius: 18px 18px 0 0; }
+.more, .more button { border-radius: 16px; }
+.btn, .doc-make, .slip-add, .add-photo, .suggest button, .notes-nav button, .viewer-bar button, .choice button, .subject form button { border-radius: 99px; font-weight: 800; box-shadow: 0 3px 0 rgba(89,64,56,.16), 0 4px 10px rgba(89,64,56,.1); }
+.btn { padding: 9px 26px; background: rgba(255,250,243,.6); }
+.btn:hover:not(:disabled), .doc-make:hover, .choice button:hover, .notes-nav button:hover { transform: translateY(-2px) scale(1.03); }
+.btn:active, .doc-make:active, .choice button:active, .notes-nav button:active { transform: translateY(1px) scale(.97); box-shadow: 0 1px 0 rgba(89,64,56,.16); }
+.seg button, .modes button, .pick { border-radius: 99px; }
+.modes button { border-bottom: 0; padding: 4px 12px; }
+.modes button[aria-pressed="true"] { background: rgba(var(--pink-rgb),.7); box-shadow: 0 2px 0 rgba(89,64,56,.14); }
+.wardrobe button, .moods button, .presets button, .contents button { border-radius: 18px; }
+.btn, .tabs button, .modes button, .choice button, .seg button { transition-timing-function: cubic-bezier(.34,1.56,.64,1); }
+h1, h2 { letter-spacing: .01em; }
