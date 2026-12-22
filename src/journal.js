@@ -2,6 +2,7 @@
 import { putPhoto, getPhoto, deletePhotos, shrink } from './photos.js';
 import { render, toDocx, titleOf } from './document.js';
 import { claudeSample, claudeDownloads, transcribe, explain } from './transcribe.js';
+import { mondayOf, weekBefore, weekStats, compose } from './letter.js';
 const $ = (id) => document.getElementById(id);
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
@@ -1499,10 +1500,39 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMore(); });
 addEventListener('hashchange', show);
 // a tab left open overnight picks up the new day when you come back to it
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); paintTally(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { today(); paintGoals(); paintTally(); paintLetterBtn(); } });
+
+/* ---------- the Monday letter ---------- */
+const LKEY = 'nook.letter.v1';
+const Lread = store.get(LKEY, null) || {};
+function letterFor(now = new Date()) {
+  const monday = mondayOf(now), days = weekBefore(monday);
+  const s = weekStats(F, G, days), prev = weekStats(F, G, weekBefore(shiftWeek(monday)));
+  return { monday, s, ...compose(s, prev, { name: A?.name, monday }) };
+}
+const shiftWeek = (d) => { const x = new Date(d); x.setDate(x.getDate() - 7); return x; };
+// a first-ever week has nothing to write about yet, so the first letter waits for some history
+const hasHistory = () => Object.keys(F.days).length > 0 || Object.keys(G.days).length > 0;
+function paintLetterBtn() {
+  const unread = hasHistory() && Lread.seen !== dayKey(mondayOf());
+  $('letterBtn').hidden = !unread;
+}
+function openLetter() {
+  const l = letterFor();
+  $('letterArt').innerHTML = plantSVG(l.stage, l.face, wearing());
+  $('letterDate').textContent = `Monday ${l.monday.toLocaleDateString([], { month: 'long', day: 'numeric' })}`;
+  $('letterBody').replaceChildren(el('p', { className: 'hi', textContent: l.hi }), ...l.p.map((t) => el('p', { textContent: t })), el('p', { className: 'bye', textContent: `with love, ${l.bye}` }));
+  $('letterView').showModal();
+  Lread.seen = dayKey(mondayOf());
+  store.set(LKEY, Lread);
+  paintLetterBtn();
+}
+$('letterBtn').onclick = $('letterOpen').onclick = openLetter;
+$('letterClose').onclick = () => $('letterView').close();
 
 today();
 initLock();
+paintLetterBtn();
 paintTimer();
 paintTally();
 paintGoals();

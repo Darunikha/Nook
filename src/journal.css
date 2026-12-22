@@ -698,3 +698,19 @@ body.locked .tabs, body.locked .more, body.locked .book { visibility: hidden; }
 .wardrobe button, .moods button, .presets button, .contents button { border-radius: 18px; }
 .btn, .tabs button, .modes button, .choice button, .seg button { transition-timing-function: cubic-bezier(.34,1.56,.64,1); }
 h1, h2 { letter-spacing: .01em; }
+
+/* the Monday letter */
+#letterBtn { margin-left: 4px; background: var(--grain), var(--pink); color: var(--brown); animation: nudge 2.4s ease-in-out infinite; }
+@keyframes nudge { 0%, 85%, 100% { translate: 0; } 90% { translate: 0 -3px; } 95% { translate: 0 0; } }
+@media (max-width: 820px) { .tabs #letterBtn { margin-left: 0; } }
+.letter { width: min(460px, 92vw); max-height: 90vh; padding: 0; border: 0; background: transparent; overflow: visible; }
+.letter::backdrop { background: rgba(60,38,44,.65); }
+.letter .paper { position: relative; max-height: 90vh; overflow: auto; padding: 22px 34px 28px; border-radius: 6px; color: var(--brown); box-shadow: 0 30px 70px rgba(40,20,26,.5); rotate: -.6deg;
+  background: var(--grain), repeating-linear-gradient(transparent 0 29px, var(--line) 29px 30px), var(--ivory); }
+.letter .who { width: 110px; margin: 0 auto -6px; }
+.letter .when { margin: 0 0 14px; text-align: center; font-family: var(--hand); font-size: 22px; color: var(--soft); }
+.letter p { margin: 0 0 12px; font-size: 15.5px; line-height: 30px; }
+.letter .hi, .letter .bye { font-family: var(--hand); font-size: 24px; line-height: 30px; }
+.letter .bye { margin: 8px 0 18px; text-align: right; color: var(--ink); }
+.letter .btn { display: block; margin: 0 auto; }
+.still #letterBtn { animation: none; }

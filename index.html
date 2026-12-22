@@ -43,6 +43,7 @@
     <button type="button" data-view="goals">Study Goals</button>
     <button type="button" data-view="settings">Settings</button>
     <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more">More ▾</button>
+    <button type="button" id="letterBtn" hidden>✉ New letter</button>
     <button type="button" id="lockBtn" hidden>Lock</button>
   </nav>
   <div class="more" id="more" hidden>
@@ -153,6 +154,9 @@
         <h2>Comfort</h2>
         <label class="check"><input type="checkbox" id="setMotion"> Reduce motion</label>
         <label class="check"><input type="checkbox" id="setChime"> Soft chime when a session ends</label>
+        <h2>Weekly letter</h2>
+        <p class="hint">Every Monday your seedling writes to you about the week before.</p>
+        <div class="actions start tight"><button type="button" class="btn" id="letterOpen">Read this week’s letter</button></div>
         <h2>Privacy</h2>
         <p class="hint" id="privacyNote"></p>
         <div class="actions start tight">
@@ -303,6 +307,14 @@
   </form>
 </div>
 
+<dialog class="letter" id="letterView" aria-label="A letter from your seedling">
+  <article class="paper">
+    <div class="who" id="letterArt" aria-hidden="true"></div>
+    <p class="when" id="letterDate"></p>
+    <div id="letterBody"></div>
+    <button type="button" class="btn main" id="letterClose">Close</button>
+  </article>
+</dialog>
 <dialog class="viewer doc" id="docView" aria-label="Your typed up notes">
   <div class="viewer-bar">
     <button type="button" id="dEdit">Edit</button>
