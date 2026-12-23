@@ -252,6 +252,13 @@
           <button type="button" class="btn" id="copy">Copy all notes</button>
           <button type="button" class="btn" id="export">Export as text</button>
         </div>
+        <h2>Backup</h2>
+        <p class="hint">One file with your notes, photos, goals, hours and settings. Keep it somewhere safe, and restore it if this browser’s data is ever cleared.</p>
+        <div class="actions start">
+          <button type="button" class="btn main" id="backup">Save a backup</button>
+          <button type="button" class="btn" id="restore">Restore from backup</button>
+          <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+        </div>
         <button type="button" class="link" id="wipe">Clear notebook</button>
         <p class="msg" id="dataMsg" aria-live="polite"></p>
       </div>

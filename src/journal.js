@@ -1,5 +1,5 @@
 // Nook study journal. Saved data keeps the same keys and shapes as earlier versions of the app.
-import { putPhoto, getPhoto, deletePhotos, shrink } from './photos.js';
+import { putPhoto, getPhoto, deletePhotos, shrink, allPhotos, replacePhotos } from './photos.js';
 import { render, toDocx, titleOf } from './document.js';
 import { claudeSample, claudeDownloads, transcribe, explain } from './transcribe.js';
 import { mondayOf, weekBefore, weekStats, compose } from './letter.js';
@@ -1381,6 +1381,68 @@ $('export').onclick = () => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   $('dataMsg').textContent = 'If no file appears, use Copy all notes.';
+};
+/* ---------- backup and restore ---------- */
+// the password and this tab's unlocked flag stay with the browser, so a backup never carries a lock with it
+const KEEP_OUT = [AKEY, OPEN];
+async function makeBackup() {
+  const data = {};
+  for (const k of Object.keys(localStorage)) if (k.startsWith('nook.') && !KEEP_OUT.includes(k)) data[k] = localStorage.getItem(k);
+  let photos = {};
+  try { photos = await allPhotos(); } catch { throw new Error('photos'); }
+  return { app: 'nook', version: 1, saved: new Date().toISOString(), data, photos };
+}
+$('backup').onclick = async () => {
+  $('dataMsg').textContent = 'Packing it up…';
+  try {
+    const blob = new Blob([JSON.stringify(await makeBackup())], { type: 'application/json' });
+    const filename = `nook-backup-${dayKey()}.json`;
+    const downloads = await claudeDownloads;
+    if (downloads) await downloads.save({ filename, data: blob });
+    else {
+      const a = el('a', { href: URL.createObjectURL(blob), download: filename });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    $('dataMsg').textContent = `Saved ${filename}. Keep it somewhere safe.`;
+  } catch (e) {
+    $('dataMsg').textContent = e.code === 'declined' ? 'Backup cancelled.' : e.message === 'photos' ? 'This browser would not give up your photos, so nothing was saved.' : 'The backup could not be saved here.';
+  }
+};
+let restoreArmed = false;
+$('restore').onclick = () => {
+  if (!restoreArmed) {
+    restoreArmed = true;
+    $('restore').textContent = 'This replaces what’s here. Click again';
+    setTimeout(() => { restoreArmed = false; $('restore').textContent = 'Restore from backup'; }, 4000);
+    return;
+  }
+  restoreArmed = false;
+  $('restore').textContent = 'Restore from backup';
+  $('restoreInput').click();
+};
+$('restoreInput').onchange = async () => {
+  const file = $('restoreInput').files[0];
+  $('restoreInput').value = '';
+  if (!file) return;
+  try {
+    const b = JSON.parse(await file.text());
+    if (b?.app !== 'nook' || b.version !== 1 || typeof b.data !== 'object' || !b.data) throw new Error('shape');
+    const keys = Object.keys(b.data);
+    // check everything before touching anything, so a bad file changes nothing
+    for (const k of keys) { if (!k.startsWith('nook.') || KEEP_OUT.includes(k)) throw new Error('shape'); JSON.parse(b.data[k]); }
+    const photos = b.photos && typeof b.photos === 'object' ? b.photos : {};
+    for (const u of Object.values(photos)) if (typeof u !== 'string' || !u.startsWith('data:image/')) throw new Error('shape');
+    $('dataMsg').textContent = 'Restoring…';
+    await replacePhotos(photos);
+    for (const k of Object.keys(localStorage)) if (k.startsWith('nook.') && !KEEP_OUT.includes(k)) localStorage.removeItem(k);
+    for (const k of keys) localStorage.setItem(k, b.data[k]);
+    location.reload();
+  } catch (e) {
+    $('dataMsg').textContent = e.message === 'shape' || e instanceof SyntaxError ? 'That doesn’t look like a Nook backup, so nothing was changed.' : 'The restore failed part-way. Try again with the same file.';
+  }
 };
 let wipeArmed = false;
 $('wipe').onclick = () => {

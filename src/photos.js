@@ -36,3 +36,23 @@ export async function shrink(file, max = 2000) {
   bitmap.close();
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not convert'))), 'image/jpeg', .86));
 }
+
+// Backup and restore: every photo as a data URL, and the reverse.
+export async function allPhotos() {
+  const store = (await db()).transaction('photos').objectStore('photos');
+  const [keys, blobs] = await Promise.all([new Promise((ok, no) => { const r = store.getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
+    new Promise((ok, no) => { const r = store.getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })]);
+  const out = {};
+  await Promise.all(keys.map(async (k, i) => {
+    out[k] = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blobs[i]); });
+  }));
+  return out;
+}
+export async function replacePhotos(map) {
+  const entries = await Promise.all(Object.entries(map).map(async ([id, url]) => [id, await (await fetch(url)).blob()]));
+  const tx = (await db()).transaction('photos', 'readwrite');
+  const s = tx.objectStore('photos');
+  s.clear();
+  for (const [id, blob] of entries) s.put(blob, id);
+  return new Promise((ok, no) => { tx.oncomplete = ok; tx.onabort = tx.onerror = () => no(tx.error); });
+}
