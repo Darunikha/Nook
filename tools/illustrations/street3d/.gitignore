@@ -1,0 +1,6 @@
+models/
+*.npy
+*.npz
+q*.png
+venv/
+__pycache__/

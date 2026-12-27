@@ -15,6 +15,8 @@
 | `src/site/components/` | Navbar, HeroSection, IllustratedCafeStreet, FeaturedCafeCard, ContinueJourneySection, Footer and others |
 | `src/site/data/cafes.js` | Sample cafés, with the shape real data should follow |
 | `src/site/data/journey.js` | Reads the last study session and last café visited |
+| `src/site/street3d.js` | The home page street in 3D (three.js): the painting itself, laid over real relief. Falls back to the flat picture without WebGL |
+| `tools/illustrations/street3d/` | How the painting was cut into 3D pieces |
 | `src/art/` | Illustrations, made by `python tools/illustrations/render.py` (needs Pillow, numpy and Chrome) |
 
 ## The Study Space

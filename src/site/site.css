@@ -2,7 +2,7 @@
 @import './tokens.css';
 @import './nav.css';
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { margin: 0; overflow-x: clip; background: var(--nook-grain), var(--nook-cream); color: var(--nook-text); font: 400 17px/1.6 var(--nook-sans); }
 img { display: block; max-width: 100%; height: auto; mix-blend-mode: multiply; }
 h1, h2, h3 { margin: 0; font-family: var(--nook-serif); font-weight: 400; line-height: 1.08; text-wrap: balance; }
@@ -29,6 +29,11 @@ main:focus { outline: none; }
 .hero { position: relative; margin: 0 auto; width: min(100%, 1500px, (100svh - var(--nook-nav) - 84px) * 1.7917); }
 .street { position: relative; }
 .street img { width: 100%; animation: paint 1s ease-out both; }
+/* the 3D street sits exactly over the flat one, and is multiplied onto the paper in the same way */
+.street canvas { position: absolute; max-width: none; mix-blend-mode: multiply; pointer-events: none; }
+.street.is-3d { cursor: grab; touch-action: pan-y; user-select: none; }
+.street.is-3d.held { cursor: grabbing; }
+.street.is-3d img { opacity: 0; animation: none; }
 @keyframes paint { from { opacity: 0; } }
 .steam { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .steam path { fill: none; stroke: #fffaf0; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 16 60; stroke-dashoffset: 16; opacity: .9; animation: steam 4.5s linear infinite; }

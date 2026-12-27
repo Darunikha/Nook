@@ -12,7 +12,7 @@ const JOURNAL = ['room', 'notes', 'timer', 'goals', 'settings', 'sounds'];
 
 const nav = document.getElementById('nav'), main = document.getElementById('main');
 const path = () => location.hash.replace(/^#\/?/, '');
-let current = null;
+let current = null, leave = null;
 
 function show() {
   const name = path();
@@ -22,7 +22,9 @@ function show() {
   if (next === current) { scrollTo(0, 0); return; }
   current = next;
   document.title = ROUTES[current].title;
+  leave?.();
   main.innerHTML = ROUTES[current].render();
+  leave = ROUTES[current].mount?.(main);
   setActive(nav, current);
   if (first) return;
   scrollTo(0, 0);
