@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F6F0E5">
+<meta name="description" content="Nook is a little illustrated world of cafés. Explore charming places across the world and find somewhere to focus, create and unwind.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Goudy+Bookletter+1911&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/src/site/site.css">
+<title>Nook: find your little corner of the world</title>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!-- gives paper shapes a torn, hand-cut edge -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="4" seed="8"/><feDisplacementMap in="SourceGraphic" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<div id="nav"></div>
+<main id="main" tabindex="-1"></main>
+<div id="footer"></div>
+<noscript><p style="padding:2rem">Nook needs JavaScript to open its doors.</p></noscript>
+<script type="module" src="/src/site/main.js"></script>
+</body>
+</html>

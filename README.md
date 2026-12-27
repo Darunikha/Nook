@@ -1,5 +1,24 @@
 # Nook
 
+*Find your little corner of the world.* Nook is an illustrated world of cafés to explore and study in. It is being built in parts; this is part 1.
+
+- **Home** (`index.html`): the painted café street, five featured cafés as postcards you can turn over, and a "Continue your journey" ticket that shows your last study session.
+- **Explore** and **My Cafés**: early versions. The world map, café interiors and passport stamps come in later parts.
+- **Study Space** (`study.html`): the study journal described below.
+
+## How the site is organised
+
+| Where | What |
+| --- | --- |
+| `src/site/tokens.css` | Colours, type and spacing shared by every page |
+| `src/site/main.js` | The router. Add a page in `src/site/pages/` and list it there |
+| `src/site/components/` | Navbar, HeroSection, IllustratedCafeStreet, FeaturedCafeCard, ContinueJourneySection, Footer and others |
+| `src/site/data/cafes.js` | Sample cafés, with the shape real data should follow |
+| `src/site/data/journey.js` | Reads the last study session and last café visited |
+| `src/art/` | Illustrations, made by `python tools/illustrations/render.py` (needs Pillow, numpy and Chrome) |
+
+## The Study Space
+
 A scrapbook study journal. The left page holds today: a focus timer and your goals. The right page is for notes. Divider tabs open the other spreads.
 
 - **Timer:** 25, 50 or 5 minutes, with pause and reset. Pick what you are studying, or add your own subjects. A soft chime marks the end of a session, and the next one (break or focus) is set up for you. The **Pomodoro** tab has a ring with a little seedling that sprouts, grows a bud and blooms as you focus. Count down (15, 25, 45 or 60 minutes, plus a 5 minute break) or count up and press Finish. Each finished session presses a flower in your garden, coloured by subject. **Your hours** on the right page shows a day, week, month or year, filtered by subject.
@@ -14,7 +33,7 @@ A scrapbook study journal. The left page holds today: a focus timer and your goa
 
 Shortcuts: Space starts or pauses the timer (when you're not typing); Alt + ←/→ turns note pages.
 
-Notes, goals, focus minutes and settings are saved in this browser (localStorage). Nothing is sent anywhere unless you ask for photos to be written up. The page loads its fonts from Google Fonts.
+Notes, goals, focus minutes and settings are saved in this browser (localStorage). Nothing is sent anywhere unless you ask for photos to be written up. The pages load their fonts from Google Fonts.
 
 ## Run it
 

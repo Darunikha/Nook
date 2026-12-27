@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Goudy+Bookletter+1911&family=Caveat:wght@600&display=block">
+<style>html,body{margin:0;background:#fff;overflow:hidden}canvas{display:block}</style>
+<body><script src="engine.js"></script><script src="scenes.js"></script>
+<script>
+  const name = new URLSearchParams(location.search).get('scene');
+  // the page's load event waits for this image, so the screenshot is taken after the fonts are in
+  Promise.race([Promise.all([document.fonts.load('40px "Goudy Bookletter 1911"'), document.fonts.load('600 40px Caveat')]), new Promise((r) => setTimeout(r, 6000))]).then(() => { const s = SCENES[name]; P.start(s.w, s.h, s.seed); s.paint(); document.title = 'done'; });
+</script>

@@ -1,0 +1,9 @@
+/* Fits the shared navigation bar above the study journal. */
+@import './tokens.css';
+@import './nav.css';
+body.has-nav { flex-direction: column; justify-content: flex-start; padding-top: 0; }
+#siteNav { align-self: stretch; margin: 0 -22px 20px; position: relative; z-index: 210; }
+.has-nav .book { min-height: max(560px, calc(100vh - 112px - var(--nook-nav))); }
+/* the cover sits under the bar, so there is always a way back to the street */
+.has-nav .lock { top: var(--nook-nav); }
+@media (max-width: 820px) { #siteNav { margin: 0 -8px 14px; } }

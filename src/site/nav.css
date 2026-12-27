@@ -1,0 +1,30 @@
+/* The navigation bar, shared by the site and the Study Space. */
+.site-nav { position: relative; z-index: 210; font: 600 16px/1.4 var(--nook-sans); color: var(--nook-text); background: var(--nook-grain), var(--nook-cream); }
+.site-nav * { box-sizing: border-box; }
+.site-nav .bar { max-width: calc(var(--nook-width) + 2 * var(--nook-gutter)); min-height: var(--nook-nav); margin: 0 auto; padding: 0 var(--nook-gutter); display: flex; align-items: center; gap: 28px; }
+.site-nav a { color: inherit; text-decoration: none; }
+.nook-logo { display: inline-flex; align-items: center; gap: 10px; font: 400 31px/1 var(--nook-serif); color: var(--nook-text); text-decoration: none; }
+.nook-logo svg { width: 34px; height: 38px; flex: none; }
+.site-nav ul { display: flex; gap: 6px; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.site-nav li a { position: relative; display: block; padding: 10px 15px; }
+/* a pen stroke under the page you are on */
+.site-nav li a::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 3px; height: 7px; background: var(--nook-terracotta); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+  -webkit-mask: var(--stroke) center / 100% 100% no-repeat; mask: var(--stroke) center / 100% 100% no-repeat;
+  --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5C20 1 34 7 52 4s32-2 47 0' fill='none' stroke='%23000' stroke-width='2.400' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.site-nav li a:hover::after, .site-nav li a[aria-current="page"]::after { transform: none; }
+.site-nav .round { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; }
+.site-nav .round:hover { background: rgba(165, 173, 145, .35); }
+.site-nav .round svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.site-nav .menu { display: none; }
+.site-nav :focus-visible, .nook-logo:focus-visible { outline: 2px solid var(--nook-forest); outline-offset: 3px; border-radius: 3px; }
+@media (max-width: 760px) {
+  .site-nav .bar { gap: 4px; min-height: 64px; }
+  .site-nav .nook-logo { margin-right: auto; }
+  .site-nav .menu { display: grid; }
+  .site-nav ul { position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; gap: 0; padding: 4px var(--nook-gutter) 18px; background: var(--nook-grain), var(--nook-cream); box-shadow: 0 18px 24px -14px rgba(69, 58, 50, .4); }
+  .site-nav:not(.open) ul { display: none; }
+  .site-nav li + li { border-top: 1px dashed var(--nook-rule); }
+  .site-nav li a { padding: 14px 2px; font: 400 23px/1.3 var(--nook-serif); }
+  .site-nav li a::after { left: 0; right: auto; width: 74px; bottom: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .site-nav li a::after { transition: none; } }
