@@ -1,4 +1,9 @@
-/* The passport, still blank. Stamps arrive once cafés can be visited. */
+import { FeaturedCafeCard } from '../components/FeaturedCafeCard.js';
+import { favouriteCafes } from '../data/favourites.js';
+
+const Saved = () => { const list = favouriteCafes(); return list.length ? `<div class="heading"><h2>Saved for later</h2><p>Cafés you’d like to come back to.</p></div><ul class="gallery">${list.map(FeaturedCafeCard).join('')}</ul>` : ''; };
+
+/* The passport, still blank. Stamps arrive once cafés can be visited; saved cafés are kept underneath. */
 export const myCafes = {
   title: 'My Cafés · Nook',
   render: () => `<section class="passport-page wrap">
@@ -6,5 +11,11 @@ export const myCafes = {
       <div class="leaf"><h1>My Cafés</h1><p>This is your café passport. Every café you visit will leave a stamp on these pages.</p><p>There are no stamps to collect yet, because the cafés haven’t opened their doors. You can choose where to go first in the meantime.</p><a class="button" href="#/explore">Look at the cafés</a></div>
       <div class="leaf blank" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
-  </section>`,
+  </section>
+  <section class="saved-cafes wrap">${Saved()}</section>`,
+  mount(root) {
+    const draw = () => { root.querySelector('.saved-cafes').innerHTML = Saved(); };
+    document.addEventListener('nook:favourites', draw);
+    return () => document.removeEventListener('nook:favourites', draw);
+  },
 };

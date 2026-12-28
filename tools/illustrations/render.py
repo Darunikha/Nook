@@ -15,16 +15,24 @@ OUT = HERE.parents[1] / "src" / "art"
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 SIZES = {"paris": (1000, 1250), "kyoto": (1000, 1250), "edinburgh": (1000, 1250), "tuscany": (1500, 1000),
          "naxos": (1500, 1000), "seat": (1100, 800), "rooftops": (2400, 400)}
+SIZES |= {n: (1000, 1250) for n in ("reykjavik", "hanoi", "jaipur", "tokyo", "newyork", "mexico", "vancouver", "buenosaires", "cartagena", "melbourne")}
+SIZES |= {n: (1500, 1000) for n in ("marrakech", "capetown", "sydney", "queenstown", "addis")}
+# landmarks for the world map: kept as plain sheets, world/2_scenery.py cuts them out
+SHEETS = {"pyramids": (720, 500), "taj": (800, 600), "clock": (360, 790)}
 
 
 def scene(name):
-    w, h = SIZES[name]
+    w, h = (SIZES | SHEETS)[name]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         shot = pathlib.Path(tmp) / "shot.png"
         subprocess.run([CHROME, "--headless=new", "--hide-scrollbars", f"--user-data-dir={tmp}/profile", f"--window-size={w},{h}",
                         "--force-device-scale-factor=1", "--virtual-time-budget=60000", f"--screenshot={shot}",
                         f"{(HERE / 'paint.html').as_uri()}?scene={name}"], check=True, capture_output=True, timeout=600)
         im = Image.open(shot).convert("RGB")
+    if name in SHEETS:
+        (HERE / "world" / "sheets").mkdir(exist_ok=True)
+        im.save(HERE / "world" / "sheets" / f"{name}.png")
+        return print(name, "sheet")
     save(im, name, (w, w * 11 // 20) if name != "rooftops" else (w, w // 2))
 
 
@@ -59,5 +67,5 @@ def save(im, name, widths):
         print(p.name, p.stat().st_size // 1024, "KB")
 
 
-for n in sys.argv[1:] or ["street", *SIZES]:
+for n in sys.argv[1:] or ["street", *SIZES, *SHEETS]:
     street() if n == "street" else scene(n)

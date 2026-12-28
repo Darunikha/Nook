@@ -1,9 +1,11 @@
 # Nook
 
-*Find your little corner of the world.* Nook is an illustrated world of cafés to explore and study in. It is being built in parts; this is part 1.
+*Find your little corner of the world.* Nook is an illustrated world of cafés to explore and study in. It is being built in parts; parts 1 (the home page) and 2 (Explore) are done.
 
 - **Home** (`index.html`): the painted café street, five featured cafés as postcards you can turn over, and a "Continue your journey" ticket that shows your last study session.
-- **Explore** and **My Cafés**: early versions. The world map, café interiors and passport stamps come in later parts.
+- **Explore**: a miniature 3D world you can turn, zoom and click (`#/explore`), and the same cafés as a postcard gallery (`#/explore/gallery`). Search and filters are shared by both.
+- **A café's front door** (`#/cafe/<slug>`): where "Enter Café" leads. The interiors come in the next part and will open from `src/site/pages/cafe.js`.
+- **My Cafés**: saved cafés, and a passport that is still blank until cafés can be visited.
 - **Study Space** (`study.html`): the study journal described below.
 
 ## How the site is organised
@@ -13,10 +15,14 @@
 | `src/site/tokens.css` | Colours, type and spacing shared by every page |
 | `src/site/main.js` | The router. Add a page in `src/site/pages/` and list it there |
 | `src/site/components/` | Navbar, HeroSection, IllustratedCafeStreet, FeaturedCafeCard, ContinueJourneySection, Footer and others |
-| `src/site/data/cafes.js` | Sample cafés, with the shape real data should follow |
+| `src/site/data/cafes.js` | Every café, all imagined for now. The comment at the top shows how to add a real, verified one |
+| `src/site/data/search.js`, `favourites.js` | Search and filters shared by the map and gallery; saved cafés |
+| `src/site/explore/` | The Explore toolbar, map, gallery, and the 3D world itself (`world3d.js`) |
+| `src/site/data/scenery.json` | What stands on the map and where: `[piece, longitude, latitude, height]`. Run `world/1_land.py` again after moving things so their shadows follow |
 | `src/site/data/journey.js` | Reads the last study session and last café visited |
 | `src/site/street3d.js` | The home page street in 3D (three.js): the painting itself, laid over real relief. Falls back to the flat picture without WebGL |
 | `tools/illustrations/street3d/` | How the painting was cut into 3D pieces |
+| `tools/illustrations/world/` | How the map was made: `1_land.py` paints land, sea and relief from Natural Earth country shapes (public domain); `2_scenery.py` packs the trees, houses and landmarks |
 | `src/art/` | Illustrations, made by `python tools/illustrations/render.py` (needs Pillow, numpy and Chrome) |
 
 ## The Study Space
