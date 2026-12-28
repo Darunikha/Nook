@@ -27,9 +27,11 @@ for f in glob.glob(os.path.join(HERE, 'sheets', '*.png')):      # bare paper aro
 for old in ('cherry2', 'cherry3', 'peaks', 'boat2'): pieces.pop(old, None)
 compass = trim(pieces.pop('compass')); Image.fromarray(compass).resize((240, round(240 * compass.shape[0] / compass.shape[1])), Image.LANCZOS).save(os.path.join(ROOT, 'src', 'art', 'world', 'compass.webp'), quality=86, method=6)
 
+def deepen(a):      # fine pen lines average out to grey when a building is drawn small, so the cafés get a little more ink and colour
+    c = a[..., :3].astype('float32'); g = c.mean(2, keepdims=True); c = g + (c - g) * 1.16; c = 255 * (np.clip(c, 0, 255) / 255) ** 1.32 * np.array([1., .975, .92]); return np.dstack([np.clip(c, 0, 255), a[..., 3]]).astype('uint8')
 ready = []
 for n, a in pieces.items():
-    a = trim(a); h = 420 if n.startswith('cafe_') else TALL.get(n, 270 if not n.startswith("cloud") else 190); h = round(h * .9); w = max(1, round(a.shape[1] * h / a.shape[0]))
+    a = trim(deepen(a) if n.startswith('cafe_') else a); h = 420 if n.startswith('cafe_') else TALL.get(n, 270 if not n.startswith("cloud") else 190); h = round(h * .9); w = max(1, round(a.shape[1] * h / a.shape[0]))
     al = a[..., 3:].astype('float32') / 255; k = cv2.resize((a[..., :3] * al).astype('float32'), (w, h), interpolation=cv2.INTER_AREA); q = cv2.resize(al, (w, h), interpolation=cv2.INTER_AREA)[..., None]
     rgb = k / np.maximum(q, 1e-3); solid = (q[..., 0] > .6).astype('uint8'); _, l = cv2.distanceTransformWithLabels(1 - solid, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(solid); lut = np.zeros((l.max() + 1, 3), 'float32'); lut[l[ys, xs]] = rgb[ys, xs]
     ready.append((n, np.dstack([np.where(solid[..., None] > 0, rgb, lut[l]), q * 255])))

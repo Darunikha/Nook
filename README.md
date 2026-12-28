@@ -22,8 +22,9 @@
 | `src/site/data/journey.js` | Reads the last study session and last café visited |
 | `src/site/street3d.js` | The home page street in 3D (three.js): the painting itself, laid over real relief. Falls back to the flat picture without WebGL |
 | `tools/illustrations/street3d/` | How the painting was cut into 3D pieces |
-| `tools/illustrations/world/` | How the map was made: `1_land.py` paints land, sea and relief from Natural Earth country shapes (public domain); `2_scenery.py` packs the trees, houses and landmarks |
-| `src/art/` | Illustrations, made by `python tools/illustrations/render.py` (needs Pillow, numpy and Chrome) |
+| `tools/illustrations/world/` | How the map was made: `1_land.py` paints land, sea and relief from Natural Earth country shapes (public domain); `2_scenery.py` packs the trees, landmarks and little cafés |
+| `tools/illustrations/cafes/` | How the twenty café pictures and their map miniatures were painted (FLUX.2 klein, an open image model, run locally) |
+| `src/art/` | Illustrations. The cafés come from `tools/illustrations/cafes/`; the rest are made by `python tools/illustrations/render.py` (needs Pillow, numpy and Chrome) |
 
 ## The Study Space
 

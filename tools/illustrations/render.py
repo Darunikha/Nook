@@ -1,7 +1,7 @@
 """Paint Nook's illustrations and write web-sized images to src/art/.
 
     python tools/illustrations/render.py            all scenes
-    python tools/illustrations/render.py paris      just one
+    python tools/illustrations/render.py seat       just one
     python tools/illustrations/render.py street     the hero, from street-source.png
 
 Needs Pillow, numpy and Google Chrome.
@@ -13,10 +13,7 @@ from PIL import Image, ImageFilter
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parents[1] / "src" / "art"
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-SIZES = {"paris": (1000, 1250), "kyoto": (1000, 1250), "edinburgh": (1000, 1250), "tuscany": (1500, 1000),
-         "naxos": (1500, 1000), "seat": (1100, 800), "rooftops": (2400, 400)}
-SIZES |= {n: (1000, 1250) for n in ("reykjavik", "hanoi", "jaipur", "tokyo", "newyork", "mexico", "vancouver", "buenosaires", "cartagena", "melbourne")}
-SIZES |= {n: (1500, 1000) for n in ("marrakech", "capetown", "sydney", "queenstown", "addis")}
+SIZES = {"seat": (1100, 800), "rooftops": (2400, 400)}   # the cafés themselves are painted by cafes/, not here
 # landmarks for the world map: kept as plain sheets, world/2_scenery.py cuts them out
 SHEETS = {"pyramids": (720, 500), "taj": (800, 600), "clock": (360, 790)}
 

@@ -1,0 +1,187 @@
+{
+ "style": "Loose ink and watercolour illustration with exactly the painting style of the reference image: soft transparent watercolour washes with visible pigment blooms and bare paper flecks, delicate wobbly hand-drawn black ink outlines, warm muted storybook colours, cream paper.",
+ "ending": "Do not copy the buildings of the reference image, only its painting technique. The picture fades out at its edges into bare cream paper. No people, no other lettering.",
+ "miniature": "The same café building from the reference image, kept identical in architecture, colours, sign, awning, flowers and ink and watercolour style, redrawn whole, with its complete roof, as one small isolated object on a plain pure white background, seen from slightly above. Slightly squat, charming miniature proportions. It stands on a small rounded patch of its own ground with its tables, chairs, pots and plants beside it. No background, no sky, no mountains, no water, no street, no border, no shadow, empty pure white all around.",
+ "cafes": {
+  "paris": {
+   "shape": "tall",
+   "scene": "Paint a new, different scene: a charming Parisian corner café seen from across a cobbled street in slight three-quarter perspective. Teal painted wooden shopfront with a scalloped pink and white striped awning, one long teal signboard above the awning with clean gold capital letters that read \"CAFÉ LILAS\", large paned windows glowing warm with shelves of pastries and hanging lamps visible inside, an open glazed door. Cream stone upper floor with tall French windows, grey-green shutters, curly iron balcony spilling over with pink geraniums, wisteria climbing the wall, slate mansard roof with dormers. Little round bistro tables with bentwood chairs, coffee cups, terracotta flower pots, a small chalkboard, one blossoming pink cherry tree at the right side, a single Eiffel Tower faint in the misty distance on the left.",
+   "miniature_note": "",
+   "seeds": [
+    12,
+    3
+   ]
+  },
+  "kyoto": {
+   "shape": "tall",
+   "scene": "A quiet old wooden machiya coffee house in Kyoto in autumn, seen from across a stone lane in slight three-quarter view. Two storeys of dark weathered cedar with fine wooden lattice windows, deep eaves with curved grey kawara roof tiles, white plaster under the roof, a short indigo noren curtain over a sliding shoji door, warm paper-screen light inside showing a wooden counter, stools and hanging pendant lamps. one signboard with clean, neatly painted capital letters that read \"KOMOREBI\" in carved wood above the door. A round red paper lantern, a low wooden bench with two tea cups, a small table with two wooden stools, clipped shrubs, moss, stepping stones, a bamboo fence, potted chrysanthemums, one fiery orange maple tree leaning over the roof.",
+   "miniature_note": "",
+   "seeds": [
+    2,
+    1
+   ]
+  },
+  "edinburgh": {
+   "shape": "tall",
+   "scene": "A cosy bookshop café in Edinburgh on a rainy blue evening, seen in slight three-quarter view. Tall grey sandstone tenement with sash windows glowing amber, crow-stepped gable, chimney pots and slate roof, deep burgundy painted wooden Victorian shopfront with carved pilasters, one signboard with clean, neatly painted capital letters that read \"RAIN & PAGES\" in gold above the big paned bay windows crammed with books, reading lamps and armchairs inside, ivy climbing the stone, window boxes of heather, an iron street lamp lit, a round table with two chairs under a small burgundy awning, an umbrella leaning by the door, puddles reflecting golden light on wet cobbles, Edinburgh castle on its rock faint in the violet mist.",
+   "miniature_note": "",
+   "seeds": [
+    2,
+    1
+   ]
+  },
+  "tuscany": {
+   "shape": "wide",
+   "scene": "A Tuscan hillside farmhouse café with its terrace in golden late afternoon light, seen in three-quarter view. Warm honey-coloured rough stone walls, terracotta tiled roof, faded green shutters, arched wooden door standing open to a glowing rustic kitchen counter with an espresso machine, window boxes overflowing with red geraniums, climbing roses. one signboard with clean, neatly painted capital letters that read \"CASA DEL LIMONE\" on a cream painted board over the door. A long pergola covered in grape vines shading little tables with checked cloths, chairs, coffee cups and a lemon cake, large terracotta pots with lemon trees full of yellow lemons, lavender, and rolling gold and green hills with a winding white road and cypress trees behind.",
+   "miniature_note": "With its vine pergola and lemon tree.",
+   "seeds": [
+    3,
+    2
+   ]
+  },
+  "naxos": {
+   "shape": "wide",
+   "scene": "A whitewashed Greek island café on Naxos on a sunny morning, seen in three-quarter view. Rounded white cubic walls, bright blue wooden door and shutters, blue-painted window frames with shelves of cups and jars visible inside, an outside white staircase with flower pots on each step, a reed and timber pergola draped in magenta bougainvillea over blue rush-seat taverna chairs and small tables with iced coffee, one signboard with clean, neatly painted capital letters that read \"THALASSA\" in blue on a white board beside the door, clay amphora pots, a cat asleep on a wall, turquoise Aegean sea with one little sailing boat and white houses with a blue dome in the distance.",
+   "miniature_note": "It is a complete small Greek island house made of smooth white cubes with a completely flat white roof and rounded white parapet edges, no roof tiles at all. The pergola is only thin reeds and wooden poles covered in pink bougainvillea.",
+   "seeds": [
+    3,
+    12
+   ]
+  },
+  "reykjavik": {
+   "shape": "tall",
+   "scene": "A snug café in Reykjavik on a snowy blue dusk, seen in slight three-quarter view. A two-storey blue corrugated-iron clad house with white wooden trim, steep red gabled roof with thick snow, white paned windows glowing gold, crocheted curtains, shelves of mugs, an iron stove and knitted cushions visible inside, a cheerful red front door with a wreath, one signboard with clean, neatly painted capital letters that read \"HLÝJA\" in dark letters on a white board over the shopfront, lanterns on the steps, fir branches and red berries in window boxes, a wooden bench with sheepskins, a little table with two cups of cocoa, snowdrifts, snowy mountains and a pale green and violet aurora in the sky.",
+   "miniature_note": "",
+   "seeds": [
+    3,
+    1
+   ]
+  },
+  "hanoi": {
+   "shape": "tall",
+   "scene": "A tall narrow old tube-house café in Hanoi's Old Quarter just after rain, seen in slight three-quarter view. Faded ochre yellow plaster with weather stains, three narrow storeys, tall green louvred shutters, ornate French colonial balconies crowded with ferns, bougainvillea and birdcages, terracotta tile roof, green and white striped canvas awning, one signboard with clean, neatly painted capital letters that read \"MƯA NHỎ\" on a dark red wooden board, open wooden folding doors showing a warm interior with drip coffee filters, a carved counter and lamps, round silk lanterns in red, gold and teal, low wooden stools and tiny tables on the pavement with glasses of coffee, a bicycle with a basket of flowers, a banyan branch, wet street with soft reflections.",
+   "miniature_note": "",
+   "seeds": [
+    3,
+    1
+   ]
+  },
+  "jaipur": {
+   "shape": "tall",
+   "scene": "A rose-pink café in the old city of Jaipur in the pink hour, seen in slight three-quarter view. Terracotta-pink sandstone façade with delicate white hand-painted floral borders, scalloped cusped arches, projecting jharokha balconies with carved lattice jali screens and small domed canopies, scalloped parapet, a teal carved wooden double door open to a warm interior with brass lamps, patterned cushions, shelves of tea glasses, one signboard with clean, neatly painted capital letters that read \"GULAB\" on a cream board, garlands of orange marigolds, a block-printed striped canopy in saffron and white, small brass tables with clay cups of chai and low carved chairs, brass pots, potted roses, bougainvillea climbing one side.",
+   "miniature_note": "",
+   "seeds": [
+    3,
+    1
+   ]
+  },
+  "tokyo": {
+   "shape": "tall",
+   "scene": "A tiny late-night kissaten café on a quiet Tokyo side street at night, seen in slight three-quarter view. Narrow two-storey mid-century building with dark timber and small mustard and brown glazed tiles, a curved amber glass window and a warm wood door with a round window, inside a glowing counter with coffee siphons, red velvet stools, shelves of novels and records, one signboard with clean, neatly painted capital letters that read \"HOSHINO\" on an illuminated cream sign box, a dark green canvas awning, two paper lanterns, upstairs window with a lamp and plants, many mismatched potted plants on the pavement, a small table with two chairs, a cat on the step, a bicycle, utility pole with wires, deep indigo starry sky, pools of golden light.",
+   "miniature_note": "",
+   "seeds": [
+    2,
+    1
+   ]
+  },
+  "newyork": {
+   "shape": "tall",
+   "scene": "A bookshop café in a narrow three-storey New York brownstone in Greenwich Village on an autumn morning, the whole building visible including its roof line, seen from across the street in slight three-quarter view. Reddish-brown stone, tall sash windows, heavy bracketed cornice at the top, a black iron fire escape with flower pots. Ground floor is a deep green wooden shopfront; one signboard with clean, neatly painted capital letters that read \"THE LAST PAGE\" in cream letters on one long flat green board above a green and white striped awning, big windows stacked with books, globe lamps glowing inside, crates of books outside, small round tables with chairs and coffee, pumpkins and chrysanthemums, a golden plane tree dropping leaves.",
+   "miniature_note": "",
+   "seeds": [
+    23,
+    2
+   ]
+  },
+  "mexico": {
+   "shape": "tall",
+   "scene": "A cobalt blue café house in Coyoacán, Mexico City, on a sunny morning, seen in slight three-quarter view. Thick cobalt walls with terracotta red trim, tall windows with ornate white iron grilles and flower pots, carved wooden double door open to a glowing interior with clay mugs, baskets of sweet conchas and hanging tin star lamps, a base of colourful talavera tiles, one signboard with clean, neatly painted capital letters that read \"LA JACARANDA\" painted on a cream board, flat roof edge with potted cacti and agaves, a wrought iron balcony with bougainvillea, a string of delicate papel picado banners, painted wooden tables and bright woven chairs, a purple jacaranda tree in full bloom shedding petals on the cobbles.",
+   "miniature_note": "",
+   "seeds": [
+    3,
+    1
+   ]
+  },
+  "vancouver": {
+   "shape": "tall",
+   "scene": "A cedar cabin café at the edge of the forest near Vancouver on a misty morning, seen in three-quarter view. West coast timber house of warm red cedar shingles and log posts, steep green metal roof with moss, stone chimney with smoke, large grid windows glowing onto wool blankets, shelves of mugs and a stone fireplace, a deep front porch with string lights, stacked firewood and hanging fern baskets, one signboard with clean, neatly painted capital letters that read \"CEDAR & SALT\" on a carved wooden board, Adirondack chairs and a small table with coffee, a canoe paddle by the door, wildflowers, ferns and lupins, tall dark firs either side, snowy mountains and sea inlet in the mist.",
+   "miniature_note": "",
+   "seeds": [
+    1,
+    1
+   ]
+  },
+  "buenosaires": {
+   "shape": "tall",
+   "scene": "A grand old corner café in San Telmo, Buenos Aires, at golden hour, seen in three-quarter view. Belle époque building with cream carved stucco, a rounded corner with a small slate cupola, tall arched French doors, wrought iron balconies with red geraniums, dark burgundy wood and etched glass shopfront, burgundy and cream striped awning, one signboard with clean, neatly painted capital letters that read \"EL ÚLTIMO TANGO\" in gold on one long flat burgundy board above the awning, inside warm wood panelling, chandeliers, a long marble bar with bottles, marble bistro tables and bentwood chairs outside with small coffees, a red rose in a vase, a chequered tile doorstep, an old street lamp, a tree with soft violet flowers, cobbles.",
+   "miniature_note": "",
+   "seeds": [
+    23,
+    1
+   ]
+  },
+  "cartagena": {
+   "shape": "tall",
+   "scene": "A coral pink colonial café in the walled city of Cartagena, Colombia, in bright sun, seen in slight three-quarter view. Thick coral walls with white trim, a long dark carved wooden balcony on the upper floor absolutely overflowing with magenta and white bougainvillea, terracotta barrel tile roof, tall turquoise wooden doors with brass knockers open to a warm interior with ceiling fan, rattan lamps and a counter of tropical fruit and pastries, turned wooden window grilles, one signboard with clean, neatly painted capital letters that read \"MAR DE FLORES\" on a cream board, yellow and white striped awning, small wooden tables with colourful chairs and coffee, big potted palms, a palenquera-style bowl of fruit on a stool, golden cobbles.",
+   "miniature_note": "",
+   "seeds": [
+    1,
+    1
+   ]
+  },
+  "melbourne": {
+   "shape": "tall",
+   "scene": "A laneway café in Melbourne under strings of lights, seen in slight three-quarter view down a narrow bluestone lane. Old red-brown brick Victorian warehouse with arched upper windows and black steel frames, dark teal tiled and timber shopfront, a folding window bar with stools, inside glowing brass lamps, an espresso machine and shelves of cups, one signboard with clean, neatly painted capital letters that read \"LITTLE LANE\" in cream letters on one long flat dark teal board above the awning, a green and cream striped awning, ferns and trailing ivy in hanging baskets, milk crates with cushions and little tables with coffees, a soft painted mural of flowers and birds on the side wall, festoon lights criss-crossing overhead.",
+   "miniature_note": "With a complete flat brick roof line.",
+   "seeds": [
+    21,
+    1
+   ]
+  },
+  "marrakech": {
+   "shape": "wide",
+   "scene": "A riad courtyard café in Marrakech in warm afternoon light, seen in slight three-quarter view. Earthy rose tadelakt walls, two storeys of carved horseshoe arches with white stucco lacework, cedar wood balconies and green glazed roof tiles, zellige mosaic in teal, white and saffron, a carved cedar door open to a glowing salon with cushions and pierced brass lanterns, one signboard with clean, neatly painted capital letters that read \"RIAD NOUR\" on a small cream board above the central arch, a star-shaped mosaic fountain, low brass tray tables with silver teapots and tea glasses, embroidered poufs and woven chairs, orange trees and palms in big glazed pots, bougainvillea pouring from the balcony.",
+   "miniature_note": "Shown from outside as a complete small rose-coloured building with green tiled roof, arches and balcony.",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  "capetown": {
+   "shape": "wide",
+   "scene": "A Cape Dutch seaside café in Cape Town on a bright breezy day, seen in three-quarter view. Low whitewashed plaster building with a tall ornate curling white Cape Dutch gable in the centre, thatched roof, dark green shutters and paned windows showing a warm counter with cakes, a covered stoep verandah, one signboard with clean, neatly painted capital letters that read \"PROTEA\" on a sage green board above the door. Striped cream and coral parasols over wooden tables and chairs with coffee cups, big pots of pink king protea flowers, blue agapanthus. Behind it one very long, wide, perfectly horizontal flat-topped grey cliff mountain like a table, Table Mountain, level from left to right with steep sides and a thin white tablecloth of cloud lying along its flat top, and a strip of blue bay.",
+   "miniature_note": "",
+   "seeds": [
+    21,
+    2
+   ]
+  },
+  "sydney": {
+   "shape": "wide",
+   "scene": "A harbourside café in Sydney on a sparkling morning, seen in three-quarter view. A sandstone and white weatherboard Federation terrace building with a corrugated iron bullnose verandah and lacy white cast-iron filigree, pale aqua window frames, big open servery window glowing with pastries and an espresso machine, one signboard with clean, neatly painted capital letters that read \"SALT LIGHT\" in white letters on a sea-blue board, a white and sea-blue striped awning, a timber deck with white railings, round tables, pale wooden chairs, flat whites, pots of banksia, kangaroo paw and white flowers, a eucalyptus branch overhead, blue harbour with small sails and the arched Harbour Bridge faint behind.",
+   "miniature_note": "With a complete roof.",
+   "seeds": [
+    2,
+    1
+   ]
+  },
+  "queenstown": {
+   "shape": "wide",
+   "scene": "An alpine lakeside café in Queenstown, New Zealand, at pink dusk, seen in three-quarter view. A cosy lodge of grey schist stone and honey timber beams with a steep shingled gabled roof and stone chimney, tall gable windows glowing onto an open fire, sheepskins and a cake counter, one signboard with clean, neatly painted capital letters that read \"ALPENGLOW\" on a carved timber board, a timber deck with strings of lights, a round stone fire bowl, wooden chairs with wool blankets, small tables with hot chocolate, purple and pink lupins, tussock grass, a turquoise lake and jagged snowy mountains glowing pink behind.",
+   "miniature_note": "",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  "addis": {
+   "shape": "wide",
+   "scene": "A traditional Ethiopian coffee house in a garden in Addis Ababa on a soft bright morning, seen in three-quarter view. A round tukul building with warm ochre clay walls painted with delicate geometric bands in red, green and white, a tall conical layered thatched roof with a clay finial, carved wooden door and small wooden windows glowing onto shelves of cups and baskets, one signboard with clean, neatly painted capital letters that read \"BUNA BET\" on a wooden board, a wide thatched verandah on carved posts, low carved wooden stools around a colourful woven mesob basket table, a black clay jebena coffee pot on a little charcoal stove with small handleless cups on a tray, fresh green grass strewn on the floor, yellow meskel daisies, coffee bushes with red cherries, a flat-topped acacia, blue-green hills.",
+   "miniature_note": "",
+   "seeds": [
+    2,
+    2
+   ]
+  }
+ }
+}
