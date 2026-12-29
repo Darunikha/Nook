@@ -4,7 +4,7 @@
 
 - **Home** (`index.html`): the painted café street, five featured cafés as postcards you can turn over, and a "Continue your journey" ticket that shows your last study session.
 - **Explore**: a miniature 3D world you can turn, zoom and click (`#/explore`), and the same cafés as a postcard gallery (`#/explore/gallery`). Search and filters are shared by both.
-- **A café's front door** (`#/cafe/<slug>`): where "Enter Café" leads. The interiors come in the next part and will open from `src/site/pages/cafe.js`.
+- **Inside a café** (`#/cafe/<slug>/inside`): walk into a painted 3D room, look around, change the light and choose a seat. Café Lilas, Komorebi and Rain & Pages are open. The chosen seat is kept in `nook.seat.v1` for the Study Space, and visits in `nook.visits.v1`. Cafés without an interior keep their front door (`#/cafe/<slug>`).
 - **My Cafés**: saved cafés, and a passport that is still blank until cafés can be visited.
 - **Study Space** (`study.html`): the study journal described below.
 
@@ -20,6 +20,8 @@
 | `src/site/explore/` | The Explore toolbar, map, gallery, and the 3D world itself (`world3d.js`) |
 | `src/site/data/scenery.json` | What stands on the map and where: `[piece, longitude, latitude, height]`. Run `world/1_land.py` again after moving things so their shadows follow |
 | `src/site/data/journey.js` | Reads the last study session and last café visited |
+| `src/site/interiors/room.js` | Draws any café interior: camera, light, rain, leaves, seats. Which room and which moods come from `src/site/data/interiors.js`; the page around it is `src/site/pages/inside.js` |
+| `src/art/cafes/` | The painted rooms, packed by `tools/interiors` (how to add one is in its README) |
 | `src/site/street3d.js` | The home page street in 3D (three.js): the painting itself, laid over real relief. Falls back to the flat picture without WebGL |
 | `tools/illustrations/street3d/` | How the painting was cut into 3D pieces |
 | `tools/illustrations/world/` | How the map was made: `1_land.py` paints land, sea and relief from Natural Earth country shapes (public domain); `2_scenery.py` packs the trees, landmarks and little cafés |

@@ -1,0 +1,28 @@
+"""python export.py <café> <work folder> <art folder>: packs a painted room for the web.
+room.bin   for each layer: 4 x uint16 per corner (position, seat), 2 x uint16 texture place, then uint32 triangles
+room.json  everything else: how to unpack it, leaves, lamps, panes, seats and where you stand when you come in. Three's axes: y is up."""
+import json, os, sys, numpy as np
+from PIL import Image, ImageFilter
+Image.MAX_IMAGE_PIXELS = None; W, OUT = sys.argv[2:4]; os.makedirs(OUT, exist_ok=True); T = json.load(open(f'{W}/things.json')); T['sprigs'] = [s for s in T['sprigs'] if s[0]]; r3 = lambda p: [round(p[0], 3), round(p[2], 3), round(-p[1], 3)]
+L = {n: np.load(f'{W}/{n}.npz') for n in ('shell', 'stuff')}; allp = np.concatenate([z['co'] for z in L.values()]); allp = np.stack([allp[:, 0], allp[:, 2], -allp[:, 1]], 1); lo, hi = allp.min(0), allp.max(0); blob = b''; meta = {}; boxes = {}
+GAIN = {'komorebi': 1.6}   # brighter lamplight where the lanterns are soft
+# plain wood behind joinery whose parts do not quite meet, so no daylight shows through: (left, right, foot, top, north)
+BACKING = {'rain': [(.74, 1.86, 0, .98, 6.32), (1.85, 2.06, 0, 2.15, 6.21), (1.95, 5.45, 0, .83, 6.21)]}
+def back(z, a, b, f, t, y):
+    z = dict(z); mid = z['co'][z['lv'][z['tri']]].mean(1); on = np.argmin(np.abs(mid - [(a + b) / 2, y, (f + t) / 2]).sum(1)); n, m = len(z['co']), len(z['lv']); k = np.array([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
+    z['co'] = np.concatenate([z['co'], np.array([(a, y, f), (b, y, f), (b, y, t), (a, y, t)], z['co'].dtype)]); z['lv'] = np.concatenate([z['lv'], (n + k).astype(z['lv'].dtype)]); z['uv'] = np.concatenate([z['uv'], np.repeat(z['uv'][z['tri'][on]].mean(0)[None], 12, 0).astype(z['uv'].dtype)])
+    z['tri'] = np.concatenate([z['tri'], (m + np.arange(12)).reshape(4, 3).astype(z['tri'].dtype)]); z['seat'] = np.concatenate([z['seat'], np.zeros(4, z['seat'].dtype)]); return z
+for args in BACKING.get(sys.argv[1], []): L['shell'] = back(L['shell'], *args)
+for n, z in L.items():
+    tri = z['tri']; p = z['co'][z['lv']][tri.ravel()]; p = np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1); q = np.round((p - lo) / (hi - lo) * 65535).astype('u2'); uv = np.round(np.clip(z['uv'][tri.ravel()], 0, 1) * 65535).astype('u2'); se = np.repeat(z['seat'], 3).astype('u2'); v = np.concatenate([q, se[:, None], uv], 1); u, inv = np.unique(v, axis=0, return_inverse=True)
+    # corners in the order the triangles use them, so the graphics card can reuse its work
+    inv = inv.ravel(); first = np.full(len(u), len(inv)); np.minimum.at(first, inv, np.arange(len(inv))); order = np.argsort(first); rank = np.empty_like(order); rank[order] = np.arange(len(order)); u = u[order]; ix = rank[inv].astype('u4')
+    meta[n] = dict(at=len(blob), corners=len(u), triangles=len(ix) // 3); blob += u[:, :4].tobytes() + u[:, 4:].tobytes() + ix.tobytes()
+    for s in set(se.tolist()) - {0}: k = p[se == s]; a, b = k.min(0), k.max(0); o = boxes.get(s); boxes[s] = (np.minimum(o[0], a), np.maximum(o[1], b)) if o else (a, b)
+open(f'{OUT}/room.bin', 'wb').write(blob); kinds = sorted({s[0] for s in T['sprigs']}); sp = [[kinds.index(k), *r3(p), *r3(u), s, t, w] for k, p, u, s, t, w in T['sprigs']]; look = lambda v: dict(eye=r3(v['eye']), look=r3(v['look']), fov=v['fov'])
+seats = [dict(id=s['id'], n=s['n'], name=s['name'], kind=s['kind'], note=s['note'], spot=r3(s['spot']), box=[[round(float(c), 3) for c in e] for e in boxes[s['n']]], **look(s)) for s in T['seats']]
+json.dump(dict(low=[round(float(c), 4) for c in lo], high=[round(float(c), 4) for c in hi], layers=meta, kinds=kinds, sprigs=sp, lamps=[[*r3(p), w, k] for p, w, k, r in T['lights']], glass=[[r3(p) for p in g] for g in T['glass']], steam=[r3(p) for p in T['steam']], sun=r3(T['sun']) if T['sun'] else None, arrive=look(T['arrive']), seats=seats), open(f'{OUT}/room.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+for n in L:
+    im = Image.open(f'{W}/{n}_paint.png').convert('RGB'); im.resize((4096, 4096), Image.LANCZOS).save(f'{OUT}/{n}-4096.webp', quality=84, method=6); im.resize((2048, 2048), Image.LANCZOS).save(f'{OUT}/{n}-2048.webp', quality=84, method=6)
+    if os.path.exists(f'{W}/{n}_lamp.png'): lamp = np.asarray(Image.open(f'{W}/{n}_lamp.png').convert('RGB').filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.5)).resize((1024, 1024), Image.LANCZOS)) * GAIN.get(sys.argv[1], 1); lamp = np.maximum(lamp, np.asarray(Image.open(f'{W}/{n}_glow.png').convert('RGB')).astype(int) * 1.15) if os.path.exists(f'{W}/{n}_glow.png') else lamp; Image.fromarray(lamp.clip(0, 255).astype('u1')).save(f'{OUT}/{n}-lamp.webp', quality=80, method=6)
+print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in os.listdir(OUT)}, 'KB', meta)

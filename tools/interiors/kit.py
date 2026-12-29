@@ -1,0 +1,446 @@
+"""The joinery shop: walls, windows, furniture and small things that every Nook café is built from. Runs inside Blender.
+
+Units are metres, z is up. `with at(x, y, z, turn):` moves everything built inside it. A piece belongs to a layer:
+`shell` (the room itself) or `stuff` (what stands in it); they are painted separately so that nothing in front leaves a ghost on
+what is behind. `with seat(n):` marks pieces that light up when that seat is chosen.
+Furniture faces -y: someone sitting on a chair at the origin looks toward -y, and its back is at +y."""
+import math, random
+from contextlib import contextmanager
+import bpy, bmesh
+from mathutils import Vector, Matrix, noise
+
+pi = math.pi
+S = dict(m=Matrix(), layer='shell', seat=0, dens=1.0)
+SPRIGS = []       # leaves and flowers: [kind, position, up, facing, size, tint, sway]
+LIGHTS = []       # lamps: [position, warmth, power, radius]
+GLASS = []        # window panes, four corners each: rain runs down them and sun comes through them
+STEAM = []        # hot cups
+MATS = {}
+rnd = random.Random(7)
+rr = rnd.uniform
+
+@contextmanager
+def at(x=0, y=0, z=0, turn=0, scale=1, tilt=0, roll=0):
+    old = S['m']; S['m'] = old @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Rotation(roll, 4, 'Y') @ Matrix.Scale(scale, 4)
+    try: yield
+    finally: S['m'] = old
+@contextmanager
+def put(**k):
+    old = {q: S[q] for q in k}; S.update(k)
+    try: yield
+    finally: S.update(old)
+seat = lambda n: put(seat=n)
+
+def mat(c, rough=.75, glow=0, metal=0):
+    """a colour, '#rrggbb'"""
+    key = (c, rough, glow, metal)
+    if key in MATS: return MATS[key]
+    m = bpy.data.materials.new(c); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    v = [(int(c[i:i + 2], 16) / 255) for i in (1, 3, 5)]; lin = [(q / 12.92 if q <= .04045 else ((q + .055) / 1.055) ** 2.4) for q in v] + [1]
+    b.inputs['Base Color'].default_value = lin; b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    b.inputs['Specular IOR Level'].default_value = .25
+    if glow: b.inputs['Emission Color'].default_value = lin; b.inputs['Emission Strength'].default_value = glow
+    MATS[key] = m; return m
+
+def emit(bm, c, smooth=True, angle=38, wob=.0035, **k):
+    me = bpy.data.meshes.new('p'); M = S['m']
+    for v in bm.verts:
+        p = M @ v.co; v.co = p + noise.noise_vector(p * 2.3) * wob
+    if M.determinant() < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    if smooth: me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(angle))
+    o = bpy.data.objects.new('p', me); bpy.context.collection.objects.link(o); me.materials.append(mat(c, **k) if isinstance(c, str) else c)
+    o['layer'] = S['layer']; o['seat'] = S['seat']; o['dens'] = S['dens']
+    return o
+
+def shade(c, k):
+    """a little lighter or darker, so no two boards match"""
+    v = [min(255, max(0, round(int(c[i:i + 2], 16) * k))) for i in (1, 3, 5)]; return '#%02x%02x%02x' % tuple(v)
+vary = lambda c, a=.07: shade(c, round(rr(1 - a, 1 + a) * 40) / 40)
+
+def box(w, d, h, x=0, y=0, z=0, c='#b58a5e', b=.008, turn=0, tilt=0, roll=0, taper=1, seg=2, **k):
+    """centred on x, y and standing on z"""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        t = taper if v.co.z < 0 else 1; v.co = Vector((v.co.x * w * t, v.co.y * d * t, v.co.z * h))
+    b = min(b, w * .3, d * .3, h * .3)
+    if b > .0008: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=seg, profile=.6, affect='EDGES')
+    R = Matrix.Translation((x, y, z + h / 2)) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Rotation(roll, 4, 'Y')
+    bm.transform(R); return emit(bm, c, **k)
+
+def lathe(prof, x=0, y=0, z=0, c='#ffffff', seg=24, wob=.0015, **k):
+    """turn a profile [(radius, height), ...] on a wheel"""
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(prof + [(0, prof[-1][1]), (0, prof[0][1])], prof[1:] + [(0, prof[-1][1]), (0, prof[0][1]), prof[0]])) < 0: prof = prof[::-1]   # so the outside faces out
+    bm = bmesh.new(); rows = []
+    for r, h in prof: rows.append([bm.verts.new((x, y, z + h))] if r < 1e-5 else [bm.verts.new((x + r * math.cos(i * 2 * pi / seg), y + r * math.sin(i * 2 * pi / seg), z + h)) for i in range(seg)])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg; f = [a[i % len(a)], a[j % len(a)], b[j % len(b)], b[i % len(b)]]; f = list(dict.fromkeys(f))
+            if len(f) > 2: bm.faces.new(f)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if prof[0][0] < 1e-5 and prof[-1][0] < 1e-5 else None
+    return emit(bm, c, wob=wob, **k)
+def disc(r, h, x=0, y=0, z=0, c='#b58a5e', b=.008, seg=32, **k):
+    b = min(b, h * .45); return lathe([(0, 0), (r - b, 0), (r, b), (r, h - b), (r - b, h), (0, h)], x, y, z, c, seg, **k)
+
+def smooth_path(pts, n=6, closed=False):
+    P = [Vector(p) for p in pts]; out = []; m = len(P)
+    for i in range(m if closed else m - 1):
+        g = lambda q: P[q % m] if closed else P[max(0, min(m - 1, q))]
+        a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+        for s in range(n): t = s / n; out.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    if not closed: out.append(P[-1])
+    return out
+def tube(pts, r=.01, c='#3a3029', res=8, closed=False, n=6, flat=1, wob=.001, **k):
+    """bend a rod through some points; r may be one radius or one for each point"""
+    P = smooth_path(pts, n, closed) if n > 1 else [Vector(p) for p in pts]; m = len(P); bm = bmesh.new(); rings = []; nrm = None
+    for i, p in enumerate(P):
+        t = ((P[(i + 1) % m] - P[i - 1]) if closed else (P[min(m - 1, i + 1)] - P[max(0, i - 1)])).normalized()
+        nrm = (t.orthogonal() if nrm is None else nrm - t * nrm.dot(t)).normalized(); bi = t.cross(nrm)
+        q = r if not isinstance(r, (list, tuple)) else (lambda f: r[int(f)] * (1 - f % 1) + r[min(len(r) - 1, int(f) + 1)] * (f % 1))(i / max(1, m - 1) * (len(r) - 1))
+        rings.append([bm.verts.new(p + (nrm * math.cos(a * 2 * pi / res) + bi * math.sin(a * 2 * pi / res) * flat) * q) for a in range(res)])
+    for i in range(m if closed else m - 1):
+        a, b = rings[i], rings[(i + 1) % m]
+        for j in range(res): bm.faces.new((a[j], a[(j + 1) % res], b[(j + 1) % res], b[j]))
+    if not closed: bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    return emit(bm, c, angle=60, wob=wob, **k)
+
+def soft(w, d, h, x=0, y=0, z=0, c='#8a5a4a', e=3.2, n=9, puff=.0, turn=0, tilt=0, roll=0, **k):
+    """upholstery: a box with no hard edges. e is how square it is"""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=n, use_grid_fill=True)
+    for v in bm.verts:
+        q = v.co; L = (abs(q.x) ** e + abs(q.y) ** e + abs(q.z) ** e) ** (1 / e); s = max(abs(q.x), abs(q.y), abs(q.z)); p = q / L * s
+        if puff: p.z += puff * max(0, 1 - p.x ** 2) * max(0, 1 - p.y ** 2) * (1 if q.z > 0 else -.3)
+        v.co = Vector((p.x * w / 2, p.y * d / 2, p.z * h / 2))
+    bm.transform(Matrix.Translation((x, y, z + h / 2)) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Rotation(roll, 4, 'Y')); return emit(bm, c, angle=80, wob=.006, **k)
+
+def sheet(f, nu, nv, c, both=True, thick=.004, **k):
+    """cloth or paper: f(u, v) gives a point, u and v run 0..1"""
+    bm = bmesh.new(); g = [[bm.verts.new(f(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+    for j in range(nv):
+        for i in range(nu): bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
+    if both: bm.normal_update(); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
+    return emit(bm, c, angle=70, **k)
+
+# ---------- the building ----------
+def outline(u0, u1, z0, z1, arch=0, n=14):
+    """an opening, with a rounded head of the given rise"""
+    if not arch: return [(u0, z0), (u1, z0), (u1, z1), (u0, z1)]
+    m, w = (u0 + u1) / 2, (u1 - u0) / 2; return [(u0, z0), (u1, z0)] + [(m + w * math.cos(pi * i / n), z1 - arch + arch * math.sin(pi * i / n)) for i in range(n + 1)]
+def slab(outer, holes, thick, c, up=.22, **k):
+    """a wall with openings: x along it, z up, its inner face at y = 0 and its thickness behind"""
+    top = max(p[1] for p in outer); outer = [(u, z + up if z == top else z) for u, z in outer]   # on up past the ceiling, so no daylight shows
+    cu = bpy.data.curves.new('w', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = thick / 2
+    for ring in [outer] + holes:
+        s = cu.splines.new('POLY'); s.points.add(len(ring) - 1); s.use_cyclic_u = True
+        for p, (a, b) in zip(s.points, ring): p.co = (a, b, 0, 1)
+    t = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(t); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(t.evaluated_get(dg))
+    bm = bmesh.new(); bm.from_mesh(me); bpy.data.objects.remove(t); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, thick / 2), (0, 1, 0, 0), (0, 0, 0, 1)))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return emit(bm, c, smooth=False, wob=0, **k)
+@contextmanager
+def wall(side, W, D):
+    """stand facing a wall from inside: x runs to the right along it, y goes out through it. Sides are n, e, s, w"""
+    M = dict(n=(0, D, 0), e=(W, D, -pi / 2), s=(W, 0, pi), w=(0, 0, pi / 2))[side]
+    with at(M[0], M[1], 0, M[2]): yield
+
+def window(u0, u1, z0, z1, c='#5f8078', nx=2, nz=3, arch=0, depth=.22, sill=True, trim=.09, inner=None, bar=.022, transom=None):
+    """frame, glazing bars, sill and the moulding round it. Glass is drawn by the page"""
+    GLASS.append([[round(q, 3) for q in S['m'] @ Vector(p)] for p in ((u0, depth * .55, z0), (u1, depth * .55, z0), (u1, depth * .55, z1), (u0, depth * .55, z1))])
+    w, h, m = u1 - u0, z1 - z0, (u0 + u1) / 2; rad = w / 2; y = depth * .55; f = .055; top = lambda u: z1 if not arch else z1 - arch + arch * math.sqrt(max(0, 1 - ((u - m) / rad) ** 2))
+    zs = z1 - arch
+    for s in (-1, 1): box(f, .07, zs - z0, m + s * (rad - f / 2), y, z0, c, .006)
+    box(w, .07, f * 1.3, m, y, z0, c, .006)
+    if arch: tube([(m + (rad - f / 2) * math.cos(pi * i / 16), y, zs + (arch - f / 2) * math.sin(pi * i / 16)) for i in range(17)], .034, c, res=8, n=1)
+    else: box(w, .07, f, m, y, z1 - f, c, .006)
+    for i in range(1, nx): u = u0 + w * i / nx; box(bar if nx < 3 or i != nx / 2 else bar * 1.6, .04, top(u) - z0 - .03, u, y, z0 + .02, c, .004)
+    for j in range(1, nz):
+        z = z0 + (zs if arch else z1) * 0 + (h - (arch if arch else 0)) * j / nz if arch else z0 + h * j / nz
+        box(w - .06, .04, bar * (2 if transom == j else 1), m, y, z - bar / 2, c, .004)
+    if arch: box(w - .06, .045, bar * 1.6, m, y, zs - .012, c, .004)
+    if trim:
+        t = inner or c
+        for s in (-1, 1): box(trim, .035, zs - z0, m + s * (rad + trim / 2 - .01), -.012, z0, t, .01); box(trim * .4, .05, zs - z0, m + s * (rad + trim * .8), -.018, z0, t, .008)
+        if arch:
+            for q, r in ((.45, .036), (.9, .02)): tube([(m + (rad + trim * q) * math.cos(pi * i / 18), -.014, zs + (arch + trim * q) * math.sin(pi * i / 18)) for i in range(19)], r, t, res=8, n=1, flat=.8)
+        else: box(w + trim * 2.4, .05, trim, m, -.016, z1 - .01, t, .01); box(w + trim * 2.9, .09, .03, m, -.03, z1 + trim - .01, t, .01)
+    if sill: box(w + .24, .2 + depth * .3, .045, m, -.02, z0 - .04, inner or c, .012)
+def curtain(u, z0, z1, w, c, pull=.55, side=1, y=-.09, folds=7):
+    """a tied-back curtain; side 1 gathers it to the right"""
+    def f(a, b):
+        z = z1 + (z0 - z1) * b; tie = .62; g = 1 - (1 - pull) * math.exp(-((b - tie) / .2) ** 2) * (1 if b < tie else .8) - (.12 if b > tie else 0)
+        x = w * (a if side < 0 else 1 - a) * g; return Vector((u + (x if side < 0 else -x), y + .035 * math.sin(a * folds * 2 * pi) * (.5 + .5 * g), z))
+    sheet(f, folds * 6, 22, c); tz = z1 + (z0 - z1) * .62; tube([(u, y - .04, tz + .02), (u + side * -w * pull * .5, y - .07, tz - .02), (u + side * -w * pull, y - .03, tz + .02)], .012, shade(c, .8))
+def rail(u0, u1, z, c='#8a6a45', y=-.1):
+    tube([(u0, y, z), (u1, y, z)], .013, c, n=1)
+    for u in (u0, u1): lathe([(0, -.03), (.02, -.02), (.026, 0), (.02, .02), (0, .03)], u, y, z, c, 12)
+def planks(W, D, c, width=.14, length=1.6, along='x', gap=.004, z=0, th=.03, tone=.1):
+    n = round((D if along == 'x' else W) / width); wd = (D if along == 'x' else W) / n; L = W if along == 'x' else D
+    for i in range(n):
+        p = -rr(0, length)
+        while p < L:
+            q = min(L, p + length * rr(.7, 1.3)); a = max(0, p)
+            if q - a > .05:
+                k = dict(b=.003, seg=1, wob=.0015)
+                if along == 'x': box(q - a - gap, wd - gap, th, (a + q) / 2, (i + .5) * wd, z - th, vary(c, tone), **k)
+                else: box(wd - gap, q - a - gap, th, (i + .5) * wd, (a + q) / 2, z - th, vary(c, tone), **k)
+            p = q
+def tiles(W, D, cs, size=.4, gap=.006, z=0, th=.03, tone=.05):
+    nx, ny = round(W / size), round(D / size); box(W, D, .02, W / 2, D / 2, z - .026, '#b7a98a', 0)
+    for i in range(nx):
+        for j in range(ny): box(W / nx - gap, D / ny - gap, th, (i + .5) * W / nx, (j + .5) * D / ny, z - th, vary(cs[(i + j) % len(cs)], tone), b=.004, seg=1, wob=.0015)
+def flags(W, D, c, z=0, th=.04, row=.5, tone=.09):
+    """uneven stone flags"""
+    box(W, D, .02, W / 2, D / 2, z - .03, '#a89a80', 0); y = 0
+    while y < D - .01:
+        h = min(D - y, row * rr(.75, 1.25)); h = D - y if D - y - h < .15 else h; x = 0
+        while x < W - .01:
+            w = min(W - x, rr(.35, .85)); w = W - x if W - x - w < .2 else w; box(w - .012, h - .012, th, x + w / 2, y + h / 2, z - th, vary(c, tone), b=.008, seg=2, wob=.003); x += w
+        y += h
+def panelling(u0, u1, h, c, n=None, z=0):
+    n = n or max(1, round((u1 - u0) / .62)); w = (u1 - u0) / n
+    box(u1 - u0, .03, h, (u0 + u1) / 2, -.015, z, c, .002); box(u1 - u0, .05, .13, (u0 + u1) / 2, -.03, z, shade(c, .95), .01); box(u1 - u0, .065, .045, (u0 + u1) / 2, -.035, z + h - .01, shade(c, 1.05), .012)
+    for i in range(n):
+        m = u0 + (i + .5) * w
+        for a, b, x, y in ((w - .16, .022, m, z + .2), (w - .16, .022, m, z + h - .1)): box(a, .03, b, x, -.035, y, c, .008)
+        for s in (-1, 1): box(.022, .03, h - .29, m + s * (w / 2 - .09), -.035, z + .2, c, .008)
+def cornice(u0, u1, z, c, s=1):
+    for w, h, q in ((.05, .1, 0), (.09, .05, .1), (.14, .045, .15), (.19, .035, .195)): box(u1 - u0, w * s, h * s, (u0 + u1) / 2, -w * s / 2, z + (q - .23) * s, c, .012 * s)
+def stones(u0, u1, z0, z1, c, y=0, row=.24, out=.03, tone=.12, holes=(), cw=(.28, .7)):
+    """a face of rough blocks; anything in holes [(u0, u1, z0, z1)] is left open"""
+    z = z0
+    while z < z1 - .02:
+        h = min(z1 - z, row * rr(.8, 1.2)); u = u0
+        while u < u1 - .02:
+            w = min(u1 - u, rr(*cw)); w = u1 - u if u1 - u - w < .12 else w; m, q = u + w / 2, z + h / 2
+            if not any(a - w * .3 < m < b + w * .3 and e - h * .3 < q < f + h * .3 for a, b, e, f in holes): d = out * rr(.6, 1.3); box(w - .014, d + .03, h - .014, m, y - d / 2 + .015, z + .007, vary(c, tone), b=.014, seg=2, wob=.007)
+            u += w
+        z += h
+
+# ---------- furniture ----------
+WALNUT, OAK, CEDAR, IRON, BRASS, CREAM = '#7a4f33', '#c1935f', '#8d5a38', '#3b3733', '#c39a52', '#f3e8d3'
+def chair(c=WALNUT, pad=None, style='loop'):
+    """bentwood café chair"""
+    r = .2; tube([(r * math.cos(a), r * math.sin(a) * .96, .445) for a in [i * pi / 8 for i in range(16)]], .017, c, closed=True, n=3); lathe([(0, .438), (.188, .438), (.194, .446), (.186, .456), (.08, .45), (0, .449)], 0, 0, 0, shade(c, 1.2) if not pad else c)
+    if pad: soft(.37, .36, .06, 0, 0, .445, pad, e=2.4, puff=.25)
+    tube([(-.19, .23, 0), (-.175, .185, .3), (-.17, .17, .46), (-.175, .2, .68), (-.13, .245, .87), (0, .26, .93), (.13, .245, .87), (.175, .2, .68), (.17, .17, .46), (.175, .185, .3), (.19, .23, 0)], .0145, c, n=5)
+    if style == 'loop': tube([(-.115, .175, .455), (-.125, .2, .62), (-.085, .235, .78), (0, .245, .815), (.085, .235, .78), (.125, .2, .62), (.115, .175, .455)], .0105, c)
+    elif style == 'cross': tube([(-.165, .178, .47), (-.06, .2, .64), (.05, .236, .77), (.13, .247, .87)], .0125, c); tube([(.165, .172, .47), (.06, .194, .64), (-.05, .23, .77), (-.13, .243, .87)], .0125, c)
+    else:
+        for u in (-.09, -.03, .03, .09): tube([(u, .175, .455), (u * 1.1, .212, .66), (u * 1.15, .25, .885 - abs(u) * .3)], .008, c, res=6)
+    for s in (-1, 1): tube([(s * .135, -.135, .44), (s * .15, -.16, .22), (s * .165, -.19, 0)], [.017, .015, .012], c)
+    tube([(.155 * math.cos(a), .02 + .165 * math.sin(a), .24) for a in [i * pi / 7 for i in range(14)]], .0085, c, closed=True, n=2, res=6)
+def round_table(r=.36, h=.74, top=OAK, foot=IRON, th=.03):
+    disc(r, th, 0, 0, h - th, top, .01, 40); lathe([(r - .03, 0), (r - .02, .02), (r - .05, .02)], 0, 0, h - th - .02, shade(top, .8), 40)
+    lathe([(.05, .13), (.036, .2), (.024, .26), (.022, .42), (.032, .46), (.022, .5), (.024, h - .1), (.06, h - .05), (.13, h - .035)], 0, 0, 0, foot, 16)
+    for i in range(3):
+        a = i * 2 * pi / 3 + .5; q = lambda d, z: (d * math.cos(a), d * math.sin(a), z)
+        tube([q(.02, .17), q(.09, .15), q(.16, .07), q(.25, .03), q(.29, .015)], [.024, .021, .017, .014, .02], foot)
+def plank_table(w=1.4, d=.72, h=.75, c=OAK, leg=None, boards=5, th=.045):
+    leg = leg or c
+    for i in range(boards): box(w * rr(.992, 1), d / boards - .003, th, 0, (i + .5) * d / boards - d / 2, h - th, vary(c, .05), .006)
+    for s in (-1, 1): box(w - .22, .025, .09, 0, s * (d / 2 - .08), h - th - .09, leg, .005); box(.025, d - .2, .09, s * (w / 2 - .1), 0, h - th - .09, leg, .005)
+    for a in (-1, 1):
+        for b in (-1, 1): box(.07, .07, h - th, a * (w / 2 - .1), b * (d / 2 - .08), 0, leg, .008, taper=.72)
+def low_table(w=1.1, d=.7, h=.34, c=CEDAR): 
+    box(w, d, .035, 0, 0, h - .035, c, .012); box(w - .16, d - .16, .05, 0, 0, h - .085, shade(c, .85), .006)
+    for a in (-1, 1):
+        for b in (-1, 1): box(.06, .06, h - .03, a * (w / 2 - .09), b * (d / 2 - .09), 0, shade(c, .9), .01)
+def stool(h=.66, c=WALNUT, top=None, r=.165):
+    if top: disc(r - .005, .02, 0, 0, h - .06, c); soft(r * 2, r * 2, .07, 0, 0, h - .05, top, e=2.3, puff=.15)
+    else: lathe([(0, h - .03), (r - .015, h - .035), (r, h - .02), (r - .008, h - .002), (r * .6, h - .008), (0, h - .012)], 0, 0, 0, c, 30)
+    for i in range(4):
+        a = i * pi / 2 + pi / 4; tube([(r * .62 * math.cos(a), r * .62 * math.sin(a), h - .03), (r * .85 * math.cos(a), r * .85 * math.sin(a), h * .5), (r * 1.12 * math.cos(a), r * 1.12 * math.sin(a), 0)], [.016, .015, .012], c, n=3)
+    q = r * .96; tube([(q * math.cos(a), q * math.sin(a), h * .3) for a in [i * pi / 7 for i in range(14)]], .009, c, closed=True, n=2, res=6)
+def dining(c='#5a3a28', pad='#a9c2cb', back='splat'):
+    """a joined wooden chair with a curved back"""
+    for s in (-1, 1):
+        tube([(s * .185, -.18, 0), (s * .185, -.185, .43)], .021, c, n=1); tube([(s * .175, .24, 0), (s * .18, .19, .25), (s * .18, .185, .46), (s * .185, .215, .7), (s * .175, .27, .9)], .021, c)
+        box(.022, .34, .05, s * .185, 0, .37, c, .005); box(.018, .34, .022, s * .185, .01, .17, c, .004)
+    box(.36, .022, .05, 0, -.185, .37, c, .005); box(.36, .022, .05, 0, .185, .37, c, .005); box(.42, .41, .028, 0, -.005, .42, c, .01)
+    if pad: soft(.4, .38, .055, 0, -.01, .445, pad, e=3.4, puff=.2)
+    tube([(-.19, .262, .86), (-.1, .285, .9), (0, .292, .91), (.1, .285, .9), (.19, .262, .86)], .03, c, flat=.62)
+    if back == 'splat':
+        box(.36, .018, .035, 0, .2, .53, c, .006, tilt=-.14)
+        for u in (-.075, 0, .075): tube([(u * .75, .203, .55), (u * .9, .222, .68), (u * 1.25, .275, .87)], .013, c, res=6)
+    else: sheet(lambda a, b: Vector(((a - .5) * .33, .2 + .075 * b + .025 * (1 - (2 * a - 1) ** 2), .62 + .25 * b)), 8, 4, c, thick=.018)
+def cat(c='#d08a4e', w='#f4e8d6'):
+    """asleep, curled up"""
+    pts = [(.125 * math.cos(a), .095 * math.sin(a), .055) for a in [.5 + i * .62 for i in range(8)]]; tube(pts, [.035, .062, .072, .075, .075, .068, .055, .04], c, res=14, n=4)
+    soft(.17, .13, .1, 0, 0, .0, w, e=2.2); soft(.1, .09, .08, .12, -.05, .035, c, e=2.1); soft(.05, .04, .035, .155, -.085, .04, w, e=2.1)
+    for s in (-1, 1): lathe([(0, 0), (.018, 0), (.003, .034), (0, .035)], .118 + s * .026, -.045 + s * .014, .108, c, 8)
+    tube([(-.09, -.085, .03), (-.02, -.13, .025), (.07, -.135, .025), (.13, -.12, .03)], [.024, .022, .02, .012], c, res=10)
+def record_player(c='#7a4f33'):
+    box(.42, .34, .11, 0, 0, 0, c, .012); disc(.14, .012, -.04, 0, .11, '#3a3836', .003, 40); disc(.045, .002, -.04, 0, .122, '#c4714a', .0005, 24); tube([(.16, .12, .11), (.16, .12, .15), (.15, .0, .15), (.06, -.05, .13)], .006, '#c9c4b8'); lathe([(0, 0), (.022, 0), (.02, .015), (0, .016)], .16, .12, .11, '#c9c4b8', 14)
+    box(.42, .02, .32, 0, .2, .1, shade(c, .9), .008, tilt=-.3)
+def fireplace(w=1.5, h=1.25, d=.32, c='#a89c8c', timber='#6a4630'):
+    """stands against a wall, facing -y"""
+    a, b = .42, .78
+    for u0, u1 in ((-w / 2, -a), (a, w / 2)): stones(u0, u1, 0, h, c, -.2, row=.2, out=.05, cw=(.18, .4)); box(u1 - u0 - .02, d - .1, h, (u0 + u1) / 2, -(d - .1) / 2, 0, shade(c, .8), .01)
+    stones(-a, a, b, h, c, -.2, row=.24, out=.05, cw=(.16, .28)); box(2 * a, .2, h - b, 0, -.1, b, shade(c, .8), .01); box(2 * a, .02, b, 0, -.012, 0, '#3f3530', .002)
+    box(w + .24, d + .12, .1, 0, -(d + .12) / 2, h, timber, .018); box(w + .3, .95, .05, 0, -.47, 0, shade(c, .92), .014)
+    for i, (x, y, r) in enumerate(((-.1, -.2, .2), (.12, -.17, -.25), (0, -.24, .05))): tube([(x - .2, y - r * .2, .1 + i * .05), (x + .2, y + r * .2, .13 + i * .05)], .045, '#5a4030', n=1, res=10)
+    tube([(-.3, -.33, .1), (.3, -.33, .1)], .012, IRON, n=1)
+    for s in (-.28, .28): tube([(s, -.34, .05), (s, -.34, .3)], .012, IRON, n=1)
+    for x, q, z in ((-.12, .1, .17), (.02, .15, .19), (.14, .1, .18), (-.03, .09, .16)): lathe([(0, 0), (.05, .03), (.06, .08), (.03, q + .06), (0, q + .16)], x, -.2 - (z - .16), z, '#ff9a3c', 10, glow=5)
+    lamp_at(0, -.32, .36, 2.2, .1, '#ff9d55')
+def barstool(c=IRON, seat='#6b5a50', h=.68):
+    """a tall cross-back stool"""
+    disc(.18, .03, 0, 0, h - .03, seat, .01, 30)
+    for s in (-1, 1): tube([(s * .13, -.13, h - .03), (s * .15, -.17, h * .5), (s * .17, -.2, 0)], .013, c, n=3); tube([(s * .17, .24, 0), (s * .145, .17, h * .6), (s * .15, .16, h), (s * .165, .2, h + .3)], .013, c)
+    tube([(-.165, .2, h + .3), (-.1, .215, h + .34), (0, .22, h + .345), (.1, .215, h + .34), (.165, .2, h + .3)], .015, c)
+    tube([(-.15, .165, h + .02), (0, .18, h + .17), (.15, .205, h + .32)], .009, c); tube([(.15, .162, h + .02), (0, .176, h + .17), (-.15, .201, h + .32)], .009, c)
+    tube([(.165 * math.cos(a), .02 + .18 * math.sin(a), .24) for a in [i * pi / 7 for i in range(14)]], .009, c, closed=True, n=2, res=6)
+def armchair(c='#7d4a3c', leg=WALNUT, cushion=None, wings=True):
+    soft(.74, .74, .26, 0, .02, .14, c, e=5); soft(.54, .6, .17, 0, -.07, .34, shade(c, 1.07), e=4, puff=.18)
+    soft(.62, .24, .72, 0, .33, .32, c, e=3.6, tilt=-.16)
+    for u in (-.16, 0, .16):
+        for z in (.68, .84): lathe([(0, 0), (.012, -.004), (.014, .004), (0, .01)], u, .228 + (z - .6) * .16, z, shade(c, .75), 10)
+    for s in (-1, 1):
+        soft(.17, .72, .4, s * .37, -.02, .2, c, e=3.4); soft(.2, .76, .15, s * .375, -.03, .53, shade(c, 1.04), e=2.3)
+        if wings: soft(.1, .32, .42, s * .33, .24, .66, c, e=2.8, tilt=-.14, turn=s * .16)
+        for y in (-.29, .3): lathe([(.03, .16), (.034, .12), (.02, .07), (.024, .04), (.016, 0)], s * .3, y, 0, leg, 12)
+    if cushion: soft(.4, .13, .38, .03, .15, .5, cushion, e=2.6, tilt=-.3, turn=.12)
+def banquette(L, c='#5f7f73', wood=WALNUT, back=.98):
+    box(L, .5, .3, 0, 0, .02, wood, .01); box(L + .03, .045, back + .05, 0, .29, 0, wood, .01); box(L + .06, .11, .045, 0, .27, back + .04, shade(wood, 1.1), .012); n = max(1, round(L / .62)); w = L / n
+    for i in range(n): u = (i + .5) * w - L / 2; soft(w - .006, .54, .17, u, -.02, .31, vary(c, .03), e=5, puff=.14); soft(w - .008, .15, .5, u, .215, .47, vary(c, .03), e=4, tilt=-.1)
+def cushion(c, x=0, y=0, z=0, s=.42, turn=0, tilt=-.35): soft(s, .15, s, x, y, z, c, e=2.7, tilt=tilt, turn=turn)
+
+# ---------- light ----------
+def lamp_at(x, y, z, k=1, r=.05, warm='#ffd9a0'): p = S['m'] @ Vector((x, y, z)); LIGHTS.append([list(p), warm, k, r])
+GLOW = '#ffe6b0'
+def pendant(z, drop, kind='tulip', c='#5f8078', k=1):
+    """hangs from height z"""
+    tube([(0, 0, z), (0, 0, z - drop)], .006, IRON, n=1, res=6); disc(.055, .03, 0, 0, z - .03, BRASS); q = z - drop
+    if kind == 'tulip': lathe([(.02, .03), (.032, .0), (.06, -.05), (.115, -.1), (.135, -.16), (.15, -.2), (.144, -.2), (.128, -.16), (.108, -.1), (.055, -.05), (.0, -.01)], 0, 0, q, '#fff0cf', 28, glow=.9); lathe([(.018, .06), (.03, .04), (.036, -.01), (.03, -.03)], 0, 0, q, BRASS, 16); lathe([(0, -.05), (.03, -.08), (.036, -.12), (0, -.15)], 0, 0, q, GLOW, 14, glow=6)
+    elif kind == 'dome': lathe([(.02, .05), (.035, .02), (.09, -.01), (.17, -.08), (.2, -.17), (.205, -.18), (.194, -.175), (.16, -.085), (.085, -.02), (0, .0)], 0, 0, q, c, 32); lathe([(0, -.06), (.034, -.09), (.042, -.13), (0, -.17)], 0, 0, q, GLOW, 14, glow=7)
+    elif kind == 'paper':
+        lathe([(.06, 0)] + [(.2 * math.sin(.32 + 2.5 * i / 16) ** .8 + (.003 if i % 2 else 0), -.36 * i / 16) for i in range(17)] + [(.06, -.36)], 0, 0, q, '#fbe9c6', 40, glow=.42); disc(.065, .02, 0, 0, q - .01, WALNUT); disc(.065, .02, 0, 0, q - .37, WALNUT)
+    elif kind == 'lantern':
+        T, B, z0, z1 = .105, .072, q - .09, q - .37
+        for a in range(4):
+            u, v = ((1, 1), (-1, 1), (-1, -1), (1, -1))[a]; u2, v2 = ((-1, 1), (-1, -1), (1, -1), (1, 1))[a]
+            tube([(u * T, v * T, z0), (u * B, v * B, z1)], .008, IRON, n=1, res=6); tube([(u * T, v * T, z0), (u2 * T, v2 * T, z0)], .009, IRON, n=1, res=6); tube([(u * B, v * B, z1), (u2 * B, v2 * B, z1)], .009, IRON, n=1, res=6)
+        with at(0, 0, 0, pi / 4):
+            lathe([(0, .05), (.018, .05), (.014, .025), (.06, .0), (.075, -.03), (.17, -.075), (.172, -.095), (0, -.095)], 0, 0, q, IRON, 4, smooth=False); lathe([(0, -.36), (.112, -.365), (.108, -.385), (.05, -.4), (0, -.41)], 0, 0, q, IRON, 4, smooth=False)
+        lathe([(0, -.2), (.012, -.21), (.024, -.255), (.018, -.3), (.012, -.36), (0, -.362)], 0, 0, q, GLOW, 12, glow=7)
+    lamp_at(0, 0, q - .24, k, .07)
+def shade_lamp(h=1.5, c='#f6dfae', base=BRASS, table=False, k=1, r=.2):
+    if table: lathe([(0, 0), (.075, 0), (.08, .015), (.04, .03), (.022, .06), (.045, .11), (.055, .16), (.03, .22), (.012, .25), (.012, h - .16), (0, h - .15)], 0, 0, 0, base, 20)
+    else: lathe([(0, 0), (.15, 0), (.155, .02), (.05, .04), (.018, .07), (.014, .6), (.022, .62), (.014, .64), (.012, h - .2), (0, h - .19)], 0, 0, 0, base, 20)
+    lathe([(r, h - .27), (r * .97, h - .272), (r * .56, h), (r * .58, h + .004), (r + .004, h - .274)], 0, 0, 0, c, 32, glow=1.1); lathe([(0, h - .16), (.03, h - .13), (0, h - .09)], 0, 0, 0, GLOW, 12, glow=5); lamp_at(0, 0, h - .13, k, .06)
+def sconce(c=BRASS, k=.6):
+    disc(.05, .02, 0, 0, 0, c) if 0 else box(.09, .025, .16, 0, -.012, -.08, c, .01); tube([(0, -.02, 0), (0, -.1, -.03), (0, -.13, .03)], .008, c); lathe([(.03, 0), (.07, .03), (.085, .1), (.08, .1), (.06, .035), (0, .01)], 0, -.13, .03, '#fff0cf', 20, glow=1.2); lamp_at(0, -.15, .1, k, .04)
+
+# ---------- small things ----------
+def cup(c=CREAM, coffee='#7a4a2c', s=1, saucer=True, handle=True):
+    if saucer: STEAM.append([round(q, 3) for q in S['m'] @ Vector((0, 0, .06 * s))])
+    if saucer: lathe([(0, 0), (.035 * s, 0), (.07 * s, .009), (.072 * s, .012), (.036 * s, .006), (0, .006)], 0, 0, 0, c, 24)
+    z = .006 if saucer else 0; lathe([(0, z), (.022 * s, z), (.026 * s, z + .008), (.038 * s, z + .035 * s), (.041 * s, z + .06 * s), (.038 * s, z + .06 * s), (.035 * s, z + .036 * s), (0, z + .02)], 0, 0, 0, c, 24); disc(.0365 * s, .003, 0, 0, z + .049 * s, coffee, .0005, 20)
+    if handle: tube([(.037 * s, 0, z + .05 * s), (.06 * s, 0, z + .048 * s), (.06 * s, 0, z + .022 * s), (.032 * s, 0, z + .02 * s)], .0045 * s, c, res=6)
+def teapot(c='#5c7a6b', s=1, iron=False):
+    lathe([(0, 0), (.045 * s, 0), (.08 * s, .035 * s), (.085 * s, .065 * s), (.065 * s, .105 * s), (.035 * s, .12 * s), (.034 * s, .124 * s), (.012 * s, .134 * s), (.014 * s, .147 * s), (0, .153 * s)], 0, 0, 0, c, 26); tube([(.07 * s, 0, .05 * s), (.11 * s, 0, .07 * s), (.135 * s, 0, .115 * s)], [.018 * s, .012 * s, .009 * s], c)
+    if iron: tube([(-.05 * s, 0, .11 * s), (-.05 * s, 0, .17 * s), (0, 0, .2 * s), (.05 * s, 0, .17 * s), (.05 * s, 0, .11 * s)], .005 * s, IRON)
+    else: tube([(-.07 * s, 0, .095 * s), (-.125 * s, 0, .095 * s), (-.12 * s, 0, .045 * s), (-.075 * s, 0, .04 * s)], .008 * s, c)
+BOOKS = ['#8d4438', '#48635f', '#b98a43', '#5f6f4d', '#6d5270', '#c9a87c', '#3e4f66', '#a5644a', '#d8c39c', '#7a3a3f', '#39504a']
+def book(w, d, h, c, x=0, y=0, z=0, turn=0, tilt=0, roll=0):
+    """standing, spine toward -y"""
+    M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Rotation(roll, 4, 'Y'); old = S['m']; S['m'] = old @ M
+    box(w - .006, d - .008, h - .01, 0, .003, .005, '#efe2c6', .001, seg=1, wob=.0008); t = .003
+    for s in (-1, 1): box(t, d, h, s * (w - t) / 2, 0, 0, c, .001, seg=1, wob=.0008)
+    box(w, .006, h, 0, -d / 2, 0, c, .002, seg=1, wob=.0008); S['m'] = old
+def book_row(L, h=.26, d=.17, tones=BOOKS, full=1):
+    """a shelf of books from x = 0 to L"""
+    x = 0
+    while x < L * full - .02:
+        w = rr(.018, .048); q = h * rr(.72, .98)
+        if x + w > L: break
+        if rnd.random() < .05 and x + .1 < L: book(w, d * rr(.8, .95), q, rnd.choice(tones), x + .055, 0, .003, roll=.24); x += w + .075; continue
+        book(w, d * rr(.8, .98), q, rnd.choice(tones), x + w / 2, 0, 0); x += w + .0012
+def book_pile(n=4, tones=BOOKS, s=1):
+    z = 0
+    for i in range(n): t = rr(.022, .045) * s; flip = pi if rnd.random() < .5 else 0; old = S['m']; S['m'] = old @ Matrix.Translation((rr(-.012, .012), rr(-.012, .012), z + t / 2)) @ Matrix.Rotation(rr(-.3, .3) + flip, 4, 'Z') @ Matrix.Rotation(pi / 2, 4, 'Y') @ Matrix.Translation((0, 0, -.12 * s)); book(t, .17 * s, .24 * s * rr(.85, 1), rnd.choice(tones)); S['m'] = old; z += t + .001
+    return z
+def open_book(c='#8d4438', s=1):
+    for q in (-1, 1): sheet(lambda u, v, q=q: Vector((q * u * .15 * s, (v - .5) * .21 * s, .006 + .022 * s * math.sin(min(1, u * 1.25) * pi * .75) * (1 - u * .35))), 10, 2, '#f7edd6', thick=.006, wob=.0005)
+    box(.32 * s, .225 * s, .005, 0, 0, 0, c, .001, seg=1)
+def jar(c='#d9c7a2', h=.15, r=.05, lid=WALNUT): lathe([(0, 0), (r * .92, 0), (r, .008), (r, h * .76), (r * .8, h * .86), (0, h * .86)], 0, 0, 0, c, 20); lathe([(0, 0), (r * .84, 0), (r * .86, h * .1), (r * .2, h * .13), (0, h * .13)], 0, 0, h * .86, lid, 18)
+def bottle(c='#6f8a6a', h=.3, r=.038): lathe([(0, 0), (r * .95, 0), (r, .006), (r, h * .58), (r * .78, h * .68), (r * .34, h * .78), (r * .32, h * .95), (r * .42, h * .955), (r * .42, h), (0, h)], 0, 0, 0, c, 16)
+def vase(c='#7fa0a0', h=.2, r=.06, neck=.5): lathe([(0, 0), (r * .6, 0), (r * .95, h * .25), (r, h * .42), (r * .75, h * .7), (r * neck, h * .86), (r * neck * 1.25, h), (r * neck * 1.1, h), (r * neck * .85, h * .85), (0, h * .7)], 0, 0, 0, c, 24)
+def pot(r=.14, h=.24, c='#c4714a', saucer=True):
+    lathe([(0, 0), (r * .68, 0), (r * .92, h * .78), (r * 1.02, h * .78), (r * 1.05, h * .98), (r * .95, h), (r * .88, h * .9), (0, h * .88)], 0, 0, .012 if saucer else 0, c, 28); disc(r * .84, .005, 0, 0, h * .87, '#5a4030')
+    if saucer: lathe([(0, 0), (r * .8, 0), (r * .95, .025), (r * .9, .025), (0, .01)], 0, 0, 0, shade(c, .92), 28)
+def frame(w, h, c=WALNUT, inside='#e9dcc0', mount=None):
+    """on a wall, centred on x, standing on z = 0"""
+    box(w - .02, .012, h - .02, 0, -.008, .01, inside, .001, seg=1)
+    if mount: box(w * .55, .014, h * .55, 0, -.0095, h * .225, mount, .001, seg=1)
+    for s in (-1, 1): box(.035, .03, h, s * (w / 2 - .0175), -.018, 0, c, .007)
+    for z in (0, h - .035): box(w, .03, .035, 0, -.018, z, c, .007)
+def shelf(L, d=.2, c=WALNUT, th=.028, brackets=True):
+    box(L, d, th, 0, -d / 2, -th, c, .006)
+    if brackets:
+        for s in (-1, 1): tube([(s * (L / 2 - .12), -.012, -.2), (s * (L / 2 - .12), -.05, -.09), (s * (L / 2 - .12), -d * .85, -.035)], .008, IRON)
+def crockery(L, d=.15, kinds='cjbp', tones=(CREAM, '#a9bdb4', '#d9b18c', '#7fa0a0', '#e7d3a6'), y=None, gap=.03):
+    x = .05; y = -d * .55 if y is None else y
+    while x < L - .06:
+        k = rnd.choice(kinds); c = rnd.choice(tones)
+        with at(x, y + rr(-.012, .012), 0, rr(-2, 2)):
+            if k == 'c': cup(c, saucer=False); w = .09
+            elif k == 'j': h = rr(.11, .18); r = rr(.04, .055); jar(c, h, r); w = r * 2 + .01
+            elif k == 'b': bottle(rnd.choice(['#6f8a6a', '#a7693f', '#5f7884', '#c9a24e']), rr(.24, .3)); w = .085
+            elif k == 'p': 
+                for q in range(rnd.randint(3, 6)): lathe([(0, 0), (.05, .002), (.08, .014), (.076, .015), (0, .007)], 0, 0, q * .009, c, 20)
+                w = .17
+            elif k == 't': teapot(c, .8); w = .2
+            else: vase(c, rr(.12, .19), rr(.04, .06)); w = .12
+        x += w + gap * rr(.6, 2)
+def bookcase(w, h, d=.28, c=WALNUT, n=5, fill=1, cab=0, tones=BOOKS):
+    """against a wall: centred on x"""
+    with put(layer='shell'):
+        box(w, .02, h, 0, -.01, 0, shade(c, .72), .001)
+        for s in (-1, 1): box(.035, d, h, s * (w / 2 - .0175), -d / 2, 0, c, .006)
+        box(w + .06, d + .04, .05, 0, -d / 2 - .01, h, c, .014); box(w + .02, d + .02, .1, 0, -d / 2, 0, shade(c, .92), .01)
+        z0 = .1
+        if cab:
+            box(w - .06, d - .02, cab - .1, 0, -d / 2, .1, shade(c, .97), .004); k = max(2, round(w / .5))
+            for i in range(k): u = (i + .5) * (w - .07) / k - (w - .07) / 2; box((w - .07) / k - .05, .02, cab - .2, u, -d - .005, .15, c, .012); lathe([(0, 0), (.012, .003), (0, .02)], u + .06, -d - .02, cab * .55, BRASS, 10)
+            z0 = cab
+        for i in range(n): z = z0 + (h - z0) * i / n; box(w - .06, d - .01, .026, 0, -d / 2, z, c, .004)
+    step = (h - z0) / n
+    for i in range(n):
+        z = z0 + step * i + .027
+        with at(-w / 2 + .045, -d / 2 - .01, z), put(dens=.8): book_row(w - .1, min(.3, step - .06), d - .08, tones, fill if rnd.random() < .7 else fill * rr(.7, .95))
+def espresso(c='#b9b4a6', trim='#7d4a3c'):
+    box(.7, .42, .1, 0, 0, .03, shade(c, .7), .02); box(.7, .2, .34, 0, .11, .12, c, .035, seg=4); box(.72, .4, .13, 0, 0, .43, c, .04, seg=4); box(.6, .012, .06, 0, -.205, .465, trim, .005); box(.62, .3, .012, 0, -.03, .125, '#6d6a64', .003)
+    for u in (-.18, .18): lathe([(.04, .06), (.042, .02), (.034, 0), (.0, 0)], u, -.09, .36, '#8b877c', 18); tube([(u, -.12, .375), (u, -.25, .365)], [.01, .016], WALNUT, n=2)
+    for s in (-1, 1): tube([(s * .31, -.15, .45), (s * .33, -.2, .35), (s * .32, -.2, .22)], .006, '#8b877c')
+    for u in (-.24, -.08, .08, .24):
+        with at(u, .05, .56): cup(CREAM, saucer=False)
+def cake_dome(c='#b98a43', s=1):
+    lathe([(0, 0), (.07, 0), (.02, .03), (.02, .09), (.15, .105), (.155, .115), (0, .115)], 0, 0, 0, CREAM, 28); lathe([(0, .115), (.105, .115), (.11, .125), (.105, .19), (.08, .2), (0, .2)], 0, 0, 0, c, 26)
+    for i in range(7): a = i * 2 * pi / 7; lathe([(0, 0), (.014, .005), (.012, .022), (0, .027)], .07 * math.cos(a), .07 * math.sin(a), .198, '#a83f3c', 8)
+def pastries(n=5, w=.34, d=.2):
+    box(w, d, .012, 0, 0, 0, CREAM, .005)
+    for i in range(n): x = (i + .5) * w / n - w / 2; tube([(x - .028, -.05, .03), (x - .01, -.015, .045), (x + .01, .02, .045), (x + .028, .055, .03)], [.008, .026, .026, .008], vary('#cf924e', .08), res=8)
+def rug(w, d, c, edge, x=0, y=0, round_=False):
+    if round_: disc(w / 2, .012, x, y, .001, edge, .004, 48); disc(w / 2 - .12, .013, x, y, .002, c, .004, 48); return
+    box(w, d, .012, x, y, .001, edge, .005); box(w - .22, d - .22, .013, x, y, .002, c, .003); box(w - .44, d - .44, .0135, x, y, .003, shade(c, 1.12), .003)
+
+# ---------- green things: only where they grow. The leaves themselves are painted sprigs, placed by the page ----------
+def sprig(kind, p, up=(0, 0, 1), size=.2, tint=1., sway=1.):
+    M = S['m']; q = M @ Vector(p); u = (M.to_3x3() @ Vector(up)).normalized(); SPRIGS.append([kind, [round(v, 3) for v in q], [round(v, 3) for v in u], round(size, 3), round(tint, 2), round(sway, 2)])
+def bush(kind='leaf', r=.25, h=.4, n=40, size=.2, z=0, flower=None, nf=0, fs=.12, droop=0):
+    for i in range(n):
+        a = i * 2.39996; t = (i + .5) / n; e = t ** .6 * pi * .55; d = Vector((math.cos(a) * math.sin(e), math.sin(a) * math.sin(e), math.cos(e))); p = Vector((d.x * r * .62, d.y * r * .62, z + h * .3 + d.z * h * .5)); up = Vector((d.x, d.y, .55 + d.z * .6 - droop)); sprig(kind, p + Vector((rr(-1, 1), rr(-1, 1), rr(-1, 1))) * r * .1, up, size * rr(.8, 1.2), .72 + .33 * (d.z * .5 + .5) + rr(-.05, .05))
+    for i in range(nf if flower else 0): a = rr(0, 2 * pi); e = rr(0, 1.35); d = Vector((math.cos(a) * math.sin(e), math.sin(a) * math.sin(e), math.cos(e))); sprig(flower, (d.x * r * .95, d.y * r * .95, z + h * .34 + d.z * h * .72), (d.x * .5, d.y * .5, 1), fs * rr(.8, 1.2), rr(.92, 1.05))
+def trail(pts, kind='ivy', step=.07, size=.13, spread=.05, z=0):
+    P = smooth_path(pts, 10); acc = 0
+    for a, b in zip(P, P[1:]):
+        acc += (b - a).length
+        while acc > step: acc -= step; q = b + Vector((rr(-1, 1), rr(-1, 1), rr(-1, 1))) * spread; sprig(kind, q, Vector((rr(-1, 1), rr(-1, 1), rr(-.4, .9))) + (b - a).normalized() * .5, size * rr(.7, 1.25), rr(.8, 1.05), .6)
+def bouquet(c='#7fa0a0', kinds=('rose', 'white'), n=9, h=.2, r=.055, size=.12, spread=.12, green='leaf'):
+    vase(c, h, r)
+    for i in range(n): a = i * 2.4; e = .25 + .75 * (i / n); sprig(green, (math.cos(a) * r * .5, math.sin(a) * r * .5, h), (math.cos(a) * e, math.sin(a) * e, 1), size * 1.5, rr(.8, 1), .5)
+    for i in range(n): a = i * 2.4 + .7; e = (i / n) ** .5; sprig(kinds[i % len(kinds)], (math.cos(a) * spread * e, math.sin(a) * spread * e, h + size * (1.05 - e * .5)), (math.cos(a) * e * .6, math.sin(a) * e * .6, 1), size * rr(.85, 1.15), rr(.95, 1.05), .5)
+def branch(pts, r=.03, kind='blossom', c='#5a4032', n=26, size=.24, spread=.2):
+    tube(pts, [r, r * .7, r * .35], c); P = smooth_path(pts, 10)
+    for i in range(n): p = P[int(len(P) * rr(.25, .99))]; d = Vector((rr(-1, 1), rr(-1, 1), rr(-.5, 1))); sprig(kind, p + d * spread, d, size * rr(.75, 1.2), rr(.88, 1.05))

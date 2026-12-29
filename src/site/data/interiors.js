@@ -1,0 +1,28 @@
+/* The cafés you can walk into, keyed by the slug in cafes.js (names, places and words stay there).
+   To open another one: build and paint its room with tools/interiors, which fills src/art/cafes/<folder>, and add a line here.
+     folder     its files in src/art/cafes
+     door       where the front door is in the café's own painting, as fractions from the top left
+     light      the two moods its visitor can choose between; the first is what you walk into. `evening` 0 is day, 1 is lamplight
+     beams      how strongly the sun shows in the air
+     rain       true if it rains outside
+     lit        how much the warm lights painted outside (shop windows, street lamps) keep glowing after dark, 0 to 1
+     mist       the paper colour far away
+     view       which way the painted view outside is centred, and how wide it reaches, in degrees (0 is north, 90 is east)
+     horizon    how far up that painting eye level is, from 0 at its foot to 1 at its top */
+export const INTERIORS = {
+  'cafe-lilas': {
+    folder: 'lilas', door: [.575, .7], beams: .5, rain: false, mist: '#fbf3e4', view: [112, 112], horizon: .27,
+    light: [{ name: 'Afternoon sun', evening: 0 }, { name: 'Early evening', evening: 1 }],
+  },
+  komorebi: {
+    folder: 'komorebi', door: [.41, .69], beams: .55, rain: false, mist: '#f8f3e2', view: [-35, 125], horizon: .5,
+    light: [{ name: 'Soft daylight', evening: 0 }, { name: 'Lantern light', evening: 1 }],
+  },
+  'rain-and-pages': {
+    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, mist: '#c9d0d0', view: [0, 100], horizon: .29,
+    light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
+  },
+};
+export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
+/** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */
+export const enterHref = (slug) => `#/cafe/${slug}${hasInterior(slug) ? '/inside' : ''}`;

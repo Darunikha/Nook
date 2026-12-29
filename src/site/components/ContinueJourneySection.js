@@ -8,7 +8,7 @@ export function ContinueJourneySection({ locked, session, cafe }) {
     : returning ? 'Your seat is just as you left it.'
       : 'This seat is saved for you. After your first study session, you’ll find it here, ready to pick up again.';
   const studied = session ? `<b>${session.subject ? esc(session.subject) : 'Focus time'}, ${session.minutes} min</b><small>${day(session.date)}</small>` : `<b>${locked ? 'Kept private' : 'None yet'}</b><small>${locked ? 'until you unlock your journal' : 'your first one starts the story'}</small>`;
-  const visited = cafe ? `<b>${esc(cafe.name)}</b><small>${esc(cafe.city)}, ${esc(cafe.country)}</small>` : '<b>None yet</b><small>café doors open soon</small>';
+  const visited = cafe ? `<b>${esc(cafe.name)}</b><small>${esc(cafe.city)}, ${esc(cafe.country)}</small>` : '<b>None yet</b><small>three cafés are open now</small>';
   return `<section class="journey wrap" aria-labelledby="journeyTitle">
     <div class="seat">${art('seat', { ratio: [1100, 800], sizes: '(max-width: 900px) 92vw, 620px', alt: 'A wooden desk by an arched window with coffee, an open notebook and roses' })}</div>
     <div class="journey-text">

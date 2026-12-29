@@ -1,0 +1,182 @@
+/* A painted room you can stand in. The geometry is real; its surfaces carry a watercolour painted from many viewpoints and laid
+   back on to them (tools/interiors), so the light and shade are already in the paint and nothing here needs a lamp.
+   This file only draws and moves: it knows nothing about cafés, pages or storage. */
+import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, DoubleSide, AdditiveBlending, CylinderGeometry } from 'three';
+
+const files = import.meta.glob('../../art/cafes/**/*.{webp,bin,json}', { query: '?url', import: 'default', eager: true });
+const url = (name) => { const u = files[`../../art/cafes/${name}`]; if (!u) throw new Error(`Missing ${name}`); return u; };
+const RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const get = async (name, signal, as) => { const r = await fetch(url(name), { signal }); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r[as](); };
+
+async function picture(name, signal, gl, mips = true) {
+  const blob = await get(name, signal, 'blob'), t = new Texture();
+  try { t.image = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t.flipY = false; } catch { const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode(); URL.revokeObjectURL(img.src); t.image = img; }
+  t.generateMipmaps = mips; t.minFilter = mips ? LinearMipmapLinearFilter : LinearFilter; t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+  return t;
+}
+
+const NOISE = `float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`;
+/* evening is a glaze over the painting: everything cools and deepens, except where the lamps reach */
+const DUSK = `uniform float evening, flicker; vec3 dusk(vec3 c, vec3 lamp) { vec3 l = vec3(.45, .44, .55) + lamp * vec3(.92, .82, .62) * flicker; return c * mix(vec3(1.), min(l, vec3(1.12, 1.04, .92)), evening); }`;
+const WALL_V = `attribute vec4 q; uniform vec3 low, span; varying vec2 vUv; varying float vSeat; varying vec3 vAt; void main() { vUv = uv; vSeat = q.w; vec3 p = low + q.xyz / 65535. * span; vAt = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+const WALL_F = `uniform sampler2D map, lamp; uniform float seats[8]; uniform float time; varying vec2 vUv; varying float vSeat; varying vec3 vAt; ${NOISE} ${DUSK}
+  void main() {
+    vec3 c = texture2D(map, vUv).rgb; c = dusk(c, texture2D(lamp, vUv).rgb);
+    float g = 0.; int s = int(vSeat + .5); for (int i = 1; i < 8; i++) if (i == s) g = seats[i];
+    // the chosen corner is warmed with a wash of yellow, as if the brush had gone over it again
+    float bloom = .75 + .25 * noise(vAt.xz * 9. + vAt.y * 7.); c = mix(c, min(c * vec3(1.14, 1.06, .86) + vec3(.10, .065, .0), 1.), g * bloom);
+    gl_FragColor = vec4(c, 1.);
+  }`;
+const LEAF_V = `attribute vec3 at, up; attribute vec4 look; uniform float time, still; varying vec2 vUv; varying float vTint, vNear; varying vec3 vAt;
+  void main() {
+    vNear = smoothstep(.32, .6, distance(cameraPosition, at)); vec3 u = normalize(up), v = normalize(cameraPosition - at), r = normalize(cross(u, v) + vec3(1e-4, 0., 1e-4)); vec2 c = position.xy; float lift = c.y;
+    vec3 p = at + (r * c.x + u * c.y) * look.y; float w = sin(time * .9 + at.x * 2.1 + at.z * 1.7) + .5 * sin(time * 2.1 + at.x * 5. + at.y * 3.);
+    p += r * w * lift * lift * look.y * .055 * look.w * still; vUv = vec2(mod(look.x, 4.) + c.x + .5, floor(look.x / 4.) + c.y); vTint = look.z; vAt = at; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  }`;
+const LEAF_F = `uniform sampler2D map; uniform vec2 grid; uniform float lampNear; varying vec2 vUv; varying float vTint, vNear; varying vec3 vAt; ${DUSK}
+  void main() { vec4 c = texture2D(map, vec2(vUv.x, grid.y - 1. - floor(vUv.y) + fract(vUv.y)) / grid); c.a = clamp((c.a - .68) / max(fwidth(c.a), .06) + .5, 0., 1.) * vNear; if (c.a < .02) discard; gl_FragColor = vec4(dusk(c.rgb * vTint, vec3(lampNear)), c.a); }`;
+const SKY_V = `varying vec2 vUv; varying vec3 vDir; void main() { vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, time, rain, lit, centre, reach, lift; varying vec2 vUv; varying vec3 vDir; ${NOISE}
+  void main() {
+    float a = atan(vDir.x, -vDir.z) - centre; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; float r = length(vDir.xz), y = vDir.y / r; vec2 p = vec2(1. - abs(1. - mod(a / reach + .5, 2.)), .5 + lift + y / (reach / ASPECT));
+    // the painting carries on, mirrored, all the way round, and runs out into paper above and below
+    float inside = smoothstep(1., .8, p.y) * smoothstep(-.01, .1, p.y); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside);
+    if (rain > 0.) { vec2 s = vec2(a * 26. + y * 1.6, y * 2.2 + time * 1.9); float col = floor(s.x), f = fract(s.x), l = fract(s.y + hash(vec2(col, 1.)) * 9.); float streak = smoothstep(.16, .0, abs(f - .5)) * smoothstep(.0, .5, l) * smoothstep(.56, .5, l) * step(.45, hash(vec2(col, 4.))); c = mix(c, vec3(.93, .95, .95), streak * .28 * rain); }
+    vec3 night = c * vec3(.4, .46, .6) + vec3(.04, .045, .07); float warm = smoothstep(.13, .32, c.r - c.b) * smoothstep(.5, .85, c.r); night = mix(night, c * vec3(1.06, .9, .66), warm * lit); // lit windows and street lamps stay lit
+    gl_FragColor = vec4(mix(c, night, evening), 1.);
+  }`;
+/* rain on glass: beads that sit and a few that run, drawn as light and dark touches */
+const PANE_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+const PANE_F = `uniform float time, evening, rain, still; varying vec2 vUv; ${NOISE}
+  void main() {
+    vec2 p = vUv; float light = 0., dark = 0.;
+    for (int k = 0; k < 2; k++) { float s = k == 0 ? 11. : 19.; vec2 g = p * s, i = floor(g), f = fract(g) - .5; vec2 o = vec2(hash(i + float(k) * 7.), hash(i + 31.)) - .5; float r = .05 + .11 * hash(i + 5.); vec2 d = f - o * .6; float in_ = smoothstep(r, r * .7, length(d * vec2(1.15, .9))) * step(.52, hash(i + 13.)); light += in_ * smoothstep(-.02, .1, d.y / r * .1 + .03); dark += in_ * smoothstep(0., -.08, d.y); }
+    float c = floor(p.x * 7.), h = hash(vec2(c, 2.)), x = fract(p.x * 7.) - .5 + (noise(vec2(p.y * 3.2, c)) - .5) * .42, t = fract(time * (.035 + .05 * h) + h * 7.), head = 2.4 - t * 3.1, on = step(.35, h); float dy = p.y - head;
+    float trail = on * smoothstep(.055, .0, abs(x)) * smoothstep(0., .06, dy) * smoothstep(1.1, .0, dy) * .6, drop = on * smoothstep(.10, .05, length(vec2(x, dy * 3.2)));
+    float a = clamp(light * .5 + dark * .34 + trail * .42 + drop * .8, 0., 1.) * rain; vec3 col = mix(vec3(.36, .43, .48), vec3(.95, .97, .97), clamp((light + trail + drop) / (light + dark + trail + drop + .001), 0., 1.)); col *= mix(1., .62, evening);
+    float wash = noise(p * 1.7 + 3.) * .07; gl_FragColor = vec4(mix(vec3(.96, .97, .95), col, step(.01, a)), max(a * .8, wash));
+  }`;
+const BEAM_V = `attribute vec2 edge; attribute float phase; varying vec2 vE; varying float vP, vFace; uniform vec3 sun; void main() { vE = edge; vP = phase; vec4 w = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * w; vFace = smoothstep(.3, 1.6, -w.z); }`;
+const BEAM_F = `uniform float time, strength, evening; varying vec2 vE; varying float vP, vFace; ${NOISE} void main() { float a = smoothstep(0., .22, vE.x) * smoothstep(1., .78, vE.x) * pow(1. - vE.y, 1.5) * smoothstep(0., .05, vE.y); a *= .55 + .45 * noise(vec2(vE.x * 5. + vP * 9. + time * .03, vP)); gl_FragColor = vec4(vec3(1., .88, .62) * a * .15 * strength * (1. - evening) * vFace, 1.); }`;
+const GLOW_V = `attribute vec3 at; attribute vec4 warm; uniform float size, time, still; varying vec2 vUv; varying vec4 vWarm; void main() { vUv = position.xy; vWarm = warm; vWarm.a *= 1. - .05 * still * (sin(time * 5.3 + at.x * 9.) + sin(time * 8.1 + at.z * 7.)); vec4 p = viewMatrix * vec4(at, 1.); p.xy += position.xy * size * (.7 + .3 * warm.a); p.z += .12; gl_Position = projectionMatrix * p; }`;
+const GLOW_F = `uniform float evening; varying vec2 vUv; varying vec4 vWarm; void main() { float d = length(vUv); float a = pow(max(0., 1. - d), 2.6); gl_FragColor = vec4(vWarm.rgb * a * min(vWarm.a, 1.5) * mix(.1, .42, evening), 1.); }`;
+const STEAM_V = `attribute vec3 at; attribute float phase; uniform float time; varying vec2 vUv; varying float vP, vNear; void main() { vUv = position.xy + .5; vP = phase; vec4 p = viewMatrix * vec4(at + vec3(0., (position.y + .5) * .22, 0.), 1.); vNear = smoothstep(5., 1.6, -p.z); p.x += position.x * .09; gl_Position = projectionMatrix * p; }`;
+const STEAM_F = `uniform float time, evening; varying vec2 vUv; varying float vP, vNear; ${NOISE} void main() { float y = vUv.y, x = vUv.x - .5 + (noise(vec2(y * 3.4 - time * .5, vP)) - .5) * .7 * y; float a = smoothstep(.17, .0, abs(x)) * smoothstep(0., .15, y) * smoothstep(1., .35, y) * (.35 + .65 * noise(vec2(x * 7., y * 4. - time * .8 + vP))); gl_FragColor = vec4(vec3(1., .98, .94) * mix(1., .75, evening), a * .34 * vNear); }`;
+const MOTE_V = `attribute float phase; uniform float time, px; varying float vA; void main() { vec3 p = position; p += vec3(sin(time * .11 + phase * 9.), sin(time * .07 + phase * 17.) * .7, cos(time * .09 + phase * 5.)) * .35; vec4 v = viewMatrix * vec4(p, 1.); vA = (.4 + .6 * sin(time * .6 + phase * 30.)) * smoothstep(.5, 1.4, -v.z); gl_PointSize = px * (1.4 + phase * 2.) / max(.6, -v.z); gl_Position = projectionMatrix * v; }`;
+const MOTE_F = `uniform float evening, strength; varying float vA; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .93, .74) * smoothstep(.5, .1, d) * max(vA, 0.) * .3 * strength * (1. - evening * .7), 1.); }`;
+
+/** Opens a room on a canvas. `onProgress(0..1)`, `onMove()` runs after every drawn frame. */
+export async function openRoom(canvas, config, { still = false, signal, onProgress = () => {}, onMove = () => {}, onLost = () => {} }) {
+  const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory || 8) < 4 || gl.capabilities.maxTextureSize < 4096, size = small ? 2048 : 4096, dir = config.folder;
+  let done = 0; const parts = 9, tick = (p) => p.then((v) => { onProgress(++done / parts); return v; });
+  const trash = [], keep = (x) => { trash.push(x); return x; }, dispose = () => { trash.forEach((t) => t.dispose()); gl.dispose(); };
+  let R, bin, atlas, maps;
+  try {
+    [R, bin, atlas, ...maps] = await Promise.all([tick(get(`${dir}/room.json`, signal, 'json')), tick(get(`${dir}/room.bin`, signal, 'arrayBuffer')), tick(get('sprigs.json', signal, 'json')), ...[`${dir}/shell-${size}.webp`, `${dir}/stuff-${size}.webp`, `${dir}/shell-lamp.webp`, `${dir}/stuff-lamp.webp`, 'sprigs.webp', `${dir}/view.webp`].map((f) => tick(picture(f, signal, gl)))]);
+  } catch (e) { gl.dispose(); throw e; }
+  maps.forEach(keep); const [shell, stuff, shellLamp, stuffLamp, sprigs, outside] = maps;
+
+  const scene = new Scene(), camera = new PerspectiveCamera(R.arrive.fov, 1, .06, 80), u = { time: { value: 0 }, still: { value: still ? 0 : 1 }, evening: { value: 0 }, flicker: { value: 1 }, seats: { value: new Array(8).fill(0) } };
+  const low = new Vector3(...R.low), span = new Vector3(...R.high).sub(low); scene.background = new Color(0xffffff);
+  const mat = (vertexShader, fragmentShader, uniforms, more = {}) => keep(new ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...u, ...uniforms }, ...more }));
+  const add = (geo, m, order = 0) => { const o = new Mesh(keep(geo), m); o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; };
+
+  for (const [name, map, lamp] of [['shell', shell, shellLamp], ['stuff', stuff, stuffLamp]]) {
+    const { at, corners: n, triangles: t } = R.layers[name], g = new BufferGeometry();
+    g.setAttribute('q', new BufferAttribute(new Uint16Array(bin, at, n * 4), 4)); g.setAttribute('uv', new BufferAttribute(new Uint16Array(bin, at + n * 8, n * 2), 2, true)); g.setIndex(new BufferAttribute(new Uint32Array(bin.slice(at + n * 12, at + n * 12 + t * 12)), 1));
+    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span } }, { side: DoubleSide }));
+  }
+  { // the painted view, on a drum far outside the windows
+    const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1, true);
+    const o = add(g, mat(SKY_V, SKY_F.replace('ASPECT', aspect.toFixed(4)), { map: { value: outside }, mist: { value: hex(config.mist) }, rain: { value: config.rain ? 1 : 0 }, lit: { value: config.lit ?? 0 }, centre: { value: c * RAD }, reach: { value: w * RAD }, lift: { value: config.horizon - .5 } }, { side: DoubleSide, depthWrite: false }), -5);
+    o.onBeforeRender = () => { o.position.copy(camera.position); o.updateMatrixWorld(); o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld); };
+  }
+  const quad = (y0) => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-.5, y0, 0, .5, y0, 0, .5, y0 + 1, 0, -.5, y0 + 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+  if (R.sprigs.length) {
+    const n = R.sprigs.length, at = new Float32Array(n * 3), up = new Float32Array(n * 3), look = new Float32Array(n * 4), g = quad(0);
+    R.sprigs.forEach(([k, x, y, z, a, b, c, s, t, w], i) => { at.set([x, y, z], i * 3); up.set([a, b, c], i * 3); look.set([atlas.kinds.indexOf(R.kinds[k]), s * 1.25, t, w], i * 4); });
+    g.setAttribute('at', new InstancedBufferAttribute(at, 3)); g.setAttribute('up', new InstancedBufferAttribute(up, 3)); g.setAttribute('look', new InstancedBufferAttribute(look, 4)); g.instanceCount = n;
+    add(g, mat(LEAF_V, LEAF_F, { map: { value: sprigs }, grid: { value: new Vector2(4, atlas.rows) }, lampNear: { value: .32 } }, { side: DoubleSide, alphaToCoverage: true }), 1);
+  }
+  if (R.glass.length) {
+    const pos = [], uv = [], ix = [], bp = [], be = [], bf = [], bi = [];
+    for (const [i, q] of R.glass.entries()) {
+      const w = Math.hypot(q[1][0] - q[0][0], q[1][2] - q[0][2]), h = q[2][1] - q[1][1], b = pos.length / 3; q.forEach((p) => pos.push(...p)); uv.push(i * 3.1, 0, i * 3.1 + w, 0, i * 3.1 + w, h, i * 3.1, h); ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      if (!R.sun || !config.beams) continue;
+      // sheets of sunlit air, from each pane down to the floor
+      const s = new Vector3(...R.sun), mid = new Vector3(...q[0]).add(new Vector3(...q[2])).multiplyScalar(.5), centre = low.clone().addScaledVector(span, .5), inward = new Vector3(q[1][0] - q[0][0], 0, q[1][2] - q[0][2]).cross(new Vector3(0, 1, 0)); if (inward.dot(centre.sub(mid)) < 0) inward.negate(); if (inward.dot(s) <= .02) continue;
+      for (let k = 0; k < 5; k++) { const v = (k + .5) / 5, z = bp.length / 3, L = (q[0][1] + h * v) / -s.y; for (const [e, d] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { bp.push(mix(q[0][0], q[1][0], e) + s.x * L * d, (q[0][1] + h * v) + s.y * L * d, mix(q[0][2], q[1][2], e) + s.z * L * d); be.push(e, d); bf.push(i + v); } bi.push(z, z + 1, z + 2, z, z + 2, z + 3); }
+    }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(ix);
+    if (config.rain) add(g, mat(PANE_V, PANE_F, { rain: { value: 1 } }, { side: DoubleSide, transparent: true, depthWrite: false }), 3); else g.dispose();
+    if (bi.length) { const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(bp), 3)); b.setAttribute('edge', new BufferAttribute(new Float32Array(be), 2)); b.setAttribute('phase', new BufferAttribute(new Float32Array(bf), 1)); b.setIndex(bi); add(b, mat(BEAM_V, BEAM_F, { strength: { value: config.beams } }, { side: DoubleSide, transparent: true, depthWrite: false, blending: AdditiveBlending }), 4); }
+  }
+  if (R.lamps.length) {
+    const g = quad(-.5), n = R.lamps.length, at = new Float32Array(n * 3), warm = new Float32Array(n * 4); R.lamps.forEach(([x, y, z, c, k], i) => { at.set([x, y, z], i * 3); const h = hex(c); warm.set([h.r, h.g, h.b, k], i * 4); });
+    g.attributes.position.array.forEach((v, i, a) => { a[i] = v * 2; }); g.setAttribute('at', new InstancedBufferAttribute(at, 3)); g.setAttribute('warm', new InstancedBufferAttribute(warm, 4)); g.instanceCount = n;
+    add(g, mat(GLOW_V, GLOW_F, { size: { value: .62 } }, { transparent: true, depthWrite: false, blending: AdditiveBlending }), 5);
+  }
+  if (R.steam.length && !still) { const g = quad(-.5), n = R.steam.length; g.setAttribute('at', new InstancedBufferAttribute(new Float32Array(R.steam.flat()), 3)); g.setAttribute('phase', new InstancedBufferAttribute(new Float32Array(R.steam.map((_, i) => i * 3.7)), 1)); g.instanceCount = n; add(g, mat(STEAM_V, STEAM_F, {}, { transparent: true, depthWrite: false }), 6); }
+  if (config.beams && !still) {
+    const n = 110, p = new Float32Array(n * 3), f = new Float32Array(n); for (let i = 0; i < n; i++) { p.set([low.x + span.x * Math.random(), .3 + 2.3 * Math.random(), low.z + span.z * Math.random()], i * 3); f[i] = Math.random(); }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('phase', new BufferAttribute(f, 1)); const o = new Points(keep(g), mat(MOTE_V, MOTE_F, { px: { value: 14 }, strength: { value: config.beams * 2 } }, { transparent: true, depthWrite: false, blending: AdditiveBlending })); o.frustumCulled = false; o.renderOrder = 5; scene.add(o);
+  }
+
+  // ---- standing, looking, walking
+  const pose = (v) => { const e = new Vector3(...v.eye), d = new Vector3(...v.look).sub(e); return { eye: e, yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), fov: v.fov }; };
+  const TURN = 115 * RAD, UP = 24 * RAD, DOWN = -34 * RAD;
+  let here = pose(R.arrive), turn = 0, nod = 0, zoom = 1, turnTo = 0, nodTo = 0, zoomTo = 1, lean = [0, 0], leanTo = [0, 0], flight = null, evening = 0, eveningTo = 0, glow = new Array(8).fill(0), glowTo = new Array(8).fill(0), W = 1, H = 1, raf = 0, last = 0, clock = 0, shown = true;
+  const back = pose(R.arrive); back.eye.addScaledVector(new Vector3(Math.sin(back.yaw), 0, Math.cos(back.yaw)), .55); // half a step behind, for coming in
+  const nearest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function fly(to, seconds) {
+    if (still || !seconds) { here = to; turn = nod = turnTo = nodTo = 0; zoom = zoomTo = 1; return Promise.resolve(); }
+    flight?.end(); const from = { eye: here.eye.clone(), yaw: here.yaw + turn, pitch: here.pitch + nod, fov: here.fov * zoom }; turn = nod = turnTo = nodTo = 0; zoom = zoomTo = 1;
+    return new Promise((end) => { flight = { from, to, t: 0, d: seconds, swing: nearest(to.yaw - from.yaw), rise: Math.min(.35, from.eye.distanceTo(to.eye) * .1), end }; });
+  }
+  function frame(now) {
+    raf = 0; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; clock += dt;
+    const k = 1 - Math.exp(-dt * 7), slow = 1 - Math.exp(-dt * 2.2);
+    if (flight) {
+      const f = flight; f.t = Math.min(1, f.t + dt / f.d); const e = ease(f.t), look = ease(clamp(f.t * 1.12, 0, 1));
+      here = { eye: f.from.eye.clone().lerp(f.to.eye, e), yaw: f.from.yaw + f.swing * look, pitch: mix(f.from.pitch, f.to.pitch, look), fov: mix(f.from.fov, f.to.fov, e) }; here.eye.y += Math.sin(Math.PI * e) * f.rise;
+      if (f.t >= 1) { here = f.to; flight = null; f.end(); }
+    }
+    turn += (turnTo - turn) * k; nod += (nodTo - nod) * k; zoom += (zoomTo - zoom) * k; lean = lean.map((v, i) => v + (leanTo[i] - v) * slow); evening += (eveningTo - evening) * (still ? 1 : 1 - Math.exp(-dt * 1.4)); glow = glow.map((v, i) => v + (glowTo[i] - v) * (still ? 1 : 1 - Math.exp(-dt * 5)));
+    const yaw = here.yaw + turn - lean[0] * 5 * RAD, pitch = clamp(here.pitch + nod - lean[1] * 3 * RAD, -55 * RAD, 50 * RAD), tall = clamp(1.25 / camera.aspect, 1, 1.55);
+    camera.position.copy(here.eye); camera.position.x += Math.cos(yaw) * lean[0] * .07; camera.position.z -= Math.sin(yaw) * lean[0] * .07; camera.position.y -= lean[1] * .03;
+    camera.rotation.set(pitch, yaw, 0, 'YXZ'); camera.fov = clamp(here.fov * zoom * (camera.aspect < 1.25 ? Math.min(tall, 1.22) : 1), 18, 82); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    u.time.value = still ? 3 : clock; u.evening.value = evening; u.flicker.value = still ? 1 : 1 + .018 * Math.sin(clock * 6.1) + .012 * Math.sin(clock * 9.7); u.seats.value = glow.map((v) => v * (still ? .8 : .78 + .22 * Math.sin(clock * 2.4)));
+    gl.render(scene, camera); onMove();
+    // a still room is only drawn when something changes
+    const moving = flight || Math.abs(turnTo - turn) + Math.abs(nodTo - nod) + Math.abs(zoomTo - zoom) + Math.abs(leanTo[0] - lean[0]) + Math.abs(leanTo[1] - lean[1]) > 1e-4 || evening !== eveningTo || glow.some((v, i) => Math.abs(v - glowTo[i]) > .001);
+    if (shown && (!still || moving)) wake();
+  }
+  const wake = () => { if (!raf && shown) raf = requestAnimationFrame(frame); };
+  function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt(5.5e6 / (W * H)))); gl.setSize(W, H, false); camera.aspect = W / H; wake(); }
+  const watch = new ResizeObserver(resize), visible = () => { shown = !document.hidden; last = performance.now(); wake(); }, lost = (e) => { e.preventDefault(); cancelAnimationFrame(raf); shown = false; onLost(); };
+  document.addEventListener('visibilitychange', visible); canvas.addEventListener('webglcontextlost', lost); watch.observe(canvas); resize();
+  gl.compile(scene, camera); const v = new Vector3(), ray = new Raycaster(), boxes = R.seats.map((s) => ({ s, box: new Box3(new Vector3(...s.box[0]), new Vector3(...s.box[1])) })), hit = new Vector3();
+
+  return {
+    seats: R.seats, camera,
+    /** the doorway: a step behind the first view, and then in */
+    enter: () => { here = back; wake(); return fly(pose(R.arrive), 2.6); },
+    arrive: () => { const p = fly(pose(R.arrive), 2.2); wake(); return p; },
+    sit: (seat) => { const p = fly(pose(seat), clamp(1.3 + here.eye.distanceTo(new Vector3(...seat.eye)) * .28, 1.6, 3)); wake(); return p; },
+    highlight(n) { glowTo = glowTo.map((_, i) => (i === n ? 1 : 0)); wake(); },
+    light(e, now) { eveningTo = e; if (now) evening = e; wake(); },
+    look(dx, dy) { if (flight) return; const s = camera.fov * RAD / H; turnTo = clamp(turnTo + dx * s, -TURN, TURN); nodTo = clamp(nodTo + dy * s, DOWN - Math.min(0, here.pitch), UP); wake(); },
+    lean(x, y) { if (still) return; leanTo = [clamp(x, -1, 1), clamp(y, -1, 1)]; wake(); },
+    zoom(f) { if (flight) return; zoomTo = clamp(zoomTo * f, .5, 1.18); wake(); },
+    zoomed: () => zoomTo,
+    /** where a point of the room is on the screen; null when it is behind you */
+    place(p) { v.set(...p).applyMatrix4(camera.matrixWorldInverse); if (v.z > -.35) return null; const far = -v.z; v.applyMatrix4(camera.projectionMatrix); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, far }; },
+    /** the seat under a point of the screen */
+    seatAt(x, y) { ray.setFromCamera(new Vector2(x / W * 2 - 1, 1 - y / H * 2), camera); let best = null, d = 1e9; for (const { s, box } of boxes) { if (box.containsPoint(ray.ray.origin)) continue; if (ray.ray.intersectBox(box, hit)) { const q = hit.distanceTo(ray.ray.origin); if (q < d) { d = q; best = s; } } } return best; },
+    close() { shown = false; cancelAnimationFrame(raf); watch.disconnect(); document.removeEventListener('visibilitychange', visible); canvas.removeEventListener('webglcontextlost', lost); flight?.end(); flight = null; scene.clear(); dispose(); },
+  };
+}
+// painted colours are used as they are, without conversion to light
+const hex = (s) => { const n = parseInt(s.slice(1), 16), c = new Color(); c.r = (n >> 16) / 255; c.g = (n >> 8 & 255) / 255; c.b = (n & 255) / 255; return c; };

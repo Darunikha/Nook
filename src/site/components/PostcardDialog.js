@@ -1,6 +1,7 @@
 import { art, esc } from '../lib.js';
 import { cafeBySlug } from '../data/cafes.js';
 import { isFavourite, toggleFavourite } from '../data/favourites.js';
+import { enterHref } from '../data/interiors.js';
 import { Stamp } from './Stamp.js';
 
 export const HeartButton = (cafe, className = '') => `<button type="button" class="heart ${className}" data-favourite="${cafe.slug}" aria-pressed="${isFavourite(cafe.slug)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C6 16.200 3.300 12.800 3.400 9c.1-5 6.600-6.400 8.600-1.700C14 2.600 20.500 4 20.600 9c.1 3.800-2.600 7.200-8.600 11.300z"/></svg><span>${isFavourite(cafe.slug) ? 'Saved' : 'Save café'}</span></button>`;
@@ -15,7 +16,7 @@ const back = (cafe) => `<button type="button" class="shut" aria-label="Put the p
     <div class="top"><div><h2 id="postcardTitle">${esc(cafe.name)}</h2><p class="place">${esc(cafe.city)}, ${esc(cafe.country)}</p></div>${Stamp(cafe)}</div>
     <p class="note">${esc(cafe.note)}</p>
     ${Facts(cafe)}
-    <div class="doors"><a class="button" href="#/cafe/${cafe.slug}">Enter Café</a>${HeartButton(cafe)}</div>
+    <div class="doors"><a class="button" href="${enterHref(cafe.slug)}">Enter Café</a>${HeartButton(cafe)}</div>
     <p class="elsewhere"><a href="#/explore/on-the-map/${cafe.slug}">Show it on the map</a></p>
     ${Imagined(cafe)}
   </div>`;

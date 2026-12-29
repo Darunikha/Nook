@@ -1,0 +1,80 @@
+/* Inside a café: the room fills the window, and a few slips of paper lie on top of it. */
+.is-indoors, .is-indoors body { overflow: hidden; }
+.is-indoors #nav, .is-indoors #footer { display: none; }
+.indoors { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--nook-cream); isolation: isolate; }
+.indoors canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.indoors canvas.over { cursor: pointer; }
+.indoors.turning canvas { cursor: grabbing; }
+.indoors canvas:focus-visible { outline: 3px solid var(--nook-mustard); outline-offset: -6px; }
+/* the paper shows at the edges of the picture and gives it its grain */
+.indoors::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--nook-grain); opacity: .38; mix-blend-mode: multiply; }
+
+/* outside the door */
+.threshold { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 18px; background: var(--nook-grain), var(--nook-paper); transition: opacity .9s ease; }
+.threshold .front { height: min(72svh, 116vw); aspect-ratio: 4 / 5; transform-origin: var(--dx) var(--dy); animation: approach 7s cubic-bezier(.2, .5, .3, 1) both; mix-blend-mode: multiply; }
+.threshold img { width: 100%; height: 100%; object-fit: contain; transform-origin: var(--dx) var(--dy); transition: scale 1.25s cubic-bezier(.6, 0, .9, .6); }
+@keyframes approach { from { scale: .94; } to { scale: 1.06; } }
+.opening { display: grid; justify-items: center; gap: 10px; font: 22px/1.2 var(--nook-serif); color: var(--nook-coffee); transition: opacity .3s; }
+.opening i { width: 170px; height: 3px; border-radius: 2px; background: rgba(118, 87, 70, .2); overflow: hidden; }
+.opening b { display: block; height: 100%; background: var(--nook-terracotta); transform-origin: left; scale: 0 1; transition: scale .4s; }
+[data-state="entering"] .threshold img { scale: 5.5; }
+[data-state="entering"] .opening, [data-state="shut"] .opening { opacity: 0; }
+[data-state="looking"] .threshold, [data-state="seat"] .threshold { opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s .9s; }
+[data-state="looking"] .threshold img, [data-state="seat"] .threshold img { scale: 6.4; }
+
+/* the few things that are always there */
+.indoors header { position: absolute; z-index: 5; inset: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; padding: 18px clamp(14px, 2.4vw, 32px); pointer-events: none; }
+.indoors header > * { pointer-events: auto; }
+.leave, .air, .sign { background: var(--nook-grain), rgba(255, 249, 239, .93); border-radius: 3px; box-shadow: 0 2px 10px rgba(69, 58, 50, .16); }
+.leave, .air { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px 8px 11px; border: 0; color: var(--nook-text); font: 600 15.5px/1.2 var(--nook-sans); text-decoration: none; cursor: pointer; }
+.leave { justify-self: start; }
+.air { justify-self: end; }
+.leave:hover, .air:hover { background: var(--nook-paper); }
+.leave svg, .air svg { width: 22px; height: 22px; fill: none; stroke: var(--nook-coffee); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sign { padding: 9px 26px 11px; text-align: center; rotate: -.6deg; }
+.sign h1 { font: 28px/1.05 var(--nook-serif); }
+.sign p { margin-top: 3px; font-size: 14.5px; line-height: 1.25; color: var(--nook-coffee); }
+
+/* paper tags hanging over the seats */
+.tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; cursor: pointer; }
+.tag.on { opacity: 1; visibility: visible; transition: opacity .35s; pointer-events: auto; }
+.tag span { position: absolute; left: 0; bottom: 6px; translate: -50% 0; scale: var(--far, 1); transform-origin: bottom; padding: 7px 14px 8px; border-radius: 3px; background: var(--nook-paper); color: var(--nook-text); font: 17px/1.15 var(--nook-serif); white-space: nowrap; box-shadow: 0 2px 8px rgba(69, 58, 50, .24); transition: background .2s; }
+.tag span::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 14px; background: var(--nook-coffee); opacity: .7; }
+.tag:hover span { background: #f4e3b8; }
+
+/* choosing a corner */
+.corner { position: absolute; z-index: 5; inset-inline: 0; bottom: max(20px, env(safe-area-inset-bottom)); margin-inline: auto; width: fit-content; background: var(--nook-grain), rgba(255, 249, 239, .95); border-radius: 4px; box-shadow: 0 4px 22px rgba(69, 58, 50, .22); animation: laid .5s cubic-bezier(.2, .7, .3, 1) both; }
+.corner[hidden], .hint[hidden], .air[hidden] { display: none; }
+@keyframes laid { from { opacity: 0; transform: translateY(14px); } }
+.choices { display: flex; align-items: center; gap: 18px; max-width: calc(100vw - 28px); padding: 8px 10px 8px 22px; }
+.choices h2 { flex: none; font: 22px/1.1 var(--nook-serif); }
+.choices ul { display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.choices li + li { border-left: 1px solid var(--nook-rule); }
+.choices button { display: grid; gap: 3px; min-height: 48px; align-content: center; padding: 6px 16px; border: 0; border-radius: 3px; background: none; color: var(--nook-text); text-align: left; white-space: nowrap; cursor: pointer; }
+.choices button:hover { background: rgba(214, 182, 109, .26); }
+.choices b { font: 700 15px/1.2 var(--nook-sans); }
+.choices small { font: 13.5px/1.2 var(--nook-sans); color: var(--nook-coffee); }
+.card { width: min(440px, 100vw - 28px); padding: 20px 26px 24px; }
+.card h2 { font: 30px/1.1 var(--nook-serif); outline: none; }
+.card p { margin-top: 8px; font-size: 16.5px; line-height: 1.45; }
+.card .kind { margin: 0 0 4px; font-size: 14.5px; color: var(--nook-coffee); }
+.card .doors { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.card .button { padding: 12px 22px; }
+.hint { position: absolute; z-index: 3; left: 50%; bottom: 104px; translate: -50% 0; padding: 6px 16px; border-radius: 20px; background: rgba(69, 58, 50, .62); color: var(--nook-paper); font-size: 14.5px; pointer-events: none; animation: hinted 6s both; }
+@keyframes hinted { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+/* with room to spare the card moves aside, so the view is not behind it */
+@media (min-width: 900px) { .card { margin-inline: clamp(20px, 3vw, 48px) auto; } }
+@media (max-width: 760px) {
+  .indoors header { grid-template-columns: auto 1fr auto; padding: 10px; gap: 8px; }
+  .leave span, .air span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .leave, .air { padding: 8px 11px; }
+  .sign { justify-self: center; padding: 6px 16px 8px; }
+  .sign h1 { font-size: 22px; }
+  .choices { display: block; padding: 12px 6px 8px; width: calc(100vw - 20px); max-width: none; }
+  .choices h2 { padding: 0 14px 6px; }
+  .card { padding: 16px 20px 20px; }
+  .hint { bottom: 138px; }
+}
+@media (max-height: 480px) { .card { width: 330px; max-height: calc(100svh - 84px); margin-inline: 12px auto; overflow: auto; padding: 14px 18px; } .card p { font-size: 15px; } .card .button { padding: 10px 16px; } .card h2 { font-size: 24px; } .choices h2 { display: none; } }
+@media (prefers-reduced-motion: reduce) { .threshold .front, .corner, .hint { animation: none; } .threshold, .threshold img { transition: none !important; } [data-state] .threshold img { scale: 1 !important; } }
