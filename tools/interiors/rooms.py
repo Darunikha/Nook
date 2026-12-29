@@ -23,6 +23,11 @@ for i in range(len(views)):
     for L in ('stuff', 'shell') if i < 4 else ('stuff',):   # the bare room is only needed where furniture hides it, so four wide views do
         n = f'{NAME}_{L}{i}'
         if n != first: J.append(dict(name=n, prompt=P2, refs=[f'{W}/guide/{L}{i}.png', SW], refpx=[960, 416], w=1248, h=832, seed=5))
+# close to a table the bench's red tends to run into the wood
+if NAME == 'komorebi':
+    for j in J:
+        if j['name'][-6:] in ('stuff5', 'stuff6'): j['prompt'] = j['prompt'].replace('deep red bench, dark wooden tables and chairs', 'every table top, counter and shelf in dark walnut brown wood with fine painted grain, no red wood, dark wooden chairs')
+        if j['name'].endswith('stuff6'): j['prompt'] = j['prompt'].replace('no red wood, dark wooden chairs', 'no red wood; an empty counter top with only two cups, a small board and a vase, and no chair or stool in sight'); j['seed'] = 9
 # where a view is mostly garden it takes its colours from the painted garden instead
 GARDEN = dict(komorebi={7: 1, 8: 1}).get(NAME, {})
 for j in J[1:]:

@@ -1,5 +1,5 @@
 """python inked.py <paintings folder> > jobs.json: goes over the painted leaves, flowers and window views with the pen of the exterior paintings.
-Run after sprigs.py and view.py; needs <café>_style.png from rooms.py. Then: sprigs.py <paintings> <art> leaf=ink_leaf:1 ... and view.py for ink_view_<café>."""
+Run after sprigs.py and view.py; needs <café>_style.png from rooms.py. Then: sprigs.py <paintings> <art> leaf=ink_leaf:1:.26 fern=ink_fern:1:.36 ivy=ink_ivy:1:.32 geranium=ink_geranium:1:.3 peony=ink_peony:1:.22 rose=ink_rose:1:.24 white=ink_white:1:.24 lilac=ink_lilac:1:.24 blossom=ink_blossom:1:.22 bamboo=ink_bamboo:1:.3 maple=ink_maple:1:.36 moss=ink_moss:1:.36 and view.py for ink_view_<café>."""
 import json, os, sys
 from PIL import Image
 OUT = sys.argv[1]; ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/art/cafes'); J = []

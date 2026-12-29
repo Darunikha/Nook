@@ -6,6 +6,7 @@
      beams      how strongly the sun shows in the air
      rain       true if it rains outside
      lit        how much the warm lights painted outside (shop windows, street lamps) keep glowing after dark, 0 to 1
+     fire       where a fire burns: x, y, z, then how wide and how tall, in metres
      mist       the paper colour far away
      view       which way the painted view outside is centred, and how wide it reaches, in degrees (0 is north, 90 is east)
      horizon    how far up that painting eye level is, from 0 at its foot to 1 at its top */
@@ -19,7 +20,7 @@ export const INTERIORS = {
     light: [{ name: 'Soft daylight', evening: 0 }, { name: 'Lantern light', evening: 1 }],
   },
   'rain-and-pages': {
-    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, mist: '#c9d0d0', view: [0, 100], horizon: .29,
+    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#c9d0d0', view: [0, 100], horizon: .29,
     light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
   },
 };

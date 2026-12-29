@@ -12,6 +12,10 @@ def back(z, a, b, f, t, y):
     z = dict(z); mid = z['co'][z['lv'][z['tri']]].mean(1); on = np.argmin(np.abs(mid - [(a + b) / 2, y, (f + t) / 2]).sum(1)); n, m = len(z['co']), len(z['lv']); k = np.array([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
     z['co'] = np.concatenate([z['co'], np.array([(a, y, f), (b, y, f), (b, y, t), (a, y, t)], z['co'].dtype)]); z['lv'] = np.concatenate([z['lv'], (n + k).astype(z['lv'].dtype)]); z['uv'] = np.concatenate([z['uv'], np.repeat(z['uv'][z['tri'][on]].mean(0)[None], 12, 0).astype(z['uv'].dtype)])
     z['tri'] = np.concatenate([z['tri'], (m + np.arange(12)).reshape(4, 3).astype(z['tri'].dtype)]); z['seat'] = np.concatenate([z['seat'], np.zeros(4, z['seat'].dtype)]); return z
+# modelled flames give way to the painted fire the page draws there: (left, right, front, back, above)
+HEARTH = {'rain': (3.15, 3.65, .1, .31, .285)}
+if sys.argv[1] in HEARTH:
+    a, b, c, d, e = HEARTH[sys.argv[1]]; z = dict(L['shell']); m = z['co'][z['lv'][z['tri']]].mean(1); on = ~((m[:, 0] > a) & (m[:, 0] < b) & (m[:, 1] > c) & (m[:, 1] < d) & (m[:, 2] > e) & (m[:, 2] < .6)); z['tri'] = z['tri'][on]; z['seat'] = z['seat'][on]; L['shell'] = z
 for args in BACKING.get(sys.argv[1], []): L['shell'] = back(L['shell'], *args)
 for n, z in L.items():
     tri = z['tri']; p = z['co'][z['lv']][tri.ravel()]; p = np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1); q = np.round((p - lo) / (hi - lo) * 65535).astype('u2'); uv = np.round(np.clip(z['uv'][tri.ravel()], 0, 1) * 65535).astype('u2'); se = np.repeat(z['seat'], 3).astype('u2'); v = np.concatenate([q, se[:, None], uv], 1); u, inv = np.unique(v, axis=0, return_inverse=True)
@@ -24,5 +28,5 @@ seats = [dict(id=s['id'], n=s['n'], name=s['name'], kind=s['kind'], note=s['note
 json.dump(dict(low=[round(float(c), 4) for c in lo], high=[round(float(c), 4) for c in hi], layers=meta, kinds=kinds, sprigs=sp, lamps=[[*r3(p), w, k] for p, w, k, r in T['lights']], glass=[[r3(p) for p in g] for g in T['glass']], steam=[r3(p) for p in T['steam']], sun=r3(T['sun']) if T['sun'] else None, arrive=look(T['arrive']), seats=seats), open(f'{OUT}/room.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
 for n in L:
     im = Image.open(f'{W}/{n}_paint.png').convert('RGB'); im.resize((4096, 4096), Image.LANCZOS).save(f'{OUT}/{n}-4096.webp', quality=84, method=6); im.resize((2048, 2048), Image.LANCZOS).save(f'{OUT}/{n}-2048.webp', quality=84, method=6)
-    if os.path.exists(f'{W}/{n}_lamp.png'): lamp = np.asarray(Image.open(f'{W}/{n}_lamp.png').convert('RGB').filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.5)).resize((1024, 1024), Image.LANCZOS)) * GAIN.get(sys.argv[1], 1); lamp = np.maximum(lamp, np.asarray(Image.open(f'{W}/{n}_glow.png').convert('RGB')).astype(int) * 1.15) if os.path.exists(f'{W}/{n}_glow.png') else lamp; Image.fromarray(lamp.clip(0, 255).astype('u1')).save(f'{OUT}/{n}-lamp.webp', quality=80, method=6)
+    if os.path.exists(f'{W}/{n}_lamp.png'): lamp = np.asarray(Image.open(f'{W}/{n}_lamp.png').convert('RGB').filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.5)).resize((1024, 1024), Image.LANCZOS)) * GAIN.get(sys.argv[1], 1); lamp = np.maximum(lamp, np.asarray(Image.open(f'{W}/{n}_glow.png').convert('RGB').resize((1024, 1024), Image.LANCZOS)).astype(int) * 1.15) if os.path.exists(f'{W}/{n}_glow.png') else lamp; Image.fromarray(lamp.clip(0, 255).astype('u1')).save(f'{OUT}/{n}-lamp.webp', quality=80, method=6)
 print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in os.listdir(OUT)}, 'KB', meta)

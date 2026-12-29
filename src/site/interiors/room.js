@@ -1,7 +1,7 @@
 /* A painted room you can stand in. The geometry is real; its surfaces carry a watercolour painted from many viewpoints and laid
    back on to them (tools/interiors), so the light and shade are already in the paint and nothing here needs a lamp.
    This file only draws and moves: it knows nothing about cafés, pages or storage. */
-import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, DoubleSide, AdditiveBlending, CylinderGeometry } from 'three';
+import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, DoubleSide, AdditiveBlending, CylinderGeometry, PlaneGeometry } from 'three';
 import { inkPass } from './ink.js';
 
 const files = import.meta.glob('../../art/cafes/**/*.{webp,bin,json}', { query: '?url', import: 'default', eager: true });
@@ -42,7 +42,7 @@ const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, 
   void main() {
     float a = atan(vDir.x, -vDir.z) - centre; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; float r = length(vDir.xz), y = vDir.y / r; vec2 p = vec2(1. - abs(1. - mod(a / reach + .5, 2.)), .5 + lift + y / (reach / ASPECT));
     // the painting carries on, mirrored, all the way round, and runs out into paper above and below
-    float inside = smoothstep(1., .8, p.y) * smoothstep(-.01, .1, p.y); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside);
+    float inside = smoothstep(1., .8, p.y) * smoothstep(-.01, .1, p.y); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside); c = mix(c, mist, .24 * inside * (1. - evening)); // the air between
     if (rain > 0.) { vec2 s = vec2(a * 26. + y * 1.6, y * 2.2 + time * 1.9); float col = floor(s.x), f = fract(s.x), l = fract(s.y + hash(vec2(col, 1.)) * 9.); float streak = smoothstep(.16, .0, abs(f - .5)) * smoothstep(.0, .5, l) * smoothstep(.56, .5, l) * step(.45, hash(vec2(col, 4.))); c = mix(c, vec3(.93, .95, .95), streak * .28 * rain); }
     vec3 night = c * vec3(.4, .46, .6) + vec3(.04, .045, .07); float warm = smoothstep(.13, .32, c.r - c.b) * smoothstep(.5, .85, c.r); night = mix(night, c * vec3(1.06, .9, .66), warm * lit); // lit windows and street lamps stay lit
     gl_FragColor = vec4(mix(c, night, evening), 1.);
@@ -62,6 +62,15 @@ const BEAM_V = `attribute vec2 edge; attribute float phase; varying vec2 vE; var
 const BEAM_F = `uniform float time, strength, evening; varying vec2 vE; varying float vP, vFace; ${NOISE} void main() { float a = smoothstep(0., .22, vE.x) * smoothstep(1., .78, vE.x) * pow(1. - vE.y, 1.5) * smoothstep(0., .05, vE.y); a *= .55 + .45 * noise(vec2(vE.x * 5. + vP * 9. + time * .03, vP)); gl_FragColor = vec4(vec3(1., .88, .62) * a * .15 * strength * (1. - evening) * vFace, 1.); }`;
 const GLOW_V = `attribute vec3 at; attribute vec4 warm; uniform float size, time, still; varying vec2 vUv; varying vec4 vWarm; void main() { vUv = position.xy; vWarm = warm; vWarm.a *= 1. - .05 * still * (sin(time * 5.3 + at.x * 9.) + sin(time * 8.1 + at.z * 7.)); vec4 p = viewMatrix * vec4(at, 1.); p.xy += position.xy * size * (.7 + .3 * warm.a); p.z += .12; gl_Position = projectionMatrix * p; }`;
 const GLOW_F = `uniform float evening; varying vec2 vUv; varying vec4 vWarm; void main() { float d = length(vUv); float a = pow(max(0., 1. - d), 2.6); gl_FragColor = vec4(vWarm.rgb * a * min(vWarm.a, 1.5) * mix(.1, .42, evening), 1.); }`;
+/* a painted fire: three tongues of wash, pale at the heart, that lean and lick; the pen outlines them like everything else */
+const FIRE_V = `uniform vec3 hearth; uniform vec2 broad; varying vec2 vUv; void main() { vUv = uv; vec3 r = normalize(cross(vec3(0., 1., 0.), vec3(cameraPosition.x - hearth.x, 0., cameraPosition.z - hearth.z))); gl_Position = projectionMatrix * viewMatrix * vec4(hearth + r * position.x * broad.x + vec3(0., (position.y + .5) * broad.y, 0.), 1.); }`;
+const FIRE_F = `uniform float time, still; varying vec2 vUv; ${NOISE}
+  float tongue(vec2 p, float x, float w, float h, float n) { float t = time * still, y = p.y / (h * (.9 + .1 * sin(t * (3.1 + n) + n * 5.))); if (y > 1.) return -1.; float sway = (noise(vec2(y * 2.4 - t * 1.5, n * 9.)) - .5) * .34 * y + sin(y * 4. + n * 2.) * .05 * y; return (w * (1. - y) * pow(y + .12, .45) * 1.5 - abs(p.x - x - sway)) / w; }
+  void main() {
+    vec2 p = vec2(vUv.x - .5, vUv.y); float a = max(max(tongue(p, 0., .17, .98, 1.), tongue(p, -.2, .13, .66, 2.)), max(tongue(p, .2, .13, .74, 3.), tongue(p, .07, .11, .5, 4.))); if (a < 0.) discard;
+    a += (noise(vUv * 9. - vec2(0., time * still * 1.2)) - .5) * .22; vec3 c = mix(vec3(.80, .30, .13), vec3(.94, .52, .18), smoothstep(.05, .25, a)); c = mix(c, vec3(.99, .76, .34), smoothstep(.28, .42, a)); c = mix(c, vec3(1., .93, .70), smoothstep(.52, .72, a));
+    gl_FragColor = vec4(c, 1.);
+  }`;
 const STEAM_V = `attribute vec3 at; attribute float phase; uniform float time; varying vec2 vUv; varying float vP, vNear; void main() { vUv = position.xy + .5; vP = phase; vec4 p = viewMatrix * vec4(at + vec3(0., (position.y + .5) * .22, 0.), 1.); vNear = smoothstep(5., 1.6, -p.z); p.x += position.x * .09; gl_Position = projectionMatrix * p; }`;
 const STEAM_F = `uniform float time, evening; varying vec2 vUv; varying float vP, vNear; ${NOISE} void main() { float y = vUv.y, x = vUv.x - .5 + (noise(vec2(y * 3.4 - time * .5, vP)) - .5) * .7 * y; float a = smoothstep(.17, .0, abs(x)) * smoothstep(0., .15, y) * smoothstep(1., .35, y) * (.35 + .65 * noise(vec2(x * 7., y * 4. - time * .8 + vP))); gl_FragColor = vec4(vec3(1., .98, .94) * mix(1., .75, evening), a * .34 * vNear); }`;
 const MOTE_V = `attribute float phase; uniform float time, px; varying float vA; void main() { vec3 p = position; p += vec3(sin(time * .11 + phase * 9.), sin(time * .07 + phase * 17.) * .7, cos(time * .09 + phase * 5.)) * .35; vec4 v = viewMatrix * vec4(p, 1.); vA = (.4 + .6 * sin(time * .6 + phase * 30.)) * smoothstep(.5, 1.4, -v.z); gl_PointSize = px * (1.4 + phase * 2.) / max(.6, -v.z); gl_Position = projectionMatrix * v; }`;
@@ -99,7 +108,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     const n = R.sprigs.length, at = new Float32Array(n * 3), up = new Float32Array(n * 3), look = new Float32Array(n * 4), g = quad(0);
     R.sprigs.forEach(([k, x, y, z, a, b, c, s, t, w], i) => { at.set([x, y, z], i * 3); up.set([a, b, c], i * 3); look.set([atlas.kinds.indexOf(R.kinds[k]), s * 1.25, t, w], i * 4); });
     g.setAttribute('at', new InstancedBufferAttribute(at, 3)); g.setAttribute('up', new InstancedBufferAttribute(up, 3)); g.setAttribute('look', new InstancedBufferAttribute(look, 4)); g.instanceCount = n;
-    add(g, mat(LEAF_V, LEAF_F, { map: { value: sprigs }, grid: { value: new Vector2(4, atlas.rows) }, lampNear: { value: .32 } }, { side: DoubleSide, alphaToCoverage: true }), 1);
+    add(g, mat(LEAF_V, LEAF_F, { map: { value: sprigs }, grid: { value: new Vector2(4, atlas.rows) }, lampNear: { value: .62 } }, { side: DoubleSide, alphaToCoverage: true }), 1);
   }
   if (R.glass.length) {
     const pos = [], uv = [], ix = [], bp = [], be = [], bf = [], bi = [];
@@ -119,6 +128,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     g.attributes.position.array.forEach((v, i, a) => { a[i] = v * 2; }); g.setAttribute('at', new InstancedBufferAttribute(at, 3)); g.setAttribute('warm', new InstancedBufferAttribute(warm, 4)); g.instanceCount = n;
     add(g, mat(GLOW_V, GLOW_F, { size: { value: .62 } }, { transparent: true, depthWrite: false, blending: AdditiveBlending }), 5);
   }
+  if (config.fire) { const [x, y, z, w, h] = config.fire; add(new PlaneGeometry(1, 1), mat(FIRE_V, FIRE_F, { hearth: { value: new Vector3(x, y, z) }, broad: { value: new Vector2(w, h) } }, { side: DoubleSide }), 1); }
   if (R.steam.length && !still) { const g = quad(-.5), n = R.steam.length; g.setAttribute('at', new InstancedBufferAttribute(new Float32Array(R.steam.flat()), 3)); g.setAttribute('phase', new InstancedBufferAttribute(new Float32Array(R.steam.map((_, i) => i * 3.7)), 1)); g.instanceCount = n; add(g, mat(STEAM_V, STEAM_F, {}, { transparent: true, depthWrite: false }), 6); }
   if (config.beams && !still) {
     const n = 110, p = new Float32Array(n * 3), f = new Float32Array(n); for (let i = 0; i < n; i++) { p.set([low.x + span.x * Math.random(), .3 + 2.3 * Math.random(), low.z + span.z * Math.random()], i * 3); f[i] = Math.random(); }
@@ -128,7 +138,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   // ---- standing, looking, walking
   const pose = (v) => { const e = new Vector3(...v.eye), d = new Vector3(...v.look).sub(e); return { eye: e, yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), fov: v.fov }; };
   const TURN = 115 * RAD, UP = 24 * RAD, DOWN = -34 * RAD;
-  let here = pose(R.arrive), turn = 0, nod = 0, zoom = 1, turnTo = 0, nodTo = 0, zoomTo = 1, lean = [0, 0], leanTo = [0, 0], flight = null, evening = 0, eveningTo = 0, glow = new Array(8).fill(0), glowTo = new Array(8).fill(0), W = 1, H = 1, raf = 0, last = 0, clock = 0, shown = true;
+  let here = pose(R.arrive), turn = 0, nod = 0, zoom = 1, turnTo = 0, nodTo = 0, zoomTo = 1, lean = [0, 0], leanTo = [0, 0], flight = null, evening = 0, eveningTo = 0, glow = new Array(8).fill(0), glowTo = new Array(8).fill(0), W = 1, H = 1, raf = 0, last = 0, clock = 0, shown = true, pace = 16, drawn = 0, fine = 1;
   const back = pose(R.arrive); back.eye.addScaledVector(new Vector3(Math.sin(back.yaw), 0, Math.cos(back.yaw)), .55); // half a step behind, for coming in
   const nearest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function fly(to, seconds) {
@@ -137,7 +147,9 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     return new Promise((end) => { flight = { from, to, t: 0, d: seconds, swing: nearest(to.yaw - from.yaw), rise: Math.min(.35, from.eye.distanceTo(to.eye) * .1), end }; });
   }
   function frame(now) {
-    raf = 0; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; clock += dt;
+    raf = 0; const gap = now - last, dt = Math.min(.05, gap / 1000 || .016); last = now; clock += dt;
+    // on a slower machine, draw a little smaller rather than stutter
+    if (gap > 4 && gap < 120) { pace += (gap - pace) * .05; if (++drawn > 60 && pace > 28 && fine > .8) { fine *= .86; drawn = 0; pace = 16; resize(); } }
     const k = 1 - Math.exp(-dt * 7), slow = 1 - Math.exp(-dt * 2.2);
     if (flight) {
       const f = flight; f.t = Math.min(1, f.t + dt / f.d); const e = ease(f.t), look = ease(clamp(f.t * 1.12, 0, 1));
@@ -155,7 +167,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     if (shown && (!still || moving)) wake();
   }
   const wake = () => { if (!raf && shown) raf = requestAnimationFrame(frame); };
-  function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt(4.2e6 / (W * H)))); gl.setSize(W, H, false); ink.size(canvas.width, canvas.height, gl.getPixelRatio()); camera.aspect = W / H; wake(); }
+  function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt(4.2e6 / (W * H))) * fine); gl.setSize(W, H, false); ink.size(canvas.width, canvas.height, gl.getPixelRatio()); camera.aspect = W / H; wake(); }
   const watch = new ResizeObserver(resize), visible = () => { shown = !document.hidden; last = performance.now(); wake(); }, lost = (e) => { e.preventDefault(); cancelAnimationFrame(raf); shown = false; onLost(); };
   document.addEventListener('visibilitychange', visible); canvas.addEventListener('webglcontextlost', lost); watch.observe(canvas); resize();
   gl.compile(scene, camera); const v = new Vector3(), ray = new Raycaster(), boxes = R.seats.map((s) => ({ s, box: new Box3(new Vector3(...s.box[0]), new Vector3(...s.box[1])) })), hit = new Vector3();
