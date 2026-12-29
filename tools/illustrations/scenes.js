@@ -215,24 +215,8 @@ function seat() {
   finish(34);
 }
 
-// a row of rooftops along the foot of the page
-function rooftops() {
-  const cols = [['#e9a78c', '#d98472'], ['#f0c98a', '#e2a65e'], ['#b7c39a', '#93a77d'], ['#e8b9ae', '#d1908a'], ['#f3dfba', '#e5c08e'], ['#a9bfc0', '#84a1a5'], ['#dba270', '#c0794f']];
-  let x = -20, i = 0;
-  while (x < 2420) {
-    const w = rr(120, 200), h = rr(150, 250), y = 380 - h, [a, b] = cols[i % 7], kind = i % 3; i++;
-    wash(box(x, y, w, h), a, { b, over: true, fleck: .05 });
-    if (kind === 0) { wash(poly(x - 12, y, x + w / 2, y - 66, x + w + 12, y), '#bb6241', { b: '#97503a', over: true, k: 1.05 }); ink([[x - 12, y], [x + w / 2, y - 66], [x + w + 12, y], [x - 12, y]], { w: 2.2 }); }
-    else { const q = kind === 1 ? '#7d899c' : '#c0704b'; wash(poly(x - 12, y, x + 20, y - 46, x + w - 20, y - 46, x + w + 12, y), q, { over: true, k: 1.05 }); ink([[x - 12, y], [x + 20, y - 46], [x + w - 20, y - 46], [x + w + 12, y], [x - 12, y]], { w: 2.2 }); wash(box(x + w * .66, y - 76, 22, 40), '#b57f66', { over: true }); R(x + w * .66, y - 76, 22, 40, { w: 1.7 }); }
-    L(x, y, x, 380, { w: 2 }); L(x + w, y, x + w, 380, { w: 2 }); shade(box(x, y, w, 12), .5);
-    const n = w > 160 ? 3 : 2; for (let r = 0; r < 2; r++) for (let c = 0; c < n; c++) { const X = x + w * (c + .5) / n - 13, Y = y + 28 + r * 74; if (Y > 320) continue; const lit = rnd() < .45; wash(box(X, Y, 26, 42), lit ? '#ffd987' : '#6d7a88', { b: lit ? '#f2ae5e' : '#8d9a9d', over: true }); R(X, Y, 26, 42, { w: 1.8 }); L(X + 13, Y, X + 13, Y + 42, { w: 1.2 }); if (rnd() < .6) { leaves([[X + 13, Y + 46, 20, 7]], { size: 5 }); flowers([[X + 13, Y + 43, 18, 6]], ...(rnd() < .5 ? PINKS : GERANIUM), { size: 5 }); } }
-    x += w + 2;
-  }
-  leaves(range(16, (k) => [k * 160 + rr(-30, 30), 374, rr(50, 90), rr(24, 44)]), { size: 9 }); flowers(range(9, (k) => [k * 280 + 80, 366, 50, 24]), ...PINKS, { size: 7 });
-}
-
 const SCENES = {
   paris: { w: 1000, h: 1250, seed: 11, paint: paris }, kyoto: { w: 1000, h: 1250, seed: 23, paint: kyoto }, edinburgh: { w: 1000, h: 1250, seed: 37, paint: edinburgh },
   tuscany: { w: 1500, h: 1000, seed: 41, paint: tuscany }, naxos: { w: 1500, h: 1000, seed: 53, paint: naxos },
-  seat: { w: 1100, h: 800, seed: 61, paint: seat }, rooftops: { w: 2400, h: 400, seed: 71, paint: rooftops },
+  seat: { w: 1100, h: 800, seed: 61, paint: seat },
 };

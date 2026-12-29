@@ -188,8 +188,8 @@ main:focus { outline: none; }
 .site-footer li a { display: block; padding: 6px 0; color: inherit; font-weight: 600; font-size: 16px; text-decoration: none; }
 .site-footer li a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .site-footer .bye { justify-self: end; font: 500 27px/1.2 var(--nook-hand); color: var(--nook-coffee); }
-.rooftops { margin-top: 28px; overflow: hidden; }
-.rooftops img { width: 100%; min-width: 1200px; max-width: none; }
+.rooftops { margin-top: 28px; padding-bottom: 18px; overflow: hidden; display: flex; justify-content: center; }
+.rooftops img { flex: none; width: 100%; min-width: 1200px; max-width: 2048px; height: auto; mix-blend-mode: multiply; }
 @media (max-width: 760px) { .site-footer .wrap { grid-template-columns: 1fr; } .site-footer .bye { justify-self: start; } .rooftops img { min-width: 900px; } }
 
 @media (prefers-reduced-motion: reduce) {

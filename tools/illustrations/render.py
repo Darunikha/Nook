@@ -13,7 +13,7 @@ from PIL import Image, ImageFilter
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parents[1] / "src" / "art"
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-SIZES = {"seat": (1100, 800), "rooftops": (2400, 400)}   # the cafés themselves are painted by cafes/, not here
+SIZES = {"seat": (1100, 800)}   # the cafés are painted by cafes/, and the street in the footer (rooftops) in the same way
 # landmarks for the world map: kept as plain sheets, world/2_scenery.py cuts them out
 SHEETS = {"pyramids": (720, 500), "taj": (800, 600), "clock": (360, 790)}
 
@@ -30,7 +30,7 @@ def scene(name):
         (HERE / "world" / "sheets").mkdir(exist_ok=True)
         im.save(HERE / "world" / "sheets" / f"{name}.png")
         return print(name, "sheet")
-    save(im, name, (w, w * 11 // 20) if name != "rooftops" else (w, w // 2))
+    save(im, name, (w, w * 11 // 20))
 
 
 def noise(h, w, cell, rng):

@@ -8,5 +8,5 @@ export const Footer = () => `<footer class="site-footer">
     <nav aria-label="Footer"><ul>${links().map((l) => `<li><a href="${l.href}">${l.label}</a></li>`).join('')}</ul></nav>
     <p class="bye">See you at the corner table.</p>
   </div>
-  <div class="rooftops">${art('rooftops', { ratio: [2400, 400], sizes: '(max-width: 1200px) 1200px, 100vw' })}</div>
+  <div class="rooftops">${art('rooftops', { ratio: [1981, 445], sizes: '(max-width: 1200px) 1200px, 100vw' })}</div>
 </footer>`;
