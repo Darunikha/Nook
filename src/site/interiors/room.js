@@ -2,6 +2,7 @@
    back on to them (tools/interiors), so the light and shade are already in the paint and nothing here needs a lamp.
    This file only draws and moves: it knows nothing about cafés, pages or storage. */
 import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, DoubleSide, AdditiveBlending, CylinderGeometry } from 'three';
+import { inkPass } from './ink.js';
 
 const files = import.meta.glob('../../art/cafes/**/*.{webp,bin,json}', { query: '?url', import: 'default', eager: true });
 const url = (name) => { const u = files[`../../art/cafes/${name}`]; if (!u) throw new Error(`Missing ${name}`); return u; };
@@ -19,7 +20,7 @@ const NOISE = `float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += do
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`;
 /* evening is a glaze over the painting: everything cools and deepens, except where the lamps reach */
 const DUSK = `uniform float evening, flicker; vec3 dusk(vec3 c, vec3 lamp) { vec3 l = vec3(.45, .44, .55) + lamp * vec3(.92, .82, .62) * flicker; return c * mix(vec3(1.), min(l, vec3(1.12, 1.04, .92)), evening); }`;
-const WALL_V = `attribute vec4 q; uniform vec3 low, span; varying vec2 vUv; varying float vSeat; varying vec3 vAt; void main() { vUv = uv; vSeat = q.w; vec3 p = low + q.xyz / 65535. * span; vAt = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+const WALL_V = `attribute vec4 q; uniform vec3 low, span; uniform float loose; varying vec2 vUv; varying float vSeat; varying vec3 vAt; void main() { vUv = uv; vSeat = q.w; vec3 p = low + q.xyz / 65535. * span; vAt = p; /* nothing made by hand is quite straight */ p += loose * (sin(p.yzx * vec3(5.1, 4.3, 5.7) + p.zxy * 3.1) + .5 * sin(p.zxy * 11.3 + p.yzx * 7.)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const WALL_F = `uniform sampler2D map, lamp; uniform float seats[8]; uniform float time; varying vec2 vUv; varying float vSeat; varying vec3 vAt; ${NOISE} ${DUSK}
   void main() {
     vec3 c = texture2D(map, vUv).rgb; c = dusk(c, texture2D(lamp, vUv).rgb);
@@ -35,7 +36,7 @@ const LEAF_V = `attribute vec3 at, up; attribute vec4 look; uniform float time, 
     p += r * w * lift * lift * look.y * .055 * look.w * still; vUv = vec2(mod(look.x, 4.) + c.x + .5, floor(look.x / 4.) + c.y); vTint = look.z; vAt = at; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
   }`;
 const LEAF_F = `uniform sampler2D map; uniform vec2 grid; uniform float lampNear; varying vec2 vUv; varying float vTint, vNear; varying vec3 vAt; ${DUSK}
-  void main() { vec4 c = texture2D(map, vec2(vUv.x, grid.y - 1. - floor(vUv.y) + fract(vUv.y)) / grid); c.a = clamp((c.a - .68) / max(fwidth(c.a), .06) + .5, 0., 1.) * vNear; if (c.a < .02) discard; gl_FragColor = vec4(dusk(c.rgb * vTint, vec3(lampNear)), c.a); }`;
+  void main() { vec4 c = texture2D(map, vec2(vUv.x, grid.y - 1. - floor(vUv.y) + fract(vUv.y)) / grid); c.a = clamp((c.a - .68) / max(fwidth(c.a), .06) + .5, 0., 1.) * vNear; if (c.a < .4) discard; gl_FragColor = vec4(dusk(c.rgb * vTint, vec3(lampNear)), c.a); }`;
 const SKY_V = `varying vec2 vUv; varying vec3 vDir; void main() { vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, time, rain, lit, centre, reach, lift; varying vec2 vUv; varying vec3 vDir; ${NOISE}
   void main() {
@@ -68,14 +69,14 @@ const MOTE_F = `uniform float evening, strength; varying float vA; void main() {
 
 /** Opens a room on a canvas. `onProgress(0..1)`, `onMove()` runs after every drawn frame. */
 export async function openRoom(canvas, config, { still = false, signal, onProgress = () => {}, onMove = () => {}, onLost = () => {} }) {
-  const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const gl = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory || 8) < 4 || gl.capabilities.maxTextureSize < 4096, size = small ? 2048 : 4096, dir = config.folder;
   let done = 0; const parts = 9, tick = (p) => p.then((v) => { onProgress(++done / parts); return v; });
-  const trash = [], keep = (x) => { trash.push(x); return x; }, dispose = () => { trash.forEach((t) => t.dispose()); gl.dispose(); };
+  const trash = [], keep = (x) => { trash.push(x); return x; }, ink = keep(inkPass(gl, small, config.pen)), dispose = () => { trash.forEach((t) => t.dispose()); gl.dispose(); };
   let R, bin, atlas, maps;
   try {
     [R, bin, atlas, ...maps] = await Promise.all([tick(get(`${dir}/room.json`, signal, 'json')), tick(get(`${dir}/room.bin`, signal, 'arrayBuffer')), tick(get('sprigs.json', signal, 'json')), ...[`${dir}/shell-${size}.webp`, `${dir}/stuff-${size}.webp`, `${dir}/shell-lamp.webp`, `${dir}/stuff-lamp.webp`, 'sprigs.webp', `${dir}/view.webp`].map((f) => tick(picture(f, signal, gl)))]);
-  } catch (e) { gl.dispose(); throw e; }
+  } catch (e) { dispose(); throw e; }
   maps.forEach(keep); const [shell, stuff, shellLamp, stuffLamp, sprigs, outside] = maps;
 
   const scene = new Scene(), camera = new PerspectiveCamera(R.arrive.fov, 1, .06, 80), u = { time: { value: 0 }, still: { value: still ? 0 : 1 }, evening: { value: 0 }, flicker: { value: 1 }, seats: { value: new Array(8).fill(0) } };
@@ -86,7 +87,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   for (const [name, map, lamp] of [['shell', shell, shellLamp], ['stuff', stuff, stuffLamp]]) {
     const { at, corners: n, triangles: t } = R.layers[name], g = new BufferGeometry();
     g.setAttribute('q', new BufferAttribute(new Uint16Array(bin, at, n * 4), 4)); g.setAttribute('uv', new BufferAttribute(new Uint16Array(bin, at + n * 8, n * 2), 2, true)); g.setIndex(new BufferAttribute(new Uint32Array(bin.slice(at + n * 12, at + n * 12 + t * 12)), 1));
-    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span } }, { side: DoubleSide }));
+    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span }, loose: { value: name === 'stuff' ? .006 : 0 } }, { side: DoubleSide }));
   }
   { // the painted view, on a drum far outside the windows
     const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1, true);
@@ -148,13 +149,13 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     camera.position.copy(here.eye); camera.position.x += Math.cos(yaw) * lean[0] * .07; camera.position.z -= Math.sin(yaw) * lean[0] * .07; camera.position.y -= lean[1] * .03;
     camera.rotation.set(pitch, yaw, 0, 'YXZ'); camera.fov = clamp(here.fov * zoom * (camera.aspect < 1.25 ? Math.min(tall, 1.22) : 1), 18, 82); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     u.time.value = still ? 3 : clock; u.evening.value = evening; u.flicker.value = still ? 1 : 1 + .018 * Math.sin(clock * 6.1) + .012 * Math.sin(clock * 9.7); u.seats.value = glow.map((v) => v * (still ? .8 : .78 + .22 * Math.sin(clock * 2.4)));
-    gl.render(scene, camera); onMove();
+    ink.draw(scene, camera, evening); onMove();
     // a still room is only drawn when something changes
     const moving = flight || Math.abs(turnTo - turn) + Math.abs(nodTo - nod) + Math.abs(zoomTo - zoom) + Math.abs(leanTo[0] - lean[0]) + Math.abs(leanTo[1] - lean[1]) > 1e-4 || evening !== eveningTo || glow.some((v, i) => Math.abs(v - glowTo[i]) > .001);
     if (shown && (!still || moving)) wake();
   }
   const wake = () => { if (!raf && shown) raf = requestAnimationFrame(frame); };
-  function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt(5.5e6 / (W * H)))); gl.setSize(W, H, false); camera.aspect = W / H; wake(); }
+  function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt(4.2e6 / (W * H)))); gl.setSize(W, H, false); ink.size(canvas.width, canvas.height, gl.getPixelRatio()); camera.aspect = W / H; wake(); }
   const watch = new ResizeObserver(resize), visible = () => { shown = !document.hidden; last = performance.now(); wake(); }, lost = (e) => { e.preventDefault(); cancelAnimationFrame(raf); shown = false; onLost(); };
   document.addEventListener('visibilitychange', visible); canvas.addEventListener('webglcontextlost', lost); watch.observe(canvas); resize();
   gl.compile(scene, camera); const v = new Vector3(), ray = new Raycaster(), boxes = R.seats.map((s) => ({ s, box: new Box3(new Vector3(...s.box[0]), new Vector3(...s.box[1])) })), hit = new Vector3();
