@@ -75,6 +75,9 @@ const FIRE_F = `uniform float time, still; varying vec2 vUv; ${NOISE}
 const FALL_V = `attribute vec4 at; uniform float time, rain; varying vec2 vUv; varying float vP, vA; void main() { vUv = position.xy + .5; vP = at.w; float speed = mix(.35 + at.w * .25, 7. + at.w * 3., rain); vec3 p = at.xyz; p.y -= time * speed; p.xz += (1. - rain) * vec2(sin(time * .7 + at.w * 40.) * .4 + time * .18, cos(time * .5 + at.w * 23.) * .3); p.x -= rain * p.y * .06;
     vec3 b = vec3(12., 6., 12.); p = mod(p - cameraPosition + b * .5, b) - b * .5 + cameraPosition; vec4 v = viewMatrix * vec4(p, 1.); float s = time * (1.2 + at.w) + at.w * 50.; vec2 c = position.xy; c = mix(mat2(cos(s), sin(s), -sin(s), cos(s)) * c * vec2(.05, .034 * (.35 + .65 * abs(sin(s * 1.3)))), c * vec2(.0055, .34), rain); v.xy += c; vA = smoothstep(.6, 1.6, -v.z) * smoothstep(7., 5., -v.z) * step(.05, p.y); gl_Position = projectionMatrix * v; }`;
 const FALL_F = `uniform float evening, rain; varying vec2 vUv; varying float vP, vA; void main() { vec2 p = vUv - .5; float petal = smoothstep(.5, .4, length(p * vec2(1., 1.15 + p.x * .8))), drop = smoothstep(.5, .1, abs(p.x)) * smoothstep(.5, .1, abs(p.y)); vec3 c = mix(mix(vec3(.93, .66, .70), vec3(1., .86, .85), vP), vec3(.88, .88, .95), rain) * mix(1., .62, evening * (1. - rain)); gl_FragColor = vec4(c, mix(petal * .95, drop * .34, rain) * vA); }`;
+/* a cloth or a scroll, hung after the room was painted. Cloth stirs a little at the hem */
+const HANG_V = `uniform float time, still, soft; varying vec2 vUv; void main() { vUv = uv; vec3 p = position; float low = 1. - uv.y; p.z += soft * (sin(uv.x * 19.) * .014 * (.3 + low) + sin(time * .9 + uv.x * 5.) * .02 * low * low * still); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
+const HANG_F = `uniform sampler2D map; uniform float lampNear, soft; varying vec2 vUv; ${DUSK} void main() { vec4 c = texture2D(map, vUv); if (c.a < .5) discard; c.rgb *= 1. - soft * .1 * (.5 + .5 * cos(vUv.x * 19.)); gl_FragColor = vec4(dusk(c.rgb, vec3(lampNear)), 1.); }`;
 const STEAM_V = `attribute vec3 at; attribute float phase; uniform float time; varying vec2 vUv; varying float vP, vNear; void main() { vUv = position.xy + .5; vP = phase; vec4 p = viewMatrix * vec4(at + vec3(0., (position.y + .5) * .22, 0.), 1.); vNear = smoothstep(5., 1.6, -p.z); p.x += position.x * .09; gl_Position = projectionMatrix * p; }`;
 const STEAM_F = `uniform float time, evening; varying vec2 vUv; varying float vP, vNear; ${NOISE} void main() { float y = vUv.y, x = vUv.x - .5 + (noise(vec2(y * 3.4 - time * .5, vP)) - .5) * .7 * y; float a = smoothstep(.17, .0, abs(x)) * smoothstep(0., .15, y) * smoothstep(1., .35, y) * (.35 + .65 * noise(vec2(x * 7., y * 4. - time * .8 + vP))); gl_FragColor = vec4(vec3(1., .98, .94) * mix(1., .75, evening), a * .34 * vNear); }`;
 const MOTE_V = `attribute float phase; uniform float time, px; varying float vA; void main() { vec3 p = position; p += vec3(sin(time * .11 + phase * 9.), sin(time * .07 + phase * 17.) * .7, cos(time * .09 + phase * 5.)) * .35; vec4 v = viewMatrix * vec4(p, 1.); vA = (.4 + .6 * sin(time * .6 + phase * 30.)) * smoothstep(.5, 1.4, -v.z); gl_PointSize = px * (1.4 + phase * 2.) / max(.6, -v.z); gl_Position = projectionMatrix * v; }`;
@@ -100,7 +103,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   for (const [name, map, lamp] of [['shell', shell, shellLamp], ['stuff', stuff, stuffLamp]]) {
     const { at, corners: n, triangles: t } = R.layers[name], g = new BufferGeometry();
     g.setAttribute('q', new BufferAttribute(new Uint16Array(bin, at, n * 4), 4)); g.setAttribute('uv', new BufferAttribute(new Uint16Array(bin, at + n * 8, n * 2), 2, true)); g.setIndex(new BufferAttribute(new Uint32Array(bin.slice(at + n * 12, at + n * 12 + t * 12)), 1));
-    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span }, loose: { value: name === 'stuff' ? .006 : 0 } }, { side: DoubleSide }));
+    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span }, loose: { value: name === 'stuff' ? config.loose ?? .006 : 0 } }, { side: DoubleSide }));
   }
   { // the painted view, on a drum far outside the windows
     const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1, true);
@@ -112,7 +115,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     const n = R.sprigs.length, at = new Float32Array(n * 3), up = new Float32Array(n * 3), look = new Float32Array(n * 4), glow = new Float32Array(n).fill(.62), g = quad(0);
     R.sprigs.forEach(([k, x, y, z, a, b, c, s, t, w], i) => { at.set([x, y, z], i * 3); up.set([a, b, c], i * 3); look.set([atlas.kinds.indexOf(R.kinds[k]), s * 1.25, t, w], i * 4); });
     g.setAttribute('at', new InstancedBufferAttribute(at, 3)); g.setAttribute('up', new InstancedBufferAttribute(up, 3)); // with their own sheet of leaves, plants are lit by the lamps they stand near, and gardens go dark at night
-    if (config.leaves) R.sprigs.forEach(([, x, y, z], i) => { const d = Math.min(9, ...R.lamps.map(([a, b, c]) => Math.hypot(a - x, b - y, c - z))); glow[i] = .72 * (1 - clamp((d - 1.2) / 3.2, 0, 1)) + .04; });
+    if (config.leaves) R.sprigs.forEach(([k, x, y, z], i) => { const d = Math.min(9, ...R.lamps.map(([a, b, c]) => Math.hypot(a - x, b - y, c - z))); glow[i] = ({ blossom: .12, ivy: .4 }[R.kinds[k]] ?? .72) * (1 - clamp((d - 1.2) / 3.2, 0, 1)) + .04; });
     g.setAttribute('glow', new InstancedBufferAttribute(glow, 1)); g.setAttribute('look', new InstancedBufferAttribute(look, 4)); g.instanceCount = n;
     add(g, mat(LEAF_V, LEAF_F, { map: { value: sprigs }, grid: { value: new Vector2(4, atlas.rows) }, }, { side: DoubleSide, alphaToCoverage: true }), 1);
   }
@@ -128,6 +131,10 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(ix);
     if (config.rain) add(g, mat(PANE_V, PANE_F, { rain: { value: 1 } }, { side: DoubleSide, transparent: true, depthWrite: false }), 3); else g.dispose();
     if (bi.length) { const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(bp), 3)); b.setAttribute('edge', new BufferAttribute(new Float32Array(be), 2)); b.setAttribute('phase', new BufferAttribute(new Float32Array(bf), 1)); b.setIndex(bi); add(b, mat(BEAM_V, BEAM_F, { strength: { value: config.beams } }, { side: DoubleSide, transparent: true, depthWrite: false, blending: AdditiveBlending }), 4); }
+  }
+  for (const h of config.hangings || []) {
+    const o = add(new PlaneGeometry(...h.size, 40, 8), mat(HANG_V, HANG_F, { map: { value: null }, soft: { value: h.cloth ? 1 : 0 }, lampNear: { value: .5 } }, { side: DoubleSide })); o.position.set(...h.at); o.rotation.y = (h.turn || 0) * RAD; o.visible = false;
+    picture(`${dir}/${h.image}.webp`, signal, gl).then((t) => { keep(t); o.material.uniforms.map.value = t; o.visible = true; wake(); }).catch(() => {}); // the room is complete without it
   }
   if (R.lamps.length) {
     const g = quad(-.5), n = R.lamps.length, at = new Float32Array(n * 3), warm = new Float32Array(n * 4); R.lamps.forEach(([x, y, z, c, k], i) => { at.set([x, y, z], i * 3); const h = hex(c); warm.set([h.r, h.g, h.b, k], i * 4); });

@@ -6,7 +6,7 @@ from PIL import Image, ImageFilter
 Image.MAX_IMAGE_PIXELS = None; W, OUT = sys.argv[2:4]; os.makedirs(OUT, exist_ok=True); T = json.load(open(f'{W}/things.json')); T['sprigs'] = [s for s in T['sprigs'] if s[0]]; r3 = lambda p: [round(p[0], 3), round(p[2], 3), round(-p[1], 3)]
 L = {n: np.load(f'{W}/{n}.npz') for n in ('shell', 'stuff')}
 # the paper of the garden parasol is thin: seen from below it glows red, where the light bake left it black. (x, y, reach, lowest, highest)
-PARASOL = {'komorebi': (2.6, 10.1, 1.4, 1.2, 2.6), 'komorebi_out': (4.6, -1.65, 1.6, 1.7, 2.75)}
+PARASOL = {'komorebi_out': (4.6, -1.65, 1.6, 1.7, 2.75)}
 if sys.argv[1] in PARASOL:
     x, y, reach, a, b = PARASOL[sys.argv[1]]; z = L['stuff']; pic = np.asarray(Image.open(f'{W}/stuff_paint.png').convert('RGB')).astype(int); N = len(pic); q = z['tri']; c = z['co'][z['lv'][q]].mean(1); w = z['uv'][q].mean(1); col = pic[((1 - w[:, 1]) * N).astype(int).clip(0, N - 1), (w[:, 0] * N).astype(int).clip(0, N - 1)]
     near = (np.hypot(c[:, 0] - x, c[:, 1] - y) < reach) & (c[:, 2] > a) & (c[:, 2] < b); dark = near & (col.sum(1) < 190); red = near & (col[:, 0] > 120) & (col[:, 0] > col[:, 2] * 1.7); pick = w[red][np.argmin(np.abs(col[red] - [150, 56, 50]).sum(1))]; z = dict(z); z['uv'] = z['uv'].copy(); z['uv'][q[dark].ravel()] = pick; L['stuff'] = z; print('parasol', dark.sum(), 'of', near.sum())
@@ -18,9 +18,9 @@ for pts, tris, c in json.load(open(f'{W}/letters.json')) if os.path.exists(f'{W}
 allp = np.concatenate([z['co'] for z in L.values()]); allp = np.stack([allp[:, 0], allp[:, 2], -allp[:, 1]], 1); lo, hi = allp.min(0), allp.max(0); blob = b''; meta = {}; boxes = {}
 GAIN = {'komorebi': 1.3}   # brighter lamplight where the lanterns are soft
 # plain wood behind joinery whose parts do not quite meet, so no daylight shows through: (left, right, foot, top, north)
-BACKING = {'rain': [(.74, 1.86, 0, .98, 6.32), (1.85, 2.06, 0, 2.15, 6.21), (1.95, 5.45, 0, .83, 6.21)]}
-def back(z, a, b, f, t, y):
-    z = dict(z); mid = z['co'][z['lv'][z['tri']]].mean(1); on = np.argmin(np.abs(mid - [(a + b) / 2, y, (f + t) / 2]).sum(1)); n, m = len(z['co']), len(z['lv']); k = np.array([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
+BACKING = {'komorebi_out': [(-.345, .345, 1.5, 2.28, -.142, [-.6, -.17, 1.7])], 'rain': [(.74, 1.86, 0, .98, 6.32), (1.85, 2.06, 0, 2.15, 6.21), (1.95, 5.45, 0, .83, 6.21)]}
+def back(z, a, b, f, t, y, like=None):   # like: where to take its colour from, when not from what is nearest
+    z = dict(z); mid = z['co'][z['lv'][z['tri']]].mean(1); on = np.argmin(np.abs(mid - (like or [(a + b) / 2, y, (f + t) / 2])).sum(1)); n, m = len(z['co']), len(z['lv']); k = np.array([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
     z['co'] = np.concatenate([z['co'], np.array([(a, y, f), (b, y, f), (b, y, t), (a, y, t)], z['co'].dtype)]); z['lv'] = np.concatenate([z['lv'], (n + k).astype(z['lv'].dtype)]); z['uv'] = np.concatenate([z['uv'], np.repeat(z['uv'][z['tri'][on]].mean(0)[None], 12, 0).astype(z['uv'].dtype)])
     z['tri'] = np.concatenate([z['tri'], (m + np.arange(12)).reshape(4, 3).astype(z['tri'].dtype)]); z['seat'] = np.concatenate([z['seat'], np.zeros(4, z['seat'].dtype)]); return z
 # modelled flames give way to the painted fire the page draws there: (left, right, front, back, above)

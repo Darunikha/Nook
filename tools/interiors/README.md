@@ -19,3 +19,11 @@ To open another café: write its layout, add its look to `rooms.py`, run the ste
 - `inked.py` goes over the plants and window views with the same pen.
 - In the browser, `src/site/interiors/ink.js` draws the outlines and the soft shade live from depth. `pen: { line, shade, deep, rich }` in `data/interiors.js` can change them for one café; `fire` places a painted fire.
 - `dusk` bakes in the layout of `room.blend`, so bake it before `repack.py`, never after.
+
+## The café from its street
+- `<café>_out.py` is a second scene: the shopfront, its pavement and trees. Same steps, packed into `src/art/cafes/<café>-out`. It joins the café through `outside: { … }` in `data/interiors.js`; if it cannot load, the visitor simply arrives indoors.
+- `ARRIVE` is where you stand in the street; `DOOR` is where the walk in ends. `fall` is what comes down (`petals` or `rain`), `turn` and `up` how far one may look round.
+- Lettering (`letters()` in `kit.py`) is real geometry with its own flat colour, so signs stay readable; the painter cannot spell.
+- `rooms.py` paints Rain & Pages and both streets in the warmer, softly shaded look (`WARM`). Komorebi's room keeps its soft watercolour: almost no drawn line, with the richer light added in the browser (`pen.shade`, `pen.tone`). Do not give it heavy outlines.
+- `hangings` puts a flat painted cloth or scroll into a finished room without baking it again.
+- Look at every painting before `project.py`: the painter now and then invents furniture or makes a collage. Move a bad one out of the painter's `out` folder (it skips pictures that exist) and paint it again with another seed.

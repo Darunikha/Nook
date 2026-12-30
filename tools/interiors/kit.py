@@ -432,11 +432,11 @@ def bush(kind='leaf', r=.25, h=.4, n=40, size=.2, z=0, flower=None, nf=0, fs=.12
     for i in range(n):
         a = i * 2.39996; t = (i + .5) / n; e = t ** .6 * pi * .55; d = Vector((math.cos(a) * math.sin(e), math.sin(a) * math.sin(e), math.cos(e))); p = Vector((d.x * r * .62, d.y * r * .62, z + h * .3 + d.z * h * .5)); up = Vector((d.x, d.y, .55 + d.z * .6 - droop)); sprig(kind, p + Vector((rr(-1, 1), rr(-1, 1), rr(-1, 1))) * r * .1, up, size * rr(.8, 1.2), .72 + .33 * (d.z * .5 + .5) + rr(-.05, .05))
     for i in range(nf if flower else 0): a = rr(0, 2 * pi); e = rr(0, 1.35); d = Vector((math.cos(a) * math.sin(e), math.sin(a) * math.sin(e), math.cos(e))); sprig(flower, (d.x * r * .95, d.y * r * .95, z + h * .34 + d.z * h * .72), (d.x * .5, d.y * .5, 1), fs * rr(.8, 1.2), rr(.92, 1.05))
-def trail(pts, kind='ivy', step=.07, size=.13, spread=.05, z=0):
+def trail(pts, kind='ivy', step=.07, size=.13, spread=.05, z=0, tint=1):
     P = smooth_path(pts, 10); acc = 0
     for a, b in zip(P, P[1:]):
         acc += (b - a).length
-        while acc > step: acc -= step; q = b + Vector((rr(-1, 1), rr(-1, 1), rr(-1, 1))) * spread; sprig(kind, q, Vector((rr(-1, 1), rr(-1, 1), rr(-.4, .9))) + (b - a).normalized() * .5, size * rr(.7, 1.25), rr(.8, 1.05), .6)
+        while acc > step: acc -= step; q = b + Vector((rr(-1, 1), rr(-1, 1), rr(-1, 1))) * spread; sprig(kind, q, Vector((rr(-1, 1), rr(-1, 1), rr(-.4, .9))) + (b - a).normalized() * .5, size * rr(.7, 1.25), rr(.8, 1.05) * tint, .6)
 def bouquet(c='#7fa0a0', kinds=('rose', 'white'), n=9, h=.2, r=.055, size=.12, spread=.12, green='leaf'):
     vase(c, h, r)
     for i in range(n): a = i * 2.4; e = .25 + .75 * (i / n); sprig(green, (math.cos(a) * r * .5, math.sin(a) * r * .5, h), (math.cos(a) * e, math.sin(a) * e, 1), size * 1.5, rr(.8, 1), .5)
