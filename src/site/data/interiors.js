@@ -31,7 +31,6 @@ export const INTERIORS = {
   },
   'rain-and-pages': {
     folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#b9b0cb', view: [0, 120], horizon: .3, haze: .06, leaves: 'sprigs-warm', lamplight: .3, pen: SOFT,
-    outside: { folder: 'rain-out', beams: 0, rain: true, lit: .9, mist: '#b3a9c6', view: [0, 145], horizon: .3, haze: .05, leaves: 'sprigs-warm', lamplight: .34, halo: .8, pen: SOFT, fall: 'rain', turn: 34, up: 14 },
     light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
   },
 };
