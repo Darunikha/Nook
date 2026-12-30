@@ -1,6 +1,12 @@
 """reading pictures, and lining a painting up with the photograph it was painted from"""
 import cv2, numpy as np
+from stand_say import SAY
 def srgb(p): return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB).astype('f4') / 255
+def painting(f, cafe, photo):
+    """a painting; the views that are mostly sky (stand_say.py, strip) are left blank wherever the room has nothing"""
+    im = srgb(f); top = SAY.get(cafe, {}).get('strip', {}).get(photo[-7:-4])
+    if top is None: return im
+    im = np.concatenate([np.ones((top, *im.shape[1:]), 'f4'), im]); some = cv2.dilate((np.load(photo[:-4] + '_z.npy') < 1e3).astype('u1'), np.ones((9, 9), 'u1')); return np.where(cv2.resize(some, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST)[..., None] > 0, im, 1).astype('f4')
 def settle(im, guide):
     """the painter's hand wanders by a few pixels: slide the paint back under the shapes it was painted from"""
     h, w = im.shape[:2]; guide = cv2.resize(guide, (w, h), interpolation=cv2.INTER_CUBIC)

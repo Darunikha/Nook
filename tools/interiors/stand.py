@@ -3,7 +3,7 @@ Joins the paintings made from each seat into one picture all the way round it, <
 degrees up. The page lays it on the real room from where you sit, so what you see is the drawing itself and not a blend of several."""
 import json, os, sys
 import cv2, numpy as np
-from align import srgb, straight
+from align import painting, srgb, straight
 NAME, W, PAINT, ART = sys.argv[1:5]; LOW, HIGH, WIDE = -62, 52, 5120; TALL = round(WIDE / 360 * (HIGH - LOW)); views = json.load(open(f'{W}/stand/views.json')); TRIM = .045
 def round_(v, im, yaw0):
     """the painting as seen on the inside of a ball, and where it reaches"""
@@ -17,7 +17,7 @@ for n in sorted({v['stand'] for v in views}):
     for v in vs:
         q = f"s{n}{v['k']}"; f = f'{PAINT}/{NAME}_{q}.png'
         if not os.path.exists(f): print('missing', q); continue
-        im = straight(srgb(f), srgb(f'{W}/stand/{q}.png'))
+        im = straight(painting(f, NAME, f'{W}/stand/{q}.png'), srgb(f'{W}/stand/{q}.png'))
         a, m = round_(v, im, yaw0); I.append(a); M.append(m)
     inner = cv2.erode(np.pad(M[0].astype('u1'), 1), np.ones((3, 3), 'u1'), iterations=70)[1:-1, 1:-1] > 0; M = [M[0]] + [m & ~inner for m in M[1:]]   # straight ahead there is one unbroken drawing
     # one light for all: the first picture stays as it is, the others are brought to it a little at a time, where they show the same thing

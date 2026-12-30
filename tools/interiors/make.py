@@ -105,7 +105,7 @@ def stand_views():
         for k in range(5):
             a = yaw + k * 2 * np.pi / 5; p = pitch if k == 0 else np.radians(-6); out.append(dict(stand=n, k=k, eye=list(e), look=[e.x + float(np.cos(a) * np.cos(p)), e.y + float(np.sin(a) * np.cos(p)), e.z + float(np.sin(p))], fov=(62 if n == 0 else s['fov'] + 10) if k == 0 else 70, size=([1408, 768] if n == 0 else [1344, 832]) if k == 0 else [1248, 832]))
         for k, p in ((5, 42), (6, -50)):   # the ceiling, and the floor in front
-            if n < len(cafe.SEATS) and (k == 5 or n in (0, 2)): p = np.radians(p); out.append(dict(stand=n, k=k, eye=list(e), look=[e.x + float(np.cos(yaw) * np.cos(p)), e.y + float(np.sin(yaw) * np.cos(p)), e.z + float(np.sin(p))], fov=76, size=[1248, 832]))
+            p = np.radians(p); out.append(dict(stand=n, k=k, eye=list(e), look=[e.x + float(np.cos(yaw) * np.cos(p)), e.y + float(np.sin(yaw) * np.cos(p)), e.z + float(np.sin(p))], fov=76, size=[1248, 832]))
     return out
 def stand():
     """photograph what is seen from every seat, with everything in place"""

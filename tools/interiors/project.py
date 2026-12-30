@@ -3,7 +3,7 @@ Lays the paintings back on to the model. Every spot of the texture looks for the
 spots no painting can see use the baked light, tinted to match the paint. Writes <layer>_paint.png."""
 import os, sys, json, math
 import numpy as np, cv2, torch, torch.nn.functional as F, ast
-from align import srgb, settle
+from align import painting, srgb, settle
 NAME, W, PAINT = sys.argv[1:4]; N = int(sys.argv[4]) if len(sys.argv) > 4 else 4096; dev = os.environ.get('DEV', 'cuda')
 P = lambda f: os.path.join(W, f); views = json.load(open(P('views.json'))); STAND = os.path.exists(P('stand/views.json'))
 if STAND: views = json.load(open(P('stand/views.json')))   # painted from its seats instead (stand_jobs.py)
@@ -42,7 +42,7 @@ for L in ('shell', 'stuff'):
             if Q == 'shell': continue
             G = f"stand/s{v['stand']}{v['k']}"; f = f"{PAINT}/{NAME}_s{v['stand']}{v['k']}.png"
         if not os.path.exists(f): continue
-        im = torch.tensor(settle(srgb(f), srgb(P(G + '.png')))).permute(2, 0, 1)[None].to(dev); H, Wd = im.shape[2:]; z = np.load(P(G + '_z.npy')); z = torch.tensor(np.minimum(z, 1e3).astype('f4'))[None, None].to(dev); gh, gw = z.shape[2:]
+        im = torch.tensor(settle(painting(f, NAME, P(G + '.png')), srgb(P(G + '.png')))).permute(2, 0, 1)[None].to(dev); H, Wd = im.shape[2:]; z = np.load(P(G + '_z.npy')); z = torch.tensor(np.minimum(z, 1e3).astype('f4'))[None, None].to(dev); gh, gw = z.shape[2:]
         # does the paint agree with the photograph it was painted from? Where the painter made something up, look elsewhere
         gd = F.interpolate(torch.tensor(srgb(P(G + '.png'))).permute(2, 0, 1)[None].to(dev), (H, Wd), mode='area'); a, b = blur(gd, 7), blur(im, 7); q = lambda t: torch.cat([t, t * t, t[:, :1] * t[:, 1:2], t[:, 1:2] * t[:, 2:], t[:, :1] * t[:, 2:], torch.ones_like(t[:, :1])], 1).flatten(2)[0].T
         A, B = q(a), b.flatten(2)[0].T; keep = torch.ones(len(A), device=dev)
