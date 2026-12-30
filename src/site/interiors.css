@@ -9,6 +9,19 @@
 /* the paper shows at the edges of the picture and gives it its grain */
 .indoors::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--nook-grain); opacity: .38; mix-blend-mode: multiply; }
 
+/* the street in front lies over the room until you walk in */
+.indoors .street { z-index: 1; opacity: 0; transition: opacity .9s ease; }
+.indoors [hidden].street { display: none; }
+[data-state="street"] .street { opacity: 1; }
+[data-state="street"] .threshold { opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s .9s; }
+.ways { justify-self: end; display: flex; gap: 10px; }
+.ways .step { order: -1; }
+.porch { display: flex; align-items: center; gap: 30px; max-width: calc(100vw - 28px); padding: 14px 16px 14px 26px; }
+.porch h2 { font: 24px/1.1 var(--nook-serif); }
+.porch p { margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--nook-coffee); }
+.porch .button { flex: none; padding: 13px 24px; }
+.porch .button:disabled { opacity: .5; cursor: default; }
+
 /* outside the door */
 .threshold { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 18px; background: var(--nook-grain), var(--nook-paper); transition: opacity .9s ease; }
 .threshold .front { height: min(72svh, 116vw); aspect-ratio: 4 / 5; transform-origin: var(--dx) var(--dy); animation: approach 7s cubic-bezier(.2, .5, .3, 1) both; mix-blend-mode: multiply; }
@@ -30,6 +43,7 @@
 .leave { justify-self: start; }
 .air { justify-self: end; }
 .leave:hover, .air:hover { background: var(--nook-paper); }
+.air[hidden] { display: none; }
 .leave svg, .air svg { width: 22px; height: 22px; fill: none; stroke: var(--nook-coffee); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .sign { padding: 9px 26px 11px; text-align: center; rotate: -.6deg; }
 .sign h1 { font: 28px/1.05 var(--nook-serif); }
@@ -71,6 +85,7 @@
   .leave, .air { padding: 8px 11px; }
   .sign { justify-self: center; padding: 6px 16px 8px; }
   .sign h1 { font-size: 22px; }
+  .porch { gap: 16px; padding: 12px 12px 12px 18px; width: calc(100vw - 20px); max-width: none; justify-content: space-between; }
   .choices { display: block; padding: 12px 6px 8px; width: calc(100vw - 20px); max-width: none; }
   .choices h2 { padding: 0 14px 6px; }
   .card { padding: 16px 20px 20px; }

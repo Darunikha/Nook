@@ -9,18 +9,27 @@
      fire       where a fire burns: x, y, z, then how wide and how tall, in metres
      mist       the paper colour far away
      view       which way the painted view outside is centred, and how wide it reaches, in degrees (0 is north, 90 is east)
+     leaves     which sheet of painted leaves it uses (sprigs when left out)
+     pen        how the last touch of ink is drawn: line, shade, deep, rich (see interiors/ink.js)
+     lamplight  how much the lamps glow by day; haze is the paleness of the air outside
+     outside    the café seen from its street, a second scene with the same settings; you arrive there and walk in.
+                fall is what comes down outside (petals or rain), turn and up how far you can look round, in degrees
      horizon    how far up that painting eye level is, from 0 at its foot to 1 at its top */
+// a thinner, lighter line for the softly shaded cafés
+const SOFT = { line: .34, shade: .38, deep: .06, rich: .05 };
 export const INTERIORS = {
   'cafe-lilas': {
     folder: 'lilas', door: [.575, .7], beams: .5, rain: false, mist: '#fbf3e4', view: [112, 112], horizon: .27,
     light: [{ name: 'Afternoon sun', evening: 0 }, { name: 'Early evening', evening: 1 }],
   },
   komorebi: {
-    folder: 'komorebi', door: [.41, .69], beams: .55, rain: false, mist: '#f8f3e2', view: [-35, 125], horizon: .5,
+    folder: 'komorebi', door: [.41, .69], beams: .5, rain: false, mist: '#fbeadb', view: [0, 125], horizon: .27, haze: .1, leaves: 'sprigs-warm', lamplight: .3, pen: SOFT,
+    outside: { folder: 'komorebi-out', beams: 0, rain: false, mist: '#f6dccf', view: [0, 125], horizon: .27, haze: .05, leaves: 'sprigs-warm', lamplight: .3, halo: .8, pen: SOFT, fall: 'petals', turn: 48, up: 14 },
     light: [{ name: 'Soft daylight', evening: 0 }, { name: 'Lantern light', evening: 1 }],
   },
   'rain-and-pages': {
-    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#c9d0d0', view: [0, 100], horizon: .29,
+    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#b9b0cb', view: [0, 120], horizon: .3, haze: .06, leaves: 'sprigs-warm', lamplight: .3, pen: SOFT,
+    outside: { folder: 'rain-out', beams: 0, rain: true, lit: .9, mist: '#b3a9c6', view: [0, 120], horizon: .3, haze: .05, leaves: 'sprigs-warm', lamplight: .34, halo: .8, pen: SOFT, fall: 'rain', turn: 48, up: 14 },
     light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
   },
 };

@@ -10,7 +10,7 @@ def log(*a): print(*a, file=LOG, flush=True)
 import bpy, numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-import kit; cafe = importlib.import_module(NAME); T0 = time.time()
+import kit; kit.LETTERS.clear(); cafe = importlib.import_module(NAME); T0 = time.time()
 P = lambda f: os.path.join(OUT, f)
 LAYERS = ('shell', 'stuff')
 
@@ -59,8 +59,8 @@ def build():
         me.calc_loop_triangles(); t = len(me.loop_triangles); lt = np.empty(t * 3, 'i4'); me.loop_triangles.foreach_get('loops', lt); lv = np.empty(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', lv); co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); uv = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].data.foreach_get('uv', uv)
         tp = np.empty(t, 'i4'); me.loop_triangles.foreach_get('polygon_index', tp); se = np.empty(len(me.polygons), 'i4'); me.attributes['seat'].data.foreach_get('value', se); nr = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', nr)
         np.savez(P(L + '.npz'), co=co.reshape(-1, 3), tri=lt.reshape(-1, 3), lv=lv, uv=uv.reshape(-1, 2), seat=se[tp], nrm=nr.reshape(-1, 3))
-    json.dump(cafe.VIEWS, open(P('views.json'), 'w'))
-    json.dump(dict(sprigs=kit.SPRIGS, lights=kit.LIGHTS, glass=kit.GLASS, steam=kit.STEAM, arrive=cafe.ARRIVE, seats=cafe.SEATS, sun=(cafe.SUN or {}).get('dir')), open(P('things.json'), 'w'))
+    json.dump(cafe.VIEWS, open(P('views.json'), 'w')); json.dump(kit.LETTERS, open(P('letters.json'), 'w'))
+    json.dump(dict(sprigs=kit.SPRIGS, lights=kit.LIGHTS, glass=kit.GLASS, steam=kit.STEAM, arrive=cafe.ARRIVE, seats=cafe.SEATS, door=getattr(cafe, 'DOOR', None), sun=(cafe.SUN or {}).get('dir')), open(P('things.json'), 'w'))
     bpy.ops.wm.save_as_mainfile(filepath=P('room.blend'))
 
 def light(day=True, lamps=True):
@@ -99,7 +99,10 @@ def guide():
 def peek():
     """quick small pictures from every painting position, on the processor, to check the layout"""
     bpy.ops.wm.open_mainfile(filepath=P('room.blend')); light(); sc = cycles(10); sc.cycles.device = 'CPU'; os.makedirs(P('peek'), exist_ok=True); sc.cycles.max_bounces = 3; sc.render.threads_mode = 'FIXED'; sc.render.threads = 8
-    for i, v in enumerate(cafe.VIEWS): camera(v, 600, 400); sc.render.filepath = P(f'peek/{i:02d}.png'); bpy.ops.render.render(write_still=True); log('peek', i, round(time.time() - T0), 's')
+    only = [int(s[1:]) for s in STEPS if s[0] == '#']
+    for i, v in enumerate(cafe.VIEWS):
+        if only and i not in only: continue
+        camera(v, 600, 400); sc.render.filepath = P(f'peek/{i:02d}.png'); bpy.ops.render.render(write_still=True); log('peek', i, round(time.time() - T0), 's')
 def dusk(): bake(('lamp', False, 1024), spp=400)   # lamplight again, by itself, with less grain
 def bake(*only, spp=32):
     bpy.ops.wm.open_mainfile(filepath=P('room.blend')); sc = cycles(spp); size = 2048

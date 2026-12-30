@@ -444,3 +444,149 @@ def bouquet(c='#7fa0a0', kinds=('rose', 'white'), n=9, h=.2, r=.055, size=.12, s
 def branch(pts, r=.03, kind='blossom', c='#5a4032', n=26, size=.24, spread=.2):
     tube(pts, [r, r * .7, r * .35], c); P = smooth_path(pts, 10)
     for i in range(n): p = P[int(len(P) * rr(.25, .99))]; d = Vector((rr(-1, 1), rr(-1, 1), rr(-.5, 1))); sprig(kind, p + d * spread, d, size * rr(.75, 1.2), rr(.88, 1.05))
+
+# ---------- pieces for the warm "painted film" cafés: Komorebi and Rain & Pages ----------
+def moon_lantern(z, drop, r=.25, k=1):
+    """a round ribbed paper lantern, hung from height z"""
+    tube([(0, 0, z), (0, 0, z - drop)], .007, IRON, n=1, res=6); q = z - drop; n = 26; e = .3
+    lathe([(r * math.sin(e + (pi - 2 * e) * i / n) + (.004 if i % 2 else 0), -r * .92 * (1 - math.cos(e + (pi - 2 * e) * i / n))) for i in range(n + 1)], 0, 0, q, '#ffe3ad', 44, glow=.55)
+    for i in (5, 9, 13, 17, 21): a = e + (pi - 2 * e) * i / n; lathe([(r * math.sin(a) + .001, -.004), (r * math.sin(a) + .007, 0), (r * math.sin(a) + .001, .004)], 0, 0, q - r * .92 * (1 - math.cos(a)), '#c99a5c', 44)
+    lathe([(0, .02), (r * .33, .02), (r * .34, -.02), (0, -.02)], 0, 0, q - .01, WALNUT, 28); lathe([(0, .02), (r * .33, .02), (r * .34, -.02), (0, -.02)], 0, 0, q - r * 1.8, WALNUT, 28); lamp_at(0, 0, q - r * .9, k, .1)
+def five_petals(r, c='#fbeadd', y=-.012, x=0, z=0, turn=0, th=.004):
+    """a flat cherry flower on something upright that faces -y"""
+    sheet(lambda u, v: Vector((x + r * .64 * u * math.cos(v * 2 * pi), y + .003, z + r * .64 * u * math.sin(v * 2 * pi))), 3, 16, c, thick=th, wob=0)
+    for i in range(5):
+        a = turn + i * 2 * pi / 5 + pi / 2; f = lambda u, v, a=a: (lambda l, s: Vector((x + r * (l * math.cos(a) - s * math.sin(a)), y, z + r * (l * math.sin(a) + s * math.cos(a)))))(.16 + .84 * u - .1 * max(0, 1 - abs(v - .5) * 5) * max(0, u - .7) / .3, (v - .5) * .92 * math.sin(pi * min(1, .1 + u * .85)) ** .7)
+        sheet(f, 8, 6, c, thick=th, wob=0)
+def noren(w, h, c='#c4627a', panels=3, bar=True, motif=True, y=-.05):
+    """a split door curtain hanging from z = 0"""
+    if bar: tube([(-w / 2 - .12, y, .01), (w / 2 + .12, y, .01)], .016, WALNUT, n=1)
+    p = w / panels
+    for i in range(panels):
+        u = -w / 2 + (i + .5) * p; sheet(lambda a, b: Vector((u + (a - .5) * (p - .018), y + .014 * math.sin(a * 9 + i * 2) * (.25 + b), -h * b + .008 * math.sin(a * 5 + i))), 14, 10, vary(c, .03), thick=.006)
+        for q in (-.3, .3): box(.05, .008, .06, u + q * p, y, -.025, shade(c, .9), .002)
+    if motif: five_petals(min(p, h) * .3, y=y - .024, z=-h * .5)
+def pastry_case(w=1.2, d=.5, h=.52, frame='#4a3a32'):
+    """a curved glass case, front to -y; the glass itself is left to the painter"""
+    box(w, d, .06, 0, 0, 0, frame, .01); box(w - .06, d - .06, .012, 0, 0, .06, '#e8c795', .003); box(w, .16, .035, 0, d / 2 - .08, h - .035, frame, .01); box(w - .04, .02, h - .08, 0, d / 2 - .012, .05, '#b98a5a', .004); box(w - .12, .03, .016, 0, d / 2 - .1, h - .055, '#ffe9bd', .004, glow=5)
+    arc = [(d / 2 - .02, h - .02), (.06, h - .02), (-d * .28, h * .88), (-d * .43, h * .62), (-d * .48, h * .3), (-d * .48, .05)]
+    for s in (-1, 1): tube([(s * (w / 2 - .015), y, z) for y, z in arc], .017, frame); box(.03, .03, h - .05, s * (w / 2 - .015), d / 2 - .02, .04, frame, .004)
+    tube([(-w / 2, -d * .48, .065), (w / 2, -d * .48, .065)], .012, frame, n=1); tube([(-w / 2, -d * .3, h * .87), (w / 2, -d * .3, h * .87)], .007, frame, n=1); box(w - .05, d * .62, .014, 0, .06, h * .5, '#d9b98c', .003)
+    cakes = ('#f0c98d', '#e8a3a0', '#a9b26f', '#8a5236', '#f3dfbd', '#d98e6a')
+    for lv, n in ((.074, 5), (h * .5 + .014, 6)):
+        for i in range(n):
+            u = -w / 2 + .12 + i * (w - .24) / (n - 1); c = cakes[(i * 5 + int(lv * 10)) % 6]; y = -.05 if lv < .1 else .06
+            if i % 3 == 0: disc(.085, .01, u, y, lv, CREAM, .003, 22); disc(.066, .055, u, y, lv + .01, c, .012, 22); disc(.06, .012, u, y, lv + .064, shade(c, 1.15), .005, 22); soft(.024, .024, .022, u, y, lv + .074, '#b8434a', e=2)
+            elif i % 3 == 1: [soft(.062, .062, .05, u + q * .07 - .035, y + p * .07 - .035, lv, c, e=2.2) for q in (0, 1) for p in (0, 1)]
+            else: tube([(u - .06, y - .03, lv + .02), (u - .02, y + .005, lv + .035), (u + .02, y + .005, lv + .035), (u + .06, y - .03, lv + .02)], [.01, .03, .03, .01], '#cf924e', res=10)
+def parasol(r=1.15, h=2.25, c='#c8444a', n=20):
+    """a flat oiled-paper umbrella"""
+    tube([(0, 0, 0), (0, 0, h + .1)], .028, WALNUT, n=1); lathe([(0, 0), (.2, 0), (.19, .05), (.05, .08), (0, .08)], 0, 0, 0, IRON, 24)
+    lathe([(0, h + .05), (.03, h + .04), (r * .33, h - .07), (r * .66, h - .2), (r, h - .36)][::-1], 0, 0, 0, c, n, smooth=False); lathe([(0, h + .005), (.03, h - .005), (r * .33, h - .115), (r * .66, h - .245), (r, h - .375)], 0, 0, 0, shade(c, .8), n, smooth=False)
+    for i in range(n): a = 2 * pi * i / n; tube([(.05 * math.cos(a), .05 * math.sin(a), h + .045), (r * .5 * math.cos(a), r * .5 * math.sin(a), h - .13), (r * 1.01 * math.cos(a), r * 1.01 * math.sin(a), h - .36)], .008, shade(c, .72), n=2, res=5); tube([(.05 * math.cos(a), .05 * math.sin(a), h - .3), (r * .55 * math.cos(a), r * .55 * math.sin(a), h - .2)], .006, WALNUT, n=1, res=5)
+    lathe([(0, .12), (.03, .1), (.05, .03), (.06, 0), (0, 0)], 0, 0, h + .03, WALNUT, 14)
+def tall_plant(r=.17, h=.32, c='#c9a27a', size=.8, n=7, spread=.5):
+    """a big-leaved plant in a pot"""
+    pot(r, h, c)
+    for i in range(n): a = i * 2.4; e = .12 + spread * (i / n); sprig('broad', (math.cos(a) * r * .45, math.sin(a) * r * .45, h * .85), (math.cos(a) * e, math.sin(a) * e, 1), size * .88 * rr(.8, 1.1), rr(.86, 1.04), .5)
+def bud_vase(c='#f1ead9', h=.15, kind='blossom', n=3, size=.24):
+    vase(c, h, .045)
+    for i in range(n): a = i * 2.3; sprig(kind, (0, 0, h * .85), (.45 * math.cos(a), .45 * math.sin(a), 1), size * rr(.8, 1.1), rr(.95, 1.05), .4)
+def dome_lamp(z, drop, c='#4f6a55', r=.24, k=1):
+    """an enamel shade with a warm bulb showing"""
+    tube([(0, 0, z), (0, 0, z - drop)], .006, IRON, n=1, res=6); disc(.05, .03, 0, 0, z - .03, BRASS); q = z - drop
+    lathe([(.02, .06), (.04, .05), (.05, .0), (.1, -.02), (r * .8, -.09), (r, -.19), (r * 1.02, -.2), (r * .97, -.195), (r * .76, -.1), (.08, -.03), (0, -.02)], 0, 0, q, c, 36); lathe([(r * .94, -.186), (r * .74, -.105), (.09, -.04), (0, -.035)], 0, 0, q, '#ffe2a6', 36, glow=.8); lathe([(0, -.08), (.03, -.1), (.055, -.16), (.045, -.2), (0, -.22)], 0, 0, q, GLOW, 18, glow=7); lamp_at(0, 0, q - .27, k, .07)
+def gramophone(horn='#c08a4a', c='#6b3f28'):
+    box(.36, .36, .17, 0, 0, .02, c, .012); box(.4, .4, .03, 0, 0, 0, shade(c, .85), .008); box(.38, .38, .02, 0, 0, .185, shade(c, 1.12), .008); disc(.15, .014, 0, -.01, .206, '#3a3330', .003, 36); disc(.05, .003, 0, -.01, .22, '#b8543f', .001, 20); tube([(.12, .17, .2), (.13, .2, .34), (.1, .2, .47), (.04, .14, .55), (.0, .06, .62)], [.014, .016, .02, .028, .04], horn)
+    with at(0, .06, .6, 0, 1, 1.0): lathe([(0, 0), (.035, 0), (.05, .08), (.085, .17), (.16, .26), (.27, .31), (.285, .32), (.27, .328), (.15, .28), (.07, .2), (.03, .1), (0, .09)], 0, 0, 0, horn, 28)
+    tube([(.19, 0, .1), (.27, 0, .1), (.27, 0, .16)], .007, IRON, n=1)
+def stone_lantern(s=1, c='#a59c8b'):
+    lathe([(0, 0), (.24, 0), (.24, .08), (.2, .14), (.1, .18), (.085, .6), (.1, .66), (.22, .72), (.23, .8), (0, .8)], 0, 0, 0, c, 8, smooth=False)
+    for a in range(4):
+        with at(0, 0, 0, a * pi / 2): box(.05, .05, .24, .1, .1, .8, c, .008); box(.16, .01, .2, 0, -.09, .82, '#ffe2a0', .001, glow=1.6)
+    lathe([(0, 1.03), (.36, 1.03), (.37, 1.07), (.28, 1.13), (.12, 1.22), (.06, 1.25), (.05, 1.29), (.075, 1.33), (.05, 1.39), (0, 1.43)], 0, 0, 0, shade(c, .9), 8, smooth=False); lamp_at(0, -.2, .92, .25, .05)
+def cherry(h=3.6, n=150, size=.62, trunk='#6b4636'):
+    """a cherry tree in full flower"""
+    tube([(0, 0, 0), (.05, .02, .6), (.12, 0, 1.2), (.05, .05, 1.8)], [.17, .13, .115, .1], trunk, res=10)
+    for a, r, z in ((.2, 1.5, 3.1), (1.4, 1.2, 3.5), (2.7, 1.6, 3.0), (3.9, 1.3, 3.4), (5.1, 1.5, 3.05)):
+        pts = [(.06, .04, 1.6), (.35 * r * math.cos(a), .35 * r * math.sin(a), 2.15), (.72 * r * math.cos(a + .15), .72 * r * math.sin(a + .15), z * .88), (r * math.cos(a), r * math.sin(a), z)]; tube(pts, [.085, .06, .04, .015], trunk); P = smooth_path(pts, 10)
+        for i in range(n // 5): q = P[int(len(P) * rr(.35, .99))]; d = Vector((rr(-1, 1), rr(-1, 1), rr(-.55, .8))); sprig('bloom', q + d * .5 - Vector((0, 0, size * .3)), (d.x * .45, d.y * .45, 1), size * rr(.8, 1.3), rr(.88, 1.04) + d.z * .06)
+
+# ---------- the fronts of the cafés, seen from the street: x to the right, y into the building, the front wall at y = 0 facing -y ----------
+LETTERS = []      # sign writing: [points, triangles, colour]; laid on after painting, so that it stays readable
+def letters(text, h, c, x=0, z=0, y=-.02, font='georgiab.ttf', gap=1.):
+    """raised letters on something upright, centred on x, standing on z"""
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = h; cu.align_x = 'CENTER'; cu.font = bpy.data.fonts.load('C:/Windows/Fonts/' + font); cu.extrude = .006; cu.space_character = gap; cu.resolution_u = 5
+    o = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(o); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); me.calc_loop_triangles()
+    LETTERS.append([[list(S['m'] @ Vector((v.co.x + x, y - v.co.z, v.co.y + z))) for v in me.vertices], [list(t.vertices) for t in me.loop_triangles], c]); bpy.data.meshes.remove(me)
+def tile_roof(L, run, rise, c='#5d5f6e', eave='#6a3d26', step=.24, row=.3, left=0, right=0):
+    """grey clay tiles. The eave runs along x at y = 0, z = 0; the roof climbs to y = run, z = rise. left/right cut the ends on the slant"""
+    a = math.atan2(rise, run); S1 = math.hypot(run, rise); n = round(L / step); m = round(S1 / row); w = L / n
+    with at(0, 0, 0, 0, 1, a):
+        for j in range(m):      # the flat pans, each row lapping the one below
+            box(L - (left + right) * j / m, row * 1.12, .03, (left - right) * j / m / 2, (j + .5) * row, .02 + .012 * (j % 2), vary(shade(c, .86), .05), .006, tilt=-.05)
+            for i in range(n):
+                x = -L / 2 + (i + .5) * w
+                if x < -L / 2 + left * j / m or x > L / 2 - right * j / m: continue
+                tube([(x, j * row - .02, .065), (x, (j + 1) * row + .02, .05)], [.068, .054], vary(c, .1), n=1, res=9, wob=.004)
+        for i in range(n): x = -L / 2 + (i + .5) * w; tube([(x, -.05, .062), (x, .0, .064)], [.076, .076], vary(shade(c, 1.12), .06), n=1, res=12); five_petals(.036, shade(c, .8), -.053, x, .062) if 0 else None
+        box(L, .05, .07, 0, .0, -.05, eave, .008)
+        for i in range(round(L / .42)): box(.07, S1 * .92, .09, -L / 2 + (i + .5) * .42, S1 * .46 + .06, -.1, shade(eave, .92), .008)
+        box(L, S1, .02, 0, S1 / 2, -.02, shade(eave, 1.15), .001)
+def box_lantern(drop=.12, w=.27, h=.46, k=.7, motif=True):
+    """a paper lantern in a wooden frame, hung from z = 0"""
+    tube([(0, 0, .02), (0, 0, -drop)], .008, IRON, n=1, res=6); q = -drop; lathe([(0, .07), (.03, .07), (.05, .03), (w * .86, -.02), (w * .86, -.045), (0, -.045)], 0, 0, q, WALNUT, 4, smooth=False) if 0 else None
+    box(w + .09, w + .09, .03, 0, 0, q - .03, WALNUT, .008); box(w * .6, w * .6, .035, 0, 0, q, WALNUT, .01); box(w + .04, w + .04, .035, 0, 0, q - h - .06, WALNUT, .008); box(w - .012, w - .012, h, 0, 0, q - .03 - h, '#ffdf9e', .004, glow=1.0)
+    for a in range(4):
+        with at(0, 0, q - .03 - h, a * pi / 2):
+            box(.026, .026, h, w / 2 - .006, w / 2 - .006, 0, WALNUT, .004); box(w, .014, .014, 0, -w / 2, h * .22, WALNUT, .002); box(w, .014, .014, 0, -w / 2, h * .8, WALNUT, .002)
+            if motif and a in (0, 3, 1): five_petals(.07, '#d4646a', -w / 2 - .004, 0, h * .5)
+    lamp_at(0, -w, q - h * .6, k, .1)
+def easel(w=.66, h=1.12, c='#8f5735', board='#3a3a42'):
+    """a folding board on the pavement, its face to -y"""
+    for s in (1, -1):
+        with at(0, 0, 0, 0 if s > 0 else pi), at(0, -.27, 0, 0, 1, -.2):
+            for u in (-1, 1): box(.055, .035, h, u * (w / 2 - .0275), 0, 0, c, .007)
+            box(w, .036, .07, 0, 0, h - .07, c, .007); box(w - .06, .034, .05, 0, 0, .16, c, .006); box(w - .09, .018, h - .26, 0, .002, .2, board, .003)
+def outdoor_bench(L=1.7, c='#a8703f'):
+    for y in (-.12, .0, .12): box(L, .11, .05, 0, y, .42, vary(c, .06), .01)
+    for s in (-1, 1): box(.09, .3, .42, s * (L / 2 - .16), 0, 0, shade(c, .85), .012)
+    box(L - .4, .05, .07, 0, 0, .2, shade(c, .85), .008)
+def shopfloor(x0, x1, y, z1, wall_='#eeb870', wood='#9a5f38', books=False, depth=1.5, glow=.42, back=True):
+    """the warm inside, glimpsed through the glass: a lit back wall, shelves with things on them and a lamp or two"""
+    L = x1 - x0; m = (x0 + x1) / 2; Y = y + depth; full = (x0, x1, L); box(L, depth, .03, m, y + depth / 2, 0, '#c08a55', .001, glow=glow * .35); box(L, depth, .03, m, y + depth / 2, z1, '#d9a062', .001, glow=glow * .5)
+    if not back: x0, x1 = 0, 0
+    if isinstance(back, tuple): x0, x1 = back      # one wall behind a front that turns a corner
+    L, m = x1 - x0, (x0 + x1) / 2
+    if back:
+        box(L, .05, z1, m, Y, 0, wall_, .001, glow=glow)
+        if back is True: [box(.05, depth, z1, u, y + depth / 2, 0, shade(wall_, .93), .001, glow=glow * .8) for u in (x0, x1)]
+    for z in (.95, 1.35, 1.75, 2.15):
+        if z > z1 - .25 or not back: continue
+        box(L, .24, .035, m, Y - .13, z, wood, .004)
+        u = x0 + .1
+        while u < x1 - .45:
+            l = rr(.3, .7)
+            if books and rnd.random() < .7:
+                with at(u, Y - .14, z + .036): book_row(min(l, x1 - u - .1), .27, .17)
+            else:
+                with at(u, Y, z + .036): crockery(min(l + .1, x1 - u - .05), .24, 'cjvt', ('#f0e3cc', '#b5775a', '#8f9a86', '#d3ad7c'))
+            u += l + rr(.06, .3)
+    for u in [x0 + (i + .5) * wood_gap for wood_gap in (1.5,) for i in range(int(L / 1.5))]: box(.07, .26, z1, u - .75 + (0 if u > x0 + .8 else .04), Y - .13, 0, wood, .006)
+    x0, x1, L = full
+    for i in range(max(1, round(L / 1.6))): u = x0 + (i + .5) * L / max(1, round(L / 1.6)); tube([(u, y + .7, z1), (u, y + .7, z1 - .5)], .008, IRON, n=1); lathe([(0, 0), (.09, -.02), (.16, -.12), (.17, -.2), (.1, -.32), (0, -.34)], u, y + .7, z1 - .45, '#ffe9b8', 20, glow=2.2)
+def street_lamp(h=3.5, c='#3a3a3c'):
+    lathe([(0, 0), (.2, 0), (.2, .1), (.15, .16), (.13, .5), (.15, .55), (.1, .62), (.075, .7), (.06, .95), (.075, 1.0), (.055, 1.06), (.045, h - .75), (.07, h - .7), (.05, h - .66), (.045, h - .55), (.11, h - .5), (0, h - .48)], 0, 0, 0, c, 16)
+    box(.6, .035, .035, 0, 0, h - .86, c, .008)
+    with at(0, 0, h - .5, pi / 4): lathe([(.1, 0), (.19, .42), (.0, .42)], 0, 0, 0, '#ffd98c', 4, smooth=False, glow=1.9); lathe([(.2, .4), (.26, .42), (.25, .47), (.14, .6), (.05, .64), (.04, .7), (.06, .73), (0, .78)], 0, 0, 0, c, 4, smooth=False); [tube([(.105 * math.cos(a * pi / 2), .105 * math.sin(a * pi / 2), 0), (.2 * math.cos(a * pi / 2), .2 * math.sin(a * pi / 2), .42)], .013, c, n=1) for a in range(4)]
+    lamp_at(0, -.3, h - .3, 1.2, .1)
+def window_box(L=1.5, c='#3f5b4e', flower='hydrangea', n=26, d=.34, h=.38):
+    box(L, d, h, 0, 0, 0, c, .012); box(L + .06, d + .06, .05, 0, 0, h - .02, shade(c, 1.1), .01); box(L - .16, .02, h - .16, 0, -d / 2 - .004, .06, shade(c, 1.12), .008); box(L + .04, d + .04, .05, 0, 0, 0, shade(c, .85), .01)
+    for i in range(n): x = rr(-L / 2 + .06, L / 2 - .06); y = rr(-d / 2, d / 2); sprig('leaf' if i % 3 else 'fern', (x, y, h), (x * .25, y * 2, 1), rr(.2, .32), rr(.75, 1.)); 
+    for i in range(round(n * .8)): x = rr(-L / 2 + .05, L / 2 - .05); y = rr(-d / 2 - .06, d / 2); sprig(flower, (x, y, h + rr(.02, .12)), (x * .2, y * 2 - .2, 1), rr(.15, .23), rr(.92, 1.06))
+def sash(u, z, w=.95, h=1.55, c='#d9cdb8', lit=0):
+    """an upstairs window in a stone wall"""
+    box(w + .3, .1, .14, u, -.05, z - .12, '#a3968a', .02); box(w + .3, .08, .2, u, -.04, z + h, '#a3968a', .02); box(w, .05, h, u, .02, z, '#8f8f9c' if not lit else '#f2c077', .001, glow=lit)
+    for s in (-1, 1): box(.07, .09, h, u + s * (w / 2 - .035), -.01, z, c, .008); box(.14, .07, h, u + s * (w / 2 + .06), -.03, z, '#a99c90', .02)
+    for q in (0, .5, 1): box(w, .09, .06, u, -.01, z + (h - .06) * q, c, .008)
+    box(.03, .06, h, u, 0, z, c, .004)
