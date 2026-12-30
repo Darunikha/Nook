@@ -17,8 +17,6 @@
      outside    the café seen from its street, a second scene with the same settings; you arrive there and walk in.
                 fall is what comes down outside (petals or rain), turn and up how far you can look round, in degrees
      horizon    how far up that painting eye level is, from 0 at its foot to 1 at its top */
-// a thinner, lighter line for the softly shaded cafés
-const SOFT = { line: .14, shade: .38, deep: .06, rich: .05 };
 export const INTERIORS = {
   'cafe-lilas': {
     folder: 'lilas', door: [.575, .7], beams: .5, rain: false, mist: '#fbf3e4', view: [112, 112], horizon: .27,
@@ -30,7 +28,7 @@ export const INTERIORS = {
     light: [{ name: 'Soft daylight', evening: 0 }, { name: 'Lantern light', evening: 1 }],
   },
   'rain-and-pages': {
-    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#b9b0cb', view: [0, 120], horizon: .3, haze: .06, leaves: 'sprigs-warm', lamplight: .3, pen: SOFT,
+    folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#c9d0d0', view: [0, 100], horizon: .29,
     light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
   },
 };
