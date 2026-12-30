@@ -1,6 +1,7 @@
 """blender --background --python make.py -- <café> <work folder> <step ...>
 build   model the room, throw away what can never be seen, lay it out flat for painting
 guide   light it and photograph it from every painting position
+stand   photograph it all round from the entrance and from every seat
 bake    light it for real into the texture, by day and by lamplight"""
 import sys, os, json, time, traceback, importlib
 ARG = sys.argv[sys.argv.index('--') + 1:]; NAME, OUT, STEPS = ARG[0], ARG[1], ARG[2:]
@@ -96,6 +97,24 @@ def guide():
         camera(v, 1536, 1024)
         for L in LAYERS if i < 4 else LAYERS[1:]: # the room is photographed without its furniture, but keeps the furniture's shadows
             bpy.data.objects['stuff'].visible_camera = L == 'stuff'; fo.file_slots[0].path = f'{L}{i}_z'; sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = P(f'guide/{L}{i}.png'); bpy.ops.render.render(write_still=True); log('guide', L, i, round(time.time() - T0), 's')
+def stand_views():
+    """all round from every place where somebody stands or sits: straight ahead first, then in steps to the left"""
+    out = []
+    for n, s in enumerate([cafe.ARRIVE] + cafe.SEATS):
+        e = Vector(s['eye']); d = Vector(s['look']) - e; yaw = np.arctan2(d.y, d.x); pitch = np.arctan2(d.z, np.hypot(d.x, d.y))
+        for k in range(5):
+            a = yaw + k * 2 * np.pi / 5; p = pitch if k == 0 else np.radians(-6); out.append(dict(stand=n, k=k, eye=list(e), look=[e.x + float(np.cos(a) * np.cos(p)), e.y + float(np.sin(a) * np.cos(p)), e.z + float(np.sin(p))], fov=(62 if n == 0 else s['fov'] + 10) if k == 0 else 70, size=([1408, 768] if n == 0 else [1344, 832]) if k == 0 else [1248, 832]))
+        for k, p in ((5, 42), (6, -50)):   # the ceiling, and the floor in front
+            if n < len(cafe.SEATS) and (k == 5 or n in (0, 2)): p = np.radians(p); out.append(dict(stand=n, k=k, eye=list(e), look=[e.x + float(np.cos(yaw) * np.cos(p)), e.y + float(np.sin(yaw) * np.cos(p)), e.z + float(np.sin(p))], fov=76, size=[1248, 832]))
+    return out
+def stand():
+    """photograph what is seen from every seat, with everything in place"""
+    bpy.ops.wm.open_mainfile(filepath=P('room.blend')); light(); sc = cycles(64); os.makedirs(P('stand'), exist_ok=True); vs = stand_views(); json.dump(vs, open(P('stand/views.json'), 'w')); vl = sc.view_layers[0]; vl.use_pass_z = True; sc.use_nodes = True; nt = sc.node_tree; nt.nodes.clear(); rl = nt.nodes.new('CompositorNodeRLayers'); fo = nt.nodes.new('CompositorNodeOutputFile'); fo.base_path = P('stand'); fo.format.file_format = 'OPEN_EXR'; fo.format.color_depth = '32'; fo.format.color_mode = 'RGB'; nt.links.new(rl.outputs['Depth'], fo.inputs[0]); co = nt.nodes.new('CompositorNodeComposite'); nt.links.new(rl.outputs['Image'], co.inputs[0])
+    only = [s[1:] for s in STEPS if s[0] == '#']
+    for v in vs:
+        n = f"s{v['stand']}{v['k']}"
+        if only and n[1:] not in only: continue
+        camera(v, *v['size']); fo.file_slots[0].path = n + '_z'; sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = P(f'stand/{n}.png'); bpy.ops.render.render(write_still=True); log('stand', n, round(time.time() - T0), 's')
 def peek():
     """quick small pictures from every painting position, on the processor, to check the layout"""
     bpy.ops.wm.open_mainfile(filepath=P('room.blend')); light(); sc = cycles(10); sc.cycles.device = 'CPU'; os.makedirs(P('peek'), exist_ok=True); sc.cycles.max_bounces = 3; sc.render.threads_mode = 'FIXED'; sc.render.threads = 8
@@ -122,6 +141,6 @@ def bake(*only, spp=32):
             log('bake', L, what, round(time.time() - T0), 's')
 try:
     for s in STEPS:
-        if s in ('build', 'peek', 'guide', 'bake', 'dusk'): globals()[s]()
+        if s in ('build', 'peek', 'guide', 'stand', 'bake', 'dusk'): globals()[s]()
     log('done', STEPS, round(time.time() - T0), 's')
 except Exception: log('FAILED', traceback.format_exc())

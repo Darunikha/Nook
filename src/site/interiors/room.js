@@ -3,6 +3,7 @@
    This file only draws and moves: it knows nothing about cafés, pages or storage. */
 import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, DoubleSide, AdditiveBlending, CylinderGeometry, PlaneGeometry } from 'three';
 import { inkPass } from './ink.js';
+import { standPictures, STAND } from './stand.js';
 
 const files = import.meta.glob('../../art/cafes/**/*.{webp,bin,json}', { query: '?url', import: 'default', eager: true });
 const url = (name) => { const u = files[`../../art/cafes/${name}`]; if (!u) throw new Error(`Missing ${name}`); return u; };
@@ -22,8 +23,15 @@ const NOISE = `float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += do
 const DUSK = `uniform float evening, flicker; vec3 dusk(vec3 c, vec3 lamp) { vec3 l = vec3(.45, .44, .55) + lamp * vec3(.92, .82, .62) * flicker; return c * mix(vec3(1.), min(l, vec3(1.12, 1.04, .92)), evening); }`;
 const WALL_V = `attribute vec4 q; uniform vec3 low, span; uniform float loose; varying vec2 vUv; varying float vSeat; varying vec3 vAt; void main() { vUv = uv; vSeat = q.w; vec3 p = low + q.xyz / 65535. * span; vAt = p; /* nothing made by hand is quite straight */ p += loose * (sin(p.yzx * vec3(5.1, 4.3, 5.7) + p.zxy * 3.1) + .5 * sin(p.zxy * 11.3 + p.yzx * 7.)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const WALL_F = `uniform sampler2D map, lamp; uniform float seats[8]; uniform float time; varying vec2 vUv; varying float vSeat; varying vec3 vAt; ${NOISE} ${DUSK}
+  #ifdef STANDS
+  ${STAND}
+  #endif
   void main() {
-    vec3 c = texture2D(map, vUv).rgb; c = dusk(c, texture2D(lamp, vUv).rgb);
+    vec3 c = texture2D(map, vUv).rgb;
+    #ifdef STANDS
+    c = drawn(c, vAt);
+    #endif
+    c = dusk(c, texture2D(lamp, vUv).rgb);
     float g = 0.; int s = int(vSeat + .5); for (int i = 1; i < 8; i++) if (i == s) g = seats[i];
     // the chosen corner is warmed with a wash of yellow, as if the brush had gone over it again
     float bloom = .75 + .25 * noise(vAt.xz * 9. + vAt.y * 7.); c = mix(c, min(c * vec3(1.14, 1.06, .86) + vec3(.10, .065, .0), 1.), g * bloom);
@@ -100,10 +108,12 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   const mat = (vertexShader, fragmentShader, uniforms, more = {}) => keep(new ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...u, ...uniforms }, ...more }));
   const add = (geo, m, order = 0) => { const o = new Mesh(keep(geo), m); o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; };
 
+  const stands = config.stands ? standPictures(gl, (n) => picture(`${dir}/stand-${n}${small ? '-small' : ''}.webp`, signal, gl), [R.arrive, ...R.seats]) : null; if (stands) trash.push(stands);
+  if (stands) { try { await stands.first(0); } catch (e) { dispose(); throw e; } }
   for (const [name, map, lamp] of [['shell', shell, shellLamp], ['stuff', stuff, stuffLamp]]) {
     const { at, corners: n, triangles: t } = R.layers[name], g = new BufferGeometry();
     g.setAttribute('q', new BufferAttribute(new Uint16Array(bin, at, n * 4), 4)); g.setAttribute('uv', new BufferAttribute(new Uint16Array(bin, at + n * 8, n * 2), 2, true)); g.setIndex(new BufferAttribute(new Uint32Array(bin.slice(at + n * 12, at + n * 12 + t * 12)), 1));
-    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span }, loose: { value: name === 'stuff' ? config.loose ?? .006 : 0 } }, { side: DoubleSide }));
+    add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span }, loose: { value: name === 'stuff' ? config.loose ?? .006 : 0 }, ...stands?.uniforms }, { side: DoubleSide, ...(stands ? { defines: { STANDS: 1 } } : {}) })); stands?.shape(g, low, span);
   }
   { // the painted view, on a drum far outside the windows
     const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1, true);
@@ -154,12 +164,13 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   }
 
   // ---- standing, looking, walking
-  const pose = (v) => { const e = new Vector3(...v.eye), d = new Vector3(...v.look).sub(e); return { eye: e, yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), fov: v.fov }; };
-  const TURN = (config.turn ?? 115) * RAD, UP = (config.up ?? 24) * RAD, DOWN = -34 * RAD;
+  const pose = (v) => { const n = Math.max(0, R.seats.indexOf(v) + 1), e = new Vector3(...v.eye), d = new Vector3(...v.look).sub(e); return { eye: e, yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), fov: v.fov, n }; };
+  const SWAY = config.stands ? .045 : .07, TURN = (config.turn ?? 115) * RAD, UP = (config.up ?? 24) * RAD, DOWN = -34 * RAD;
   let here = pose(R.arrive), turn = 0, nod = 0, zoom = 1, turnTo = 0, nodTo = 0, zoomTo = 1, lean = [0, 0], leanTo = [0, 0], flight = null, evening = 0, eveningTo = 0, glow = new Array(8).fill(0), glowTo = new Array(8).fill(0), W = 1, H = 1, raf = 0, last = 0, clock = 0, shown = true, resting = false, pace = 16, drawn = 0, fine = 1;
   const back = pose(R.arrive); back.eye.addScaledVector(new Vector3(Math.sin(back.yaw), 0, Math.cos(back.yaw)), .55); // half a step behind, for coming in
   const nearest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function fly(to, seconds) {
+    stands?.go(to.n ?? 0, still || !seconds);
     if (still || !seconds) { here = to; turn = nod = turnTo = nodTo = 0; zoom = zoomTo = 1; return Promise.resolve(); }
     flight?.end(); const from = { eye: here.eye.clone(), yaw: here.yaw + turn, pitch: here.pitch + nod, fov: here.fov * zoom }; turn = nod = turnTo = nodTo = 0; zoom = zoomTo = 1;
     return new Promise((end) => { flight = { from, to, t: 0, d: seconds, swing: nearest(to.yaw - from.yaw), rise: Math.min(.35, from.eye.distanceTo(to.eye) * .1), end }; });
@@ -176,19 +187,20 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     }
     turn += (turnTo - turn) * k; nod += (nodTo - nod) * k; zoom += (zoomTo - zoom) * k; lean = lean.map((v, i) => v + (leanTo[i] - v) * slow); evening += (eveningTo - evening) * (still ? 1 : 1 - Math.exp(-dt * 1.4)); glow = glow.map((v, i) => v + (glowTo[i] - v) * (still ? 1 : 1 - Math.exp(-dt * 5)));
     const yaw = here.yaw + turn - lean[0] * 5 * RAD, pitch = clamp(here.pitch + nod - lean[1] * 3 * RAD, -55 * RAD, 50 * RAD), tall = clamp(1.25 / camera.aspect, 1, 1.55);
-    camera.position.copy(here.eye); camera.position.x += Math.cos(yaw) * lean[0] * .07; camera.position.z -= Math.sin(yaw) * lean[0] * .07; camera.position.y -= lean[1] * .03;
+    camera.position.copy(here.eye); camera.position.x += Math.cos(yaw) * lean[0] * SWAY; camera.position.z -= Math.sin(yaw) * lean[0] * SWAY; camera.position.y -= lean[1] * SWAY * .43;
     camera.rotation.set(pitch, yaw, 0, 'YXZ'); camera.fov = clamp(here.fov * zoom * (camera.aspect < 1.25 ? Math.min(tall, 1.22) : 1), 18, 82); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     u.time.value = still ? 3 : clock; u.evening.value = evening; u.flicker.value = still ? 1 : 1 + .018 * Math.sin(clock * 6.1) + .012 * Math.sin(clock * 9.7); u.seats.value = glow.map((v) => v * (still ? .8 : .78 + .22 * Math.sin(clock * 2.4)));
+    const fading = stands?.step(dt, flight ? ease(flight.t) : 1, still);
     ink.draw(scene, camera, evening); onMove();
     // a still room is only drawn when something changes
-    const moving = flight || Math.abs(turnTo - turn) + Math.abs(nodTo - nod) + Math.abs(zoomTo - zoom) + Math.abs(leanTo[0] - lean[0]) + Math.abs(leanTo[1] - lean[1]) > 1e-4 || evening !== eveningTo || glow.some((v, i) => Math.abs(v - glowTo[i]) > .001);
+    const moving = flight || fading || Math.abs(turnTo - turn) + Math.abs(nodTo - nod) + Math.abs(zoomTo - zoom) + Math.abs(leanTo[0] - lean[0]) + Math.abs(leanTo[1] - lean[1]) > 1e-4 || evening !== eveningTo || glow.some((v, i) => Math.abs(v - glowTo[i]) > .001);
     if (shown && (!still || moving)) wake();
   }
   const wake = () => { if (!raf && shown) raf = requestAnimationFrame(frame); };
   function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt(4.2e6 / (W * H))) * fine); gl.setSize(W, H, false); ink.size(canvas.width, canvas.height, gl.getPixelRatio()); camera.aspect = W / H; wake(); }
   const watch = new ResizeObserver(resize), visible = () => { shown = !document.hidden && !resting; last = performance.now(); wake(); }, lost = (e) => { e.preventDefault(); cancelAnimationFrame(raf); shown = false; onLost(); };
   document.addEventListener('visibilitychange', visible); canvas.addEventListener('webglcontextlost', lost); watch.observe(canvas); resize();
-  gl.compile(scene, camera); const v = new Vector3(), ray = new Raycaster(), boxes = R.seats.map((s) => ({ s, box: new Box3(new Vector3(...s.box[0]), new Vector3(...s.box[1])) })), hit = new Vector3();
+  stands?.woken(wake); gl.compile(scene, camera); const v = new Vector3(), ray = new Raycaster(), boxes = R.seats.map((s) => ({ s, box: new Box3(new Vector3(...s.box[0]), new Vector3(...s.box[1])) })), hit = new Vector3();
 
   return {
     seats: R.seats, camera,

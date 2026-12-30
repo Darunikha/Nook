@@ -12,6 +12,7 @@
      leaves     which sheet of painted leaves it uses (sprigs when left out)
      pen        how the last touch of ink is drawn: line, shade, deep, rich (see interiors/ink.js)
      hangings   cloths and scrolls hung in the painted room: image (in its folder), where, how large, turn in degrees, cloth if it stirs
+     stands     true if there is a painting of the view all round from every seat (stand-0 is the entrance; see interiors/stand.js)
      loose      how far things lean from straight, in metres
      lamplight  how much the lamps glow by day; haze is the paleness of the air outside
      outside    the café seen from its street, a second scene with the same settings; you arrive there and walk in.
@@ -23,8 +24,7 @@ export const INTERIORS = {
     light: [{ name: 'Afternoon sun', evening: 0 }, { name: 'Early evening', evening: 1 }],
   },
   komorebi: {
-    folder: 'komorebi', door: [.41, .69], beams: .6, rain: false, mist: '#f8f3e2', view: [-35, 125], horizon: .5, haze: .14, leaves: 'sprigs-soft', lamplight: .1, loose: 0,
-    hangings: [{ image: 'noren', at: [4.31, 1.82, -6.1], size: [1.36, .58], cloth: true }, { image: 'scroll', at: [6.5, 1.66, -6.15], size: [.42, 1.26] }], pen: { line: .05, shade: 1, deep: .18, rich: .06, tone: .5 },
+    folder: 'komorebi', door: [.41, .69], beams: .4, rain: false, mist: '#f8f3e2', view: [-35, 125], horizon: .5, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Soft daylight', evening: 0 }, { name: 'Lantern light', evening: 1 }],
   },
   'rain-and-pages': {

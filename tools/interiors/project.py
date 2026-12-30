@@ -3,8 +3,10 @@ Lays the paintings back on to the model. Every spot of the texture looks for the
 spots no painting can see use the baked light, tinted to match the paint. Writes <layer>_paint.png."""
 import os, sys, json, math
 import numpy as np, cv2, torch, torch.nn.functional as F, ast
+from align import srgb, settle
 NAME, W, PAINT = sys.argv[1:4]; N = int(sys.argv[4]) if len(sys.argv) > 4 else 4096; dev = os.environ.get('DEV', 'cuda')
-P = lambda f: os.path.join(W, f); views = json.load(open(P('views.json')))
+P = lambda f: os.path.join(W, f); views = json.load(open(P('views.json'))); STAND = os.path.exists(P('stand/views.json'))
+if STAND: views = json.load(open(P('stand/views.json')))   # painted from its seats instead (stand_jobs.py)
 
 def atlas(L):
     """where in the room is each texel, and which way does it face"""
@@ -20,15 +22,6 @@ def atlas(L):
         k = np.stack([u[ok], v[ok], w[ok]], 1).astype('f4'); pos[s][ok] = k @ co[t]; nor[s][ok] = k @ nr[t]; m[s] |= ok
     return pos, nor, m
 
-def srgb(p): return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB).astype('f4') / 255
-def settle(im, guide):
-    """the painter's hand wanders by a few pixels: slide the paint back under the shapes it was painted from"""
-    h, w = im.shape[:2]; guide = cv2.resize(guide, (w, h), interpolation=cv2.INTER_CUBIC)
-    def lines(a):
-        g = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), (0, 0), 1.2); e = np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1)); e = e / (cv2.GaussianBlur(e, (0, 0), 24) + .02); return (np.clip(cv2.GaussianBlur(e, (0, 0), 1.6) / 3, 0, 1) * 255).astype('u1')
-    a, b = lines(guide), lines(im); d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); d.setPatchSize(16); d.setPatchStride(4); f = d.calc(a, b, None); far = np.linalg.norm(f, axis=2, keepdims=True); trust = cv2.GaussianBlur(a.astype('f4') / 255, (0, 0), 3)[..., None] * (far < 14) + 1e-4
-    f = cv2.GaussianBlur(f * trust, (0, 0), 9) / cv2.GaussianBlur(trust, (0, 0), 9)[..., None]; f *= np.minimum(1, 16 / (np.linalg.norm(f, axis=2, keepdims=True) + 1e-6)); X, Y = np.meshgrid(np.arange(w, dtype='f4'), np.arange(h, dtype='f4')); out = cv2.remap(im, X + f[..., 0].astype('f4'), Y + f[..., 1].astype('f4'), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    c = lambda q: float(np.corrcoef(a.ravel(), lines(np.clip(q, 0, 1)).ravel())[0, 1]); was, now = c(im), c(out); print(f'lined up by {np.linalg.norm(f, axis=2).mean():.1f} px, match {was:.2f} -> {now:.2f}', flush=True); return np.clip(out, 0, 1) if now > was else im
 def blur(t, s): k = int(s * 3) * 2 + 1; g = torch.exp(-(torch.arange(k, device=t.device) - k // 2) ** 2 / (2 * s * s)); g = g / g.sum(); c = t.shape[1]; t = F.conv2d(F.pad(t, (k // 2,) * 2 + (0, 0), 'replicate'), g.view(1, 1, 1, k).expand(c, 1, 1, k), groups=c); return F.conv2d(F.pad(t, (0, 0) + (k // 2,) * 2, 'replicate'), g.view(1, 1, k, 1).expand(c, 1, k, 1), groups=c)
 
 def wash(X, N):
@@ -44,11 +37,14 @@ for L in ('shell', 'stuff'):
     idx = np.flatnonzero(m.ravel()); X = torch.tensor(pos.reshape(-1, 3)[idx]).to(dev); Nn = F.normalize(torch.tensor(nor.reshape(-1, 3)[idx]).to(dev), dim=1); n = len(idx); hi = torch.zeros(n, 3, device=dev); hw = torch.zeros(n, 1, device=dev); lo = torch.zeros(n, 3, device=dev); lw = torch.zeros(n, 1, device=dev)
     # the furnished paintings show the room too, wherever nothing stands in front of it
     for i, v, Q in [(i, v, Q) for Q in (('shell', 'stuff') if L == 'shell' else ('stuff',)) for i, v in enumerate(views)]:
-        f = f'{PAINT}/{NAME}_{Q}{i}.png'
+        f = f'{PAINT}/{NAME}_{Q}{i}.png'; G = f'guide/{Q}{i}'
+        if STAND:
+            if Q == 'shell': continue
+            G = f"stand/s{v['stand']}{v['k']}"; f = f"{PAINT}/{NAME}_s{v['stand']}{v['k']}.png"
         if not os.path.exists(f): continue
-        im = torch.tensor(settle(srgb(f), srgb(P(f'guide/{Q}{i}.png')))).permute(2, 0, 1)[None].to(dev); H, Wd = im.shape[2:]; z = np.load(P(f'guide/{Q}{i}_z.npy')); z = torch.tensor(np.minimum(z, 1e3).astype('f4'))[None, None].to(dev); gh, gw = z.shape[2:]
+        im = torch.tensor(settle(srgb(f), srgb(P(G + '.png')))).permute(2, 0, 1)[None].to(dev); H, Wd = im.shape[2:]; z = np.load(P(G + '_z.npy')); z = torch.tensor(np.minimum(z, 1e3).astype('f4'))[None, None].to(dev); gh, gw = z.shape[2:]
         # does the paint agree with the photograph it was painted from? Where the painter made something up, look elsewhere
-        gd = F.interpolate(torch.tensor(srgb(P(f'guide/{Q}{i}.png'))).permute(2, 0, 1)[None].to(dev), (H, Wd), mode='area'); a, b = blur(gd, 7), blur(im, 7); q = lambda t: torch.cat([t, t * t, t[:, :1] * t[:, 1:2], t[:, 1:2] * t[:, 2:], t[:, :1] * t[:, 2:], torch.ones_like(t[:, :1])], 1).flatten(2)[0].T
+        gd = F.interpolate(torch.tensor(srgb(P(G + '.png'))).permute(2, 0, 1)[None].to(dev), (H, Wd), mode='area'); a, b = blur(gd, 7), blur(im, 7); q = lambda t: torch.cat([t, t * t, t[:, :1] * t[:, 1:2], t[:, 1:2] * t[:, 2:], t[:, :1] * t[:, 2:], torch.ones_like(t[:, :1])], 1).flatten(2)[0].T
         A, B = q(a), b.flatten(2)[0].T; keep = torch.ones(len(A), device=dev)
         for _ in range(6): sol = torch.linalg.lstsq((A * keep[:, None]).T @ A + 1e-2 * torch.eye(A.shape[1], device=dev), (A * keep[:, None]).T @ B).solution; off = (A @ sol - B).norm(dim=1); keep = 1 / (1 + (off / .1) ** 2)
         agree = torch.exp(-((off - .13).clamp(min=0) / .09) ** 2).reshape(1, 1, H, Wd); agree = blur(-F.max_pool2d(-agree, 9, 1, 4), 4)
@@ -58,14 +54,14 @@ for L in ('shell', 'stuff'):
         g = torch.stack([x, y], 1)[None, None]; S = lambda t, mode='bilinear': F.grid_sample(t, g, mode=mode, padding_mode='border', align_corners=False)[0, :, 0].T
         dist = d.norm(dim=1); cos = -(Nn * d).sum(1) / dist; tol = .012 + .012 * dz / cos.clamp(min=.15); zz = S(z, 'nearest')[:, 0]; vis = (dz > .05) & (x.abs() < .995) & (y.abs() < .995) & (cos > .06) & ((zz - dz).abs() < tol)
         edge = ((1 - torch.maximum(x.abs(), y.abs())) / .34).clamp(0, 1); edge = edge * edge * (3 - 2 * edge); clean = (((dz - S(near, 'nearest')[:, 0]) < tol * 3) * .97 + .03) * (((S(far, 'nearest')[:, 0] - dz) < .25) * .85 + .15)
-        w = vis * (cos.clamp(min=0) ** 1.5) / (dist ** 1.6 + .3) * (edge * .985 + .015) * clean * (S(agree)[:, 0] * .98 + .02) * (1 if Q == L else .08 if i < 4 else .8); w = w[:, None]
+        w = vis * (cos.clamp(min=0) ** 1.5) / (dist ** 1.6 + .3) * (edge * .985 + .015) * clean * (S(agree)[:, 0] * .98 + .02) * (1 if Q == L or STAND else .08 if i < 4 else .8); w = w[:, None]
         low = blur(im, 20); lo += S(low) * w; lw += w; h = (w * 3) ** 6 * 1e3; hi += S(im - low) * h; hw += h
     got = lw[:, 0] > 1e-5; col = lo / lw.clamp(min=1e-9) + hi / hw.clamp(min=1e-30); sure = ((lw[:, 0] - .001) / (.016 if L == 'stuff' else .006)).clamp(0, 1)
     print(L, 'texels', n, 'painted', round(float(got.float().mean()) * 100, 1), '%', flush=True)
     b = P(f'{L}_day.png')
     if os.path.exists(b):
         base = cv2.resize(srgb(b), (N, N), interpolation=cv2.INTER_CUBIC).reshape(-1, 3)[idx]; base = torch.tensor(base).to(dev); q = lambda t: torch.cat([t, t * t, t[:, :1] * t[:, 1:2], t[:, 1:2] * t[:, 2:], t[:, :1] * t[:, 2:], torch.ones_like(t[:, :1])], 1)
-        s = (sure > .9).nonzero()[:, 0]; s = s[torch.randperm(len(s), device=dev)[:400000]]; A = q(base[s]); sol = torch.linalg.lstsq(A.T @ A + 1e-2 * torch.eye(A.shape[1], device=dev), A.T @ col[s]).solution; tint = (q(base) @ sol).clamp(.08, 1); tint = torch.minimum(torch.maximum(tint, base * .62), base * 1.35 + .05) * wash(X, Nn); col = torch.where(got[:, None], col, tint); col = col * sure[:, None] + tint * (1 - sure[:, None]); hole = torch.zeros_like(got)
+        s = (sure > .9).nonzero()[:, 0]; s = s[torch.randperm(len(s), device=dev)[:400000]]; A = q(base[s]); sol = torch.linalg.lstsq(A.T @ A + 1e-2 * torch.eye(A.shape[1], device=dev), A.T @ col[s]).solution; tint = (q(base) @ sol).clamp(.08, 1); tint = torch.minimum(torch.maximum(tint, base * (.35 if STAND else .62)), base * 1.35 + .05) * wash(X, Nn); col = torch.where(got[:, None], col, tint); col = col * sure[:, None] + tint * (1 - sure[:, None]); hole = torch.zeros_like(got)
     else: hole = ~got
     out = np.zeros((N * N, 3), 'f4'); out[idx] = col.clamp(0, 1).cpu().numpy(); out = out.reshape(N, N, 3); full = np.zeros(N * N, bool); full[idx] = ~hole.cpu().numpy(); full = full.reshape(N, N)
     from scipy.ndimage import distance_transform_edt as edt

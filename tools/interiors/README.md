@@ -27,3 +27,10 @@ To open another café: write its layout, add its look to `rooms.py`, run the ste
 - `rooms.py` paints Rain & Pages and both streets in the warmer, softly shaded look (`WARM`). Komorebi's room keeps its soft watercolour: almost no drawn line, with the richer light added in the browser (`pen.shade`, `pen.tone`). Do not give it heavy outlines.
 - `hangings` puts a flat painted cloth or scroll into a finished room without baking it again.
 - Look at every painting before `project.py`: the painter now and then invents furniture or makes a collage. Move a bad one out of the painter's `out` folder (it skips pictures that exist) and paint it again with another seed.
+
+## The drawing seen from where it was drawn (Komorebi; the way to do the other cafés)
+Laying many paintings on a room and averaging them blurs the pen and muddies the washes, and live outlines on top make it look like another world. So:
+- `make.py stand` photographs the room all round from the entrance and every seat; `stand_jobs.py` has each one painted in the hand of the café's own exterior; `stand.py` joins them into `stand-<n>.webp`, one picture all the way round each place.
+- In the browser `src/site/interiors/stand.js` throws that picture from the seat on to the real 3D room, so the drawing is seen as it was made. The room's own texture (`project.py`, which uses the same paintings when there is a `stand` folder) only shows on the way between seats and where the painter could not see.
+- Switch it on with `stands: true` and `pen: { line: 0 }`: every line is in the painting.
+- Name views after `rest` in `stand_jobs.py` to paint them again from a scrap of material only; nearly empty views need a line in `bare`, or the painter invents things. `SEED` tries another hand; keep the one that `straight()` scores best.
