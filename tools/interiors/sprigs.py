@@ -3,7 +3,7 @@ import sys, json, cv2, numpy as np
 from scipy import ndimage as nd
 G, OUT = sys.argv[1:3]; C = 512; kinds = []; cells = []
 for a in sys.argv[3:]:
-    k, f = a.split('='); f, keep, *cut = f.split(':'); flower = k in ('geranium', 'peony', 'rose', 'white', 'lilac', 'blossom', 'bloom', 'azalea', 'hydrangea'); im = cv2.cvtColor(cv2.imread(f'{G}/{f}.png'), cv2.COLOR_BGR2RGB).astype('f4') / 255; paper = np.median(np.concatenate([im[:12].reshape(-1, 3), im[:, :12].reshape(-1, 3), im[:, -12:].reshape(-1, 3)]), 0)
+    k, f = a.split('='); f, keep, *cut = f.split(':'); flower = k in ('geranium', 'peony', 'rose', 'white', 'lilac', 'blossom', 'bloom', 'azalea', 'hydrangea', 'jacaranda', 'orange'); im = cv2.cvtColor(cv2.imread(f'{G}/{f}.png'), cv2.COLOR_BGR2RGB).astype('f4') / 255; paper = np.median(np.concatenate([im[:12].reshape(-1, 3), im[:, :12].reshape(-1, 3), im[:, -12:].reshape(-1, 3)]), 0)
     im = im * np.float32([.74, .97, .66]) + np.float32([.26, .03, .34]) * im.min(2, keepdims=True) ** 3 if cut and k == 'bamboo' else im
     d = np.clip(paper - im, 0, 1).max(2) + .5 * (im.max(2) - im.min(2)); solid = cv2.GaussianBlur(d, (0, 0), .8) > (float(cut[0]) if cut else .05 if flower else .085); lab, n = nd.label(~solid); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     size = nd.sum(~solid, lab, range(n + 1)); warm = f.startswith('wm_'); pale = nd.mean(d, lab, range(1, n + 1)); bg = np.isin(lab, list(edge) + [i for i in range(1, n + 1) if size[i] > (150 if not flower else 1e9) or (warm and size[i] > 25 and pale[i - 1] < .03)]) ; m = ~bg; lab, n = nd.label(nd.binary_dilation(m, iterations=3)); size = nd.sum(m, lab, range(n + 1)); m &= np.isin(lab, [i for i in range(1, n + 1) if size[i] > .04 * m.sum()])

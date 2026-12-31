@@ -838,3 +838,135 @@ def chochin(z, drop, r=.13, h=.34, c='#c8493c', k=.6):
     lathe([(r * (.62 + .38 * math.sin(pi * i / n) ** .6) + (.0035 if i % 2 else 0), -h * i / n) for i in range(n + 1)], 0, 0, q, c, 36, glow=.6)
     for v in (.012, -h - .012): lathe([(0, .014), (r * .66, .014), (r * .68, 0), (r * .66, -.014), (0, -.014)], 0, 0, q + v, '#3a2c28', 24)
     lamp_at(0, 0, q - h - .1, k, .08)
+
+# ---------- El Último Tango, La Jacaranda and Riad Nour ----------
+def chandelier(z, drop, r=.42, n=6, k=2.0, c=BRASS):
+    """curved brass arms, each with a small glowing glass bell"""
+    q = z - drop; tube([(0, 0, z), (0, 0, q + .3)], .008, c, n=1, res=6); lathe([(0, .0), (.07, -.01), (.085, -.035), (.02, -.06), (0, -.06)], 0, 0, z, c, 20)
+    lathe([(0, .34), (.02, .33), (.035, .28), (.018, .24), (.03, .2), (.062, .12), (.05, .05), (.022, .02), (.045, -.03), (.055, -.07), (.03, -.11), (.012, -.13), (.02, -.155), (0, -.18)], 0, 0, q, c, 20)
+    for i in range(n):
+        a = i * 2 * pi / n + .3; f = lambda d, h: (d * math.cos(a), d * math.sin(a), q + h)
+        tube([f(.03, .02), f(r * .35, -.09), f(r * .75, -.08), f(r, .02), f(r, .07)], .0095, c, res=8); tube([f(.03, .2), f(r * .2, .24), f(r * .42, .14), f(r * .3, .04)], .006, c, res=6)
+        with at(r * math.cos(a), r * math.sin(a), q + .07): lathe([(0, 0), (.04, .004), (.045, .014), (.018, .02), (0, .02)], 0, 0, 0, c, 14); lathe([(.02, .02), (.045, .045), (.055, .09), (.052, .125), (.066, .15), (.06, .15), (.046, .12), (.04, .05), (0, .025)], 0, 0, 0, '#fff0cf', 18, glow=1.25)
+    lamp_at(0, 0, q - .3, k, .14)
+def bandoneon(c='#4a241c', bellows='#8f3040'):
+    """a little squeezebox, resting"""
+    for s in (-1, 1): box(.09, .22, .22, s * .19, 0, 0, c, .01); [lathe([(0, 0), (.009, .001), (.008, .008), (0, .01)], s * .19 + (i % 3 - 1) * .024, -.06 + (i // 3) * .04, .22, CREAM, 8) for i in range(12)]; box(.02, .15, .15, s * .236, 0, .035, BRASS, .004)
+    for i in range(9): box(.017, .2 if i % 2 else .172, .2 if i % 2 else .172, -.128 + i * .032, 0, .01 if i % 2 else .024, bellows if i % 2 else shade(bellows, .7), .003)
+def harlequin(W, D, size, pale, darks, z=0, th=.03):
+    """marble squares: a pale one, then one of the darker colours"""
+    nx, ny = round(W / size), round(D / size); a, b = W / nx, D / ny; box(W, D, .02, W / 2, D / 2, z - .026, '#a89880', 0); pick = random.Random(4)
+    for i in range(nx):
+        for j in range(ny): box(a - .005, b - .005, th, (i + .5) * a, (j + .5) * b, z - th, vary(pale if (i + j) % 2 else pick.choice(darks), .05), b=.003, seg=1, wob=.001)
+def leaded(u0, u1, z0, z1, c, y=0, step=.16):
+    """diamond panes in a door"""
+    jali(u0, u1, z0, z1, c, step, y, r=.005)
+def leaf_door(w, h, c, dark, glass_from=.95, lead=None, handle=BRASS):
+    """half of a double door, hinge at x = 0: panels below, glass above"""
+    for u in (.045, w - .045): box(.09, .055, h, u, 0, 0, c, .006)
+    for z, t in ((0, .15), (glass_from - .12, .12), (h - .11, .11)): box(w - .16, .052, t, w / 2, 0, z, c, .006)
+    box(w - .18, .02, glass_from - .25, w / 2, 0, .14, dark, .004); box(w - .3, .04, glass_from - .45, w / 2, 0, .24, c, .014)
+    if lead: leaded(.09, w - .09, glass_from, h - .11, lead)
+    else: box(.02, .03, h - glass_from - .1, w / 2, 0, glass_from, c, .003)
+    lathe([(0, 0), (.024, .004), (.024, .03), (0, .05)], w - .045, -.08, 1.06, handle, 14); tube([(w - .045, -.06, .9), (w - .045, -.085, 1.0), (w - .045, -.06, 1.1)], .012, handle, n=2); box(.05, .02, h, w, .035, 0, c, .002)
+def talavera(u0, u1, z0, z1, size=.3, holes=(), y=-.012, border=None):
+    """hand-painted Mexican tiles: a blue flower with a yellow heart, then an orange star with green corners"""
+    nx, nz = max(1, round((u1 - u0) / size)), max(1, round((z1 - z0) / size)); a, b = (u1 - u0) / nx, (z1 - z0) / nz; P = {}
+    f = lambda c, pts, k=1: P.setdefault((c, k), []).append([(p, y - .0102 - .0012 * k, q) for p, q in pts])
+    for i in range(nx):
+        for j in range(nz):
+            m, q = u0 + (i + .5) * a, z0 + (j + .5) * b
+            if any(e - .02 < m < g + .02 and h - .02 < q < k + .02 for e, g, h, k in holes): continue
+            box(a - .005, .02, b - .005, m, y, q - b / 2 + .0025, vary('#f3ead2', .03), .003, seg=1, wob=.001); r = min(a, b) / 2
+            if (i + j) % 2:
+                for t in range(4): w = t * pi / 2 + pi / 4; f('#2f55a4', [(m + r * (.52 * math.cos(w) + .36 * math.cos(s) * math.cos(w) - .17 * math.sin(s) * math.sin(w)), q + r * (.52 * math.sin(w) + .36 * math.cos(s) * math.sin(w) + .17 * math.sin(s) * math.cos(w))) for s in [i_ * pi / 5 for i_ in range(10)]])
+                f('#e3a93c', [(m + r * .2 * math.cos(s * pi / 4), q + r * .2 * math.sin(s * pi / 4)) for s in range(8)], 2)
+            else:
+                f('#d9772f', [(m + r * (.62 if s % 2 == 0 else .24) * math.cos(s * pi / 8), q + r * (.62 if s % 2 == 0 else .24) * math.sin(s * pi / 8)) for s in range(16)]); f('#2f55a4', [(m + r * .19 * math.cos(s * pi / 4), q + r * .19 * math.sin(s * pi / 4)) for s in range(8)], 2)
+            for sx in (-1, 1):
+                for sz in (-1, 1): f('#4f8a5c' if (i + j) % 2 == 0 else '#e3a93c', [(m + sx * r * .93, q + sz * r * .93), (m + sx * r * .55, q + sz * r * .93), (m + sx * r * .7, q + sz * r * .7), (m + sx * r * .93, q + sz * r * .55)])
+    for (c, k), ps in P.items(): flat(ps, c)
+    if border: box(u1 - u0, .035, .06, (u0 + u1) / 2, y - .006, z1, border, .01)
+def grille(u0, u1, z0, z1, c='#e9e4d8', y=.3, bulge=.0):
+    """a wrought iron window guard with scrolls at the top and the foot"""
+    n = max(3, round((u1 - u0) / .17)); w = u1 - u0
+    for z in (z0 + .06, z0 + .34, z1 - .34, z1 - .08): tube([(u0, y, z), (u1, y, z)], .009, c, n=1, res=6)
+    for i in range(n + 1): u = u0 + w * i / n; tube([(u, y, z0), (u, y, z1)], .009, c, n=1, res=6)
+    for i in range(n):
+        u = u0 + w * (i + .5) / n
+        for z in (z0 + .2, z1 - .21): tube([(u + w / n * .36 * math.cos(a), y, z + .1 * math.sin(a)) for a in [k * pi / 5 for k in range(10)]], .007, c, closed=True, n=1, res=5)
+def picado(p0, p1, n, tones=('#f6efe4', '#e7a9c4'), s=.27, sag=.16):
+    """a string of cut-paper flags"""
+    p0, p1 = Vector(p0), Vector(p1); f = lambda t: p0.lerp(p1, t) - Vector((0, 0, sag * 4 * t * (1 - t))); tube([f(i / 14) for i in range(15)], .003, '#6b5a50', n=1, res=5); turn = math.atan2(p1.y - p0.y, p1.x - p0.x)
+    for i in range(n):
+        q = f((i + .5) / n); w = s; h = s * .82; hole = lambda x, z, r, k=4: [(x + r * math.cos(a * 2 * pi / k + pi / 4 * (k == 4) + pi / 4), z + r * math.sin(a * 2 * pi / k + pi / 4 * (k == 4) + pi / 4)) for a in range(k)]
+        with at(q.x, q.y, q.z, turn, 1, rr(-.12, .12)): slab([(-w / 2, 0), (-w / 2, -h)] + [(-w / 2 + w * (j + .5) / 5, -h - (.03 if j % 2 == 0 else 0)) for j in range(5)] + [(w / 2, -h), (w / 2, 0)], [hole(0, -h * .5, w * .13, 6)] + [hole(sx * w * .3, -h * .5 + sz * h * .27, w * .065) for sx in (-1, 1) for sz in (-1, 1)] + [hole(0, -h * .5 + sz * h * .32, w * .055) for sz in (-1, 1)] + [hole(sx * w * .33, -h * .5, w * .05) for sx in (-1, 1)], .003, tones[i % len(tones)], up=0)
+def star_lantern(z, drop, r=.2, k=.7, c='#e8b84a'):
+    """a pierced tin star, lit from inside"""
+    tube([(0, 0, z), (0, 0, z - drop + r * .9)], .005, IRON, n=1, res=6); q = z - drop; g = (1 + 5 ** .5) / 2; D = [Vector(v).normalized() for v in [(0, a, b * g) for a in (-1, 1) for b in (-1, 1)] + [(a, b * g, 0) for a in (-1, 1) for b in (-1, 1)] + [(b * g, 0, a) for a in (-1, 1) for b in (-1, 1)]]
+    lathe([(0, -.42 * r)] + [(.42 * r * math.cos(a), .42 * r * math.sin(a)) for a in [-pi / 2 + i * pi / 8 for i in range(1, 8)]] + [(0, .42 * r)], 0, 0, q, '#ffdf96', 14, glow=1.0)
+    for d in D: d = d * r; tube([(d.x * .3, d.y * .3, q + d.z * .3), (d.x, d.y, q + d.z)], [r * .25, .002], c, n=1, res=5, glow=.45)
+    lamp_at(0, 0, q - r - .12, k, .07)
+def jug(c='#bd6a42', h=.24, r=.085):
+    """a round-bellied clay jug with a handle"""
+    lathe([(0, 0), (r * .6, 0), (r * .98, h * .28), (r, h * .42), (r * .7, h * .68), (r * .52, h * .8), (r * .62, h), (r * .55, h), (r * .45, h * .82), (0, h * .7)], 0, 0, 0, c, 24); tube([(r * .55, 0, h * .88), (r * 1.15, 0, h * .86), (r * 1.3, 0, h * .6), (r * .92, 0, h * .36)], .011, c, res=8)
+def sweet_bread(n=6, c='#d59a5a', tones=('#e9b9a0', '#efd9a0', '#c98a5a'), r=.055):
+    for i in range(n): a = i * 2.4; d = .032 * (i ** .5) * 1.9; lathe([(0, 0), (r, .004), (r * .98, .02), (r * .6, .045), (0, .052)], d * math.cos(a), d * math.sin(a), .0 if i < 5 else .04, vary(tones[i % len(tones)], .05), 16)
+def basket(r=.2, h=.2, c='#b98848'):
+    for i in range(7): z = h * i / 7; q = r * (.82 + .18 * i / 6); tube([(q * math.cos(a), q * math.sin(a), z + .014) for a in [k * pi / 9 for k in range(18)]], .016, vary(c, .1), closed=True, n=1, res=7, wob=.002)
+    disc(r * .8, .012, 0, 0, .004, shade(c, .8)); tube([(-r, 0, h * .8), (-r * .75, 0, h * 1.5), (0, 0, h * 1.8), (r * .75, 0, h * 1.5), (r, 0, h * .8)], .012, c)
+def zellige(x0, x1, y0, y1, size, tones, z=0, skip=None, base='#d9cdb0'):
+    """a floor of small glazed lozenges, laid flat; skip(x, y) leaves room for something"""
+    nx, ny = round((x1 - x0) / size), round((y1 - y0) / size); a, b = (x1 - x0) / nx, (y1 - y0) / ny; P = {}; pick = random.Random(9); box(x1 - x0, y1 - y0, .04, (x0 + x1) / 2, (y0 + y1) / 2, z - .04, base, 0)
+    for i in range(2 * nx + 1):
+        for j in range(2 * ny + 1):
+            if (i + j) % 2: continue
+            x, y = x0 + i * a / 2, y0 + j * b / 2
+            if skip and skip(x, y): continue
+            c = tones[(i // 2 + j // 2) % 2] if pick.random() > .2 else tones[2 + pick.randrange(len(tones) - 2)]
+            P.setdefault(shade(c, pick.choice((.9, 1, 1.08))), []).append([(min(x1, max(x0, x + u)), min(y1, max(y0, y + v)), z + .002) for u, v in ((a * .46, 0), (0, b * .46), (-a * .46, 0), (0, -b * .46))])
+    for c, ps in P.items(): flat([p for p in ps if len({(round(q[0], 4), round(q[1], 4)) for q in p}) > 2], c)
+def zellige_band(r, z0, z1, n, tones, rows=2):
+    """lozenges round something turned"""
+    h = (z1 - z0) / rows; P = {}
+    for j in range(2 * rows + 1):
+        for i in range(n):
+            a = 2 * pi * (i + .5 * (j % 2)) / n; z = z0 + j * h / 2; w = pi / n * .92; f = lambda t, q: (r * math.cos(t), r * math.sin(t), min(z1, max(z0, q))); P.setdefault(tones[(i + j) % len(tones)], []).append([f(a - w, z), f(a, z - h * .47), f(a + w, z), f(a, z + h * .47)])
+    for c, ps in P.items(): flat([p for p in ps if len({round(q[2], 4) for q in p}) > 1], c)
+def fountain(r=.95, tones=('#3f8f8a', '#2f6f74', '#d9a04e', '#ece2c8')):
+    """two round tiled steps, still water, and a glazed bowl in the middle"""
+    lathe([(0, 0), (r + .22, 0), (r + .22, .16), (r + .2, .18), (r, .18), (r, .5), (r + .03, .52), (r + .03, .57), (r - .13, .57), (r - .13, .42), (0, .42)], 0, 0, 0, '#d8ccae', 56); zellige_band(r + .223, .02, .15, 44, (tones[0], tones[3], tones[1], tones[3]), 1); zellige_band(r + .003, .2, .5, 30, tones, 2)
+    lathe([(r - .13, .575), (r + .035, .575), (r + .035, .59), (r - .13, .59)], 0, 0, 0, tones[0], 56); disc(r - .125, .012, 0, 0, .44, '#8cc3bd', .001, 48)
+    for q in (.3, .5, .7): tube([(q * math.cos(a) * (r / .95), q * math.sin(a) * (r / .95), .453) for a in [k * pi / 14 for k in range(28)]], .004, '#d5ebe4', closed=True, n=1, res=4)
+    lathe([(0, .4), (.16, .4), (.17, .46), (.09, .52), (.07, .6), (.1, .66), (.23, .74), (.27, .86), (.25, .95), (.29, .99), (.27, 1.0), (.2, .97), (0, .95)], 0, 0, 0, '#dcd0b2', 32); zellige_band(.262, .76, .93, 14, tones, 1); lathe([(0, .95), (.1, .96), (.12, 1.02), (.05, 1.08), (.03, 1.12), (.045, 1.15), (0, 1.2)], 0, 0, 0, tones[0], 20)
+    for i in range(6): a = i * pi / 3 + .2; f = lambda d, z: (d * math.cos(a), d * math.sin(a), z); tube([f(.26, .97), f(.36, 1.02), f(.46, .84), f(.5, .46)], [.006, .007, .006, .004], '#dff0ea', res=6)
+def pouf(c='#b8474a', stripe='#e6b35a', r=.27, h=.34):
+    """a round leather or woven floor seat"""
+    lathe([(0, 0), (r * .82, 0), (r * .98, h * .2), (r, h * .5), (r * .97, h * .8), (r * .78, h * .97), (0, h)], 0, 0, 0, c, 32)
+    for i in range(12): a = i * pi / 6; tube([(q * r * math.cos(a), q * r * math.sin(a), z * h) for q, z in ((.12, 1.0), (.78, .975), (.975, .8), (1.005, .5), (.985, .2), (.83, .01))], .007, stripe, n=2, res=5)
+    for z, q in ((.36, 1.0), (.64, .995)): tube([(q * (r + .003) * math.cos(a), q * (r + .003) * math.sin(a), z * h) for a in [k * pi / 14 for k in range(28)]], .009, stripe, closed=True, n=1, res=5)
+def spindles(u0, u1, z, h, c, y=0, step=.11, post=.09):
+    """a turned wooden railing"""
+    L = u1 - u0; box(L, .075, .06, (u0 + u1) / 2, y, z + h - .06, c, .012); box(L, .05, .05, (u0 + u1) / 2, y, z + .05, c, .008); n = max(2, round(L / step))
+    for i in range(1, n): u = u0 + L * i / n; lathe([(0, .08), (.013, .08), (.02, h * .28), (.011, h * .42), (.019, h * .6), (.012, h - .05), (0, h - .05)], u, y, z, c, 8)
+    for u in (u0, u1): box(post, post, h + .05, u, y, z, c, .012)
+def lacework(u0, u1, z0, z1, rise, c, g=(.24, .26), lobes=7, y=0, tone='#c9b3a4', out=.045):
+    """a panel of carved white plaster round a scalloped arch"""
+    a, b, t = u0 - g[0], u1 + g[0], z1 + g[1]; zs = z1 - rise - .15; m, w = (u0 + u1) / 2, (u1 - u0) / 2
+    with at(0, y - out, 0): slab([(a, zs), (u0 - .001, zs)] + [(p, max(q, zs)) for p, q in reversed(cusped(u0, u1, z0, z1, rise, lobes)[2:])] + [(u1 + .001, zs), (b, zs), (b, t), (a, t)], [], out, c, up=0)
+    inside = lambda u, z, e: abs(u - m) < w + e and z < z1 - rise + (rise + e) * math.sqrt(max(0, 1 - ((u - m) / (w + e)) ** 2)); s = .115; nx, nz = int((b - a) / s), int((t - zs) / s)
+    dia, ring = [], []
+    for i in range(nx):
+        for j in range(nz):
+            u, z = a + (i + .5) * (b - a) / nx, zs + (j + .5) * (t - zs) / nz
+            if inside(u, z, .075): continue
+            if (i + j) % 2: five_petals(.048, tone, y - out - .002, u, z, th=.003)
+            else: dia.append([(u + .03 * math.cos(k * pi / 2), y - out - .003, z + .03 * math.sin(k * pi / 2)) for k in range(4)])
+    flat(dia, tone)
+    for p, q in ((a, b),): box(q - p + .05, .03, .035, (p + q) / 2, y - out - .01, t - .015, shade(c, 1.03), .008); [box(.035, .03, t - zs, u, y - out - .01, zs, shade(c, 1.03), .008) for u in (p, q)]
+def star_panel(w, h, c, tones, y=0):
+    """painted wood or tile with one eight-pointed star after another"""
+    n, m = max(1, round(w / .26)), max(1, round(h / .26)); a, b = w / n, h / m; box(w, .02, h, 0, y, 0, c, .003); P = ([], [])
+    for i in range(n):
+        for j in range(m): u, z, r = -w / 2 + (i + .5) * a, (j + .5) * b, min(a, b) / 2; P[0].append([(u + r * (.9 if k % 2 == 0 else .5) * math.cos(k * pi / 8), y - .012, z + r * (.9 if k % 2 == 0 else .5) * math.sin(k * pi / 8)) for k in range(16)]); P[1].append([(u + r * .34 * math.cos(k * pi / 4), y - .0135, z + r * .34 * math.sin(k * pi / 4)) for k in range(8)])
+    for p, t in zip(P, tones): flat(p, t)
