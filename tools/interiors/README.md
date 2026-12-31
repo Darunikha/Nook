@@ -45,3 +45,11 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - Always build again before `bake` after changing a model or `make.py`: the texture layout changes with it, and `repack.py`, the photographs and the paintings have to follow. Leaves can be changed on their own in `export.py`.
 - `tone.py` turns a colour that came out wrong towards the exterior (Thalassa's blue); `snowy.py` lays snow on the leaves for outdoors at Hlýja.
 - `snow` and `aurora` in `src/site/data/interiors.js` are Hlýja's weather. The snow keeps out of the house by its floor plan.
+
+## Mưa Nhỏ, Gulab and Hoshino
+
+- Made in the same way as the three above: `mua.py`, `gulab.py`, `hoshino.py`, with their arches, lattices, lanterns, coffee filters and the cat at the end of `kit.py`.
+- `plants_three.py` paints their plants and streets; the cut-out leaves are the sheet `sprigs-asia`.
+- In their exteriors the café stands on a corner, its door on the left face and its window on the right. In the rooms that is the door to the south and the window to the east, so that the two agree.
+- Give `patches()` `tight=True` wherever a wall has windows, or a stone may hang into the opening.
+- `fall: 'rain'` with `dry` in `src/site/data/interiors.js` is the rain in the street at Mưa Nhỏ. `dry` takes in the awning as well as the house.

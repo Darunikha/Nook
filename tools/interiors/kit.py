@@ -639,13 +639,15 @@ def surround(u0, u1, z0, z1, arch, c, w=.17, y=-.012, row=.26, tone=.08):
         for i in range(n): q = w * (1.25 if i % 2 else .9); box(q, .06, (zs - z0) / n - .012, u + s * q / 2, y, z0 + i * (zs - z0) / n + .006, vary(c, tone), .012, wob=.005)
     n = max(5, round(pi * (r + arch) / 2 / .2) | 1)
     for i in range(n): a = pi * (i + .5) / n; box(w, .06, pi * (r + w / 2) / n - .012, m + (r + w / 2) * math.cos(a), y, zs + (arch + w / 2) * math.sin(a) - (pi * (r + w / 2) / n - .012) / 2, vary(c, tone), .012, roll=-a, wob=.004)
-def patches(u0, u1, z0, z1, c, n, holes=(), y=-.004):
+def patches(u0, u1, z0, z1, c, n, holes=(), y=-.004, tight=False):
     """old stones showing here and there through the plaster"""
     k = 0
     for _ in range(n * 6):
         w, h = rr(.18, .4), rr(.12, .2); u, z = rr(u0 + w / 2, u1 - w / 2), rr(z0, z1 - h)
         if any(a - .28 < u < b + .28 and e - .25 < z < f + .2 for a, b, e, f in holes): continue
-        for j in range(rnd.randint(1, 2)): box(w, .02, h, u + j * (w * .9), y, z + j * rr(-.05, h * .6), vary(c, .1), .02, wob=.012)
+        for j in range(rnd.randint(1, 2)):
+            if tight and j and any(a - .05 < u + w * 1.4 and u + w * .4 < b + .05 and e < z + h * 2 and z < f for a, b, e, f in holes): continue     # the second stone must not hang into a window
+            box(w, .02, h, u + j * (w * .9), y, z + j * rr(-.05, h * .6), vary(c, .1), .02, wob=.012)
         k += 1
         if k >= n: break
 def reeds(w, d, c='#b99157', step=.035):
@@ -724,3 +726,115 @@ def skirting(W, D, c, gaps=(), h=.09):
             with wall(side, W, D):
                 if a - u > .02: box(a - u, .1, h + .08, (u + a) / 2, .035, -.08, c, .006)
             u = b
+
+
+# ---------- pieces for Mưa Nhỏ, Gulab and Hoshino ----------
+def cusped(u0, u1, z0, z1, rise, lobes=7, n=5):
+    """an opening with a scalloped head, for slab(); the middle scallop comes to a point"""
+    m, w = (u0 + u1) / 2, (u1 - u0) / 2; zs = z1 - rise; P = [(u0, z0), (u1, z0), (u1, zs - .02)]
+    for i in range(lobes):
+        for j in range(n + 1):
+            t = j / n; a = pi * (i + t) / lobes; k = .87 + .13 * math.sin(pi * t); tip = .08 * rise * max(0, 1 - abs(t - .5) * 3) if i == lobes // 2 else 0
+            P.append((m + w * k * math.cos(a), zs + (rise * .94) * k * math.sin(a) ** .92 + tip))
+    P.append((u0, zs - .02)); return P
+def cusp_trim(u0, u1, z0, z1, rise, c, lobes=7, box_=None, y=-.012, r=.024):
+    """a moulding that follows the scallops, and the flat square frame round it"""
+    P = cusped(u0, u1, z0, z1, rise, lobes)[1:]; tube([(u, y, z) for u, z in P + [(u0, z0)]], r, c, n=1, res=8)
+    if box_:
+        g, t = box_
+        for s, u in ((-1, u0 - g), (1, u1 + g)): box(t, .03, z1 + g - z0, u, y, z0, c, .008)
+        box(u1 - u0 + 2 * g + t, .03, t, (u0 + u1) / 2, y, z1 + g - t / 2, c, .008)
+        for s, u in ((-1, u0 + .02), (1, u1 - .02)): five_petals(.075, shade(c, 1.12), y - .008, u + s * g * .1, z1 - .04)
+def jali(u0, u1, z0, z1, c, step=.12, y=0, top=None, r=.011):
+    """a carved screen: thin bars crossing on the slant, cut off at top(u) if the head is round"""
+    top = top or (lambda u: z1); w = u1 - u0; h = z1 - z0
+    for s in (1, -1):
+        k = -h
+        while k < w:
+            pts = [(u0 + (k + q if s > 0 else w - k - q), z0 + q) for q in [h * i / 40 for i in range(41)]]; pts = [(u, z) for u, z in pts if u0 <= u <= u1 and z <= top(u)]
+            if len(pts) > 2: tube([(pts[0][0], y + s * .004, pts[0][1]), (pts[-1][0], y + s * .004, pts[-1][1])], r, c, n=1, res=5)
+            k += step * 1.41
+def brass_lantern(z, drop, s=1, k=1, c='#b98d45'):
+    """eight panes of warm glass in pierced brass"""
+    tube([(0, 0, z), (0, 0, z - drop + .1 * s)], .006, IRON, n=1, res=6); disc(.05, .03, 0, 0, z - .03, c); q = z - drop
+    lathe([(0, .16 * s), (.018 * s, .15 * s), (.012 * s, .12 * s), (.04 * s, .1 * s), (.1 * s, .05 * s), (.13 * s, 0), (.135 * s, -.02 * s), (0, -.02 * s)], 0, 0, q, c, 8, smooth=False)
+    lathe([(0, -.02 * s), (.118 * s, -.02 * s), (.135 * s, -.12 * s), (.105 * s, -.27 * s), (0, -.27 * s)], 0, 0, q, '#ffd488', 8, smooth=False, glow=1.15)
+    for i in range(8): a = i * pi / 4; f = lambda r, h: (r * s * math.cos(a), r * s * math.sin(a), q + h * s); tube([f(.12, -.02), f(.137, -.12), f(.107, -.27)], .0075 * s, c, n=1, res=5)
+    for r, h in ((.137, -.12), (.124, -.19), (.128, -.065)): tube([(r * s * math.cos(i * pi / 4), r * s * math.sin(i * pi / 4), q + h * s) for i in range(8)], .006 * s, c, closed=True, n=1, res=5)
+    lathe([(0, -.27 * s), (.112 * s, -.27 * s), (.1 * s, -.3 * s), (.05 * s, -.34 * s), (.018 * s, -.36 * s), (.024 * s, -.385 * s), (0, -.41 * s)], 0, 0, q, c, 8, smooth=False); lamp_at(0, 0, q - .5 * s, k, .08)
+def silk_lantern(z, drop, r=.16, c='#c8463c', k=.6, squash=.95):
+    """a Vietnamese silk lantern: upright ribs, a gold collar and a tassel"""
+    tube([(0, 0, z), (0, 0, z - drop)], .005, IRON, n=1, res=6); q = z - drop; prof = lambda t: (r * (.28 + .72 * math.sin(pi * t) ** .8), -2 * r * squash * t)
+    lathe([prof(i / 14) for i in range(15)], 0, 0, q, c, 32, glow=.55)
+    for j in range(16): f = j * pi / 8; tube([((prof(i / 8)[0] + .002) * math.cos(f), (prof(i / 8)[0] + .002) * math.sin(f), q + prof(i / 8)[1]) for i in range(9)], .0032, shade(c, .72), n=1, res=4)
+    for h in (0, -2 * r * squash): lathe([(0, .018), (r * .3, .018), (r * .32, 0), (r * .3, -.018), (0, -.018)], 0, 0, q + h, '#c89a4a', 20)
+    lathe([(0, 0), (.012, -.01), (.018, -.03), (.01, -.05), (.024, -.17), (0, -.17)], 0, 0, q - 2 * r * squash - .015, '#d8a648', 10); lamp_at(0, 0, q - 2 * r * squash - .12, k, .08)
+def square_stool(h=.44, s=.3, c='#8a4f30'):
+    """the low wooden stool of a Hanoi pavement"""
+    box(s, s, .035, 0, 0, h - .035, c, .01)
+    for a in (-1, 1):
+        for b in (-1, 1): tube([(a * s * .36, b * s * .36, h - .03), (a * s * .47, b * s * .47, 0)], .018, shade(c, .9), n=1, res=6)
+    for a in (-1, 1): box(s * .82, .018, .035, 0, a * s * .41, h * .42, shade(c, .92), .004); box(.018, s * .82, .035, a * s * .41, 0, h * .32, shade(c, .92), .004)
+def phin(s=1, glass=True):
+    """a little tin filter dripping into a glass of coffee"""
+    z = 0
+    if glass: lathe([(0, 0), (.03 * s, 0), (.036 * s, .075 * s), (.033 * s, .075 * s), (.027 * s, .01), (0, .01)], 0, 0, 0, '#e4ebe8', 20); lathe([(0, .05 * s), (.033 * s, .05 * s), (.028 * s, .012), (0, .011)][::-1], 0, 0, 0, '#5a3422', 20); z = .077 * s
+    lathe([(0, 0), (.055 * s, 0), (.056 * s, .005 * s), (.031 * s, .008 * s), (.033 * s, .058 * s), (.036 * s, .06 * s), (.036 * s, .066 * s), (.01 * s, .072 * s), (.009 * s, .085 * s), (0, .086 * s)], 0, 0, z, '#b9bdb8', 24)
+def garland(pts, size=.1, step=.075, kind='marigold'):
+    """marigolds on a string"""
+    trail(pts, kind, step, size, .012); tube(pts, .004, '#8a6a30', res=4)
+def sitting_cat(c='#d5873f', w='#f7ecd9'):
+    """waiting, its front to -y"""
+    soft(.19, .23, .27, 0, .035, 0, c, e=2.2, tilt=.22); soft(.125, .1, .2, 0, -.05, .05, w, e=2.2, tilt=.12); soft(.15, .13, .125, 0, -.055, .245, c, e=2.2); soft(.075, .04, .05, 0, -.118, .255, w, e=2.1); soft(.018, .01, .012, 0, -.139, .287, '#b0605a', e=2)
+    for s in (-1, 1):
+        lathe([(0, 0), (.026, 0), (.004, .052), (0, .053)], s * .045, -.045, .35, c, 8); soft(.022, .012, .026, s * .035, -.119, .3, '#3a3024', e=2); tube([(s * .04, -.07, .16), (s * .043, -.1, .05), (s * .043, -.13, .018)], [.026, .021, .024], w, res=10); soft(.09, .15, .1, s * .085, .05, 0, c, e=2.2)
+    tube([(.05, .15, .04), (.13, .1, .03), (.15, -.0, .025), (.12, -.08, .025)], [.03, .028, .026, .02], c, res=10)
+def dripper(n=3, c='#7a4f33'):
+    """coffee cones on a wooden stand, a glass jug under each"""
+    L = .2 * n; box(L, .16, .02, 0, 0, 0, c, .004); box(L, .1, .018, 0, .02, .26, c, .004)
+    for s in (-1, 1): box(.018, .1, .26, s * (L / 2 - .009), .02, .01, c, .003)
+    for i in range(n):
+        u = (i + .5) * .2 - L / 2; lathe([(.008, .0), (.02, .012), (.062, .085), (.058, .085), (.0, .02)], u, .01, .265, '#efe6d6', 24); lathe([(0, 0), (.052, 0), (.06, .02), (.055, .06), (.03, .1), (.036, .125), (.032, .125), (.0, .09)], u, .01, .02, '#c9b8a0', 22); lathe([(0, .012), (.054, .012), (.056, .05), (0, .05)], u, .01, .02, '#5a3422', 20)
+def glazed(u0, u1, z0, z1, c, size=.16, holes=(), y=-.008, tone=.16):
+    """hand-glazed square tiles on a wall"""
+    nx, nz = round((u1 - u0) / size), round((z1 - z0) / size); a, b = (u1 - u0) / nx, (z1 - z0) / nz
+    for i in range(nx):
+        for j in range(nz):
+            m, q = u0 + (i + .5) * a, z0 + (j + .5) * b
+            if any(e - .01 < m < f + .01 and g - .01 < q < h + .01 for e, f, g, h in holes): continue
+            box(a - .007, .016, b - .007, m, y, z0 + j * b + .003, vary(c, tone), .003, seg=1, wob=.001)
+def bicycle(c='#4a4844', basket=True):
+    """leaning quietly, wheels along x"""
+    for x in (-.52, .52):
+        tube([(x + .33 * math.cos(a), 0, .34 + .33 * math.sin(a)) for a in [i * pi / 10 for i in range(20)]], .016, c, closed=True, n=1, res=7); lathe([(0, 0), (.02, 0), (.02, .06), (0, .06)], x, 0, .31, c, 8)
+        for i in range(8): a = i * pi / 8; tube([(x - .32 * math.cos(a), 0, .34 - .32 * math.sin(a)), (x + .32 * math.cos(a), 0, .34 + .32 * math.sin(a))], .0025, '#a8a49a', n=1, res=4)
+    for a, b in (((-.52, .34), (-.05, .32)), ((-.05, .32), (-.2, .82)), ((-.05, .32), (.38, .78)), ((-.17, .76), (.36, .84)), ((.36, .9), (.52, .34)), ((-.52, .34), (-.18, .72))): tube([(a[0], 0, a[1]), (b[0], 0, b[1])], .014, c, n=1, res=7)
+    tube([(.35, 0, .88), (.33, 0, 1.0), (.3, -.12, 1.02), (.18, -.24, .98)], .011, c, n=3); tube([(.33, 0, 1.0), (.3, .12, 1.02), (.18, .24, .98)], .011, c, n=3); soft(.26, .17, .07, -.21, 0, .83, '#5a3a28', e=2.4); tube([(-.05, -.06, .32), (.08, -.06, .24)], .01, c, n=1); disc(.09, .01, 0, 0, 0, c) if 0 else None
+    if basket: box(.28, .34, .22, .56, 0, .74, '#b98a52', .02, taper=.8)
+def striped_awning(u0, u1, z, run, drop, tones, n=None, y=0, lip=.16):
+    """a canvas blind over a window, seen from inside its wall: it slopes down and outward"""
+    L = u1 - u0; n = n or round(L / .2); w = L / n; a, b = (y, z), (y + run, z - drop)
+    for i in range(n):
+        c = tones[i % len(tones)]; p, q = u0 + i * w, u0 + (i + 1) * w; sheet(lambda s, t, p=p: Vector((p + s * w, a[0] + run * t, a[1] - drop * t - .03 * math.sin(pi * t))), 1, 5, c, thick=.012, wob=.001); m = (p + q) / 2
+        flat([[(p, b[0], b[1]), (q, b[0], b[1]), (q, b[0] + .01, b[1] - lip * .7), (m + w * .3, b[0] + .01, b[1] - lip * .95), (m, b[0] + .01, b[1] - lip), (m - w * .3, b[0] + .01, b[1] - lip * .95), (p, b[0] + .01, b[1] - lip * .7)]], c)
+    for u in (u0 + .06, u1 - .06): tube([(u, y, z - drop - .5), (u, y + run, z - drop - .02)], .014, IRON, n=1)
+def motif_tiles(W, D, size, base, tones, z=0):
+    """printed cement tiles: a star on one, a diamond on the next"""
+    tiles(W, D, base, size, .004, z, tone=.05); nx, ny = round(W / size), round(D / size); a, b = W / nx, D / ny; star, dia, eye = [], [], []
+    for i in range(nx):
+        for j in range(ny):
+            x, y = (i + .5) * a, (j + .5) * b; r = min(a, b) / 2; h = z + .0025
+            if (i + j) % 2: star.append([(x + r * (.88 if k % 2 == 0 else .3) * math.cos(k * pi / 4), y + r * (.88 if k % 2 == 0 else .3) * math.sin(k * pi / 4), h) for k in range(8)])
+            else: dia.append([(x + r * .74 * math.cos(k * pi / 2 + pi / 4), y + r * .74 * math.sin(k * pi / 2 + pi / 4), h) for k in range(4)]); eye.append([(x + r * .3 * math.cos(k * pi / 2), y + r * .3 * math.sin(k * pi / 2), h + .001) for k in range(4)])
+    for p, c in zip((star, dia, eye), tones): flat(p, c)
+def frieze(L, z, c, y=0, step=.17):
+    """a carved edge hanging under a counter top"""
+    n = round(L / step); w = L / n
+    for i in range(n):
+        u = -L / 2 + (i + .5) * w; tube([(u - w * .48, y, z), (u - w * .3, y - .012, z - .075), (u - w * .1, y - .006, z - .05), (u, y - .012, z - .11), (u + w * .1, y - .006, z - .05), (u + w * .3, y - .012, z - .075), (u + w * .48, y, z)], .014, c, res=6, n=3); lathe([(0, 0), (.02, .004), (0, .012)], u, y - .004, z - .035, c, 8)
+def chochin(z, drop, r=.13, h=.34, c='#c8493c', k=.6):
+    """a tall paper lantern with a black rim, as hangs outside a small Tokyo bar"""
+    tube([(0, 0, z), (0, 0, z - drop)], .005, IRON, n=1, res=6); q = z - drop; n = 22
+    lathe([(r * (.62 + .38 * math.sin(pi * i / n) ** .6) + (.0035 if i % 2 else 0), -h * i / n) for i in range(n + 1)], 0, 0, q, c, 36, glow=.6)
+    for v in (.012, -h - .012): lathe([(0, .014), (r * .66, .014), (r * .68, 0), (r * .66, -.014), (0, -.014)], 0, 0, q + v, '#3a2c28', 24)
+    lamp_at(0, 0, q - h - .1, k, .08)

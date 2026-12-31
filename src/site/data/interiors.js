@@ -6,6 +6,7 @@
      beams      how strongly the sun shows in the air
      rain       true if it rains outside
      snow       if it snows outside: the floor of the house it must keep out of, x from, x to, z from, z to, in metres
+     fall       what comes down outside in the room's own scene too (petals or rain), and dry the floor it must keep out of, as for snow
      aurora     how much the greens in the painted sky shimmer, and shine after dark, 0 to 1
      lit        how much the warm lights painted outside (shop windows, street lamps) keep glowing after dark, 0 to 1
      fire       where a fire burns: x, y, z, then how wide and how tall, in metres
@@ -44,6 +45,18 @@ export const INTERIORS = {
   hlyja: {
     folder: 'hlyja', leaves: 'sprigs-travel', door: [.455, .66], beams: 0, rain: false, snow: [-.1, 6.72, -7.4, .3], aurora: 1, lit: .9, mist: '#4a62b4', view: [108, 118], horizon: .33, haze: 0, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Snowy dusk', evening: .25 }, { name: 'Northern lights', evening: 1 }],
+  },
+  'mua-nho': {
+    folder: 'mua', leaves: 'sprigs-asia', door: [.37, .71], beams: 0, rain: true, fall: 'rain', dry: [-.1, 8.75, -7.2, .36], lit: .5, mist: '#e6ebe7', view: [104, 118], horizon: .2, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Small rain', evening: 0 }, { name: 'Lantern evening', evening: 1 }],
+  },
+  gulab: {
+    folder: 'gulab', leaves: 'sprigs-asia', door: [.345, .68], beams: .45, rain: false, lit: .4, mist: '#fbeee2', view: [74, 118], horizon: .23, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'The pink hour', evening: 0 }, { name: 'Brass lamplight', evening: 1 }],
+  },
+  hoshino: {
+    folder: 'hoshino', leaves: 'sprigs-asia', door: [.273, .68], beams: 0, rain: false, lit: 1, mist: '#263469', view: [104, 118], horizon: .26, haze: 0, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Lamplit', evening: .2 }, { name: 'Long after midnight', evening: 1 }],
   },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);

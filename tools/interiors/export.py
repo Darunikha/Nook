@@ -12,6 +12,9 @@ if sys.argv[1] == 'limone':   # the lemon trees are filled in, and no rose hangs
 if sys.argv[1] == 'thalassa':   # the olive twigs on the settee's table stay small enough to see over
     for s in T['sprigs']:
         if s[0] == 'olive' and abs(s[1][0] - 1.36) < .3 and abs(s[1][1] - 2.0) < .3: s[3] = .17
+if sys.argv[1] == 'mua':   # the lotus stays small enough to see the street over
+    for s in T['sprigs']:
+        if s[0] == 'tulip': s[3] *= .62
 if sys.argv[1] == 'hlyja':   # outdoors there is snow on every branch
     for s in T['sprigs']:
         if s[1][0] > 6.6 and s[0] in ('fir', 'berry'): s[0] = 'snow' + s[0]
