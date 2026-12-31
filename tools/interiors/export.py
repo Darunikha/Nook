@@ -8,6 +8,9 @@ if sys.argv[1] == 'limone':   # the lemon trees are filled in, and no rose hangs
     import random, math; Q = random.Random(4); near = lambda p: min(math.dist(p, e['eye']) for e in T['seats']) < 1.25; T['sprigs'] = [s for s in T['sprigs'] if not (s[0] == 'redrose' and near(s[1]))]
     for x, y, h, r in ((11.3, .55, 1.9, .52), (11.3, 4.35, 1.75, .52), (8.75, 6.6, 1.7, .52), (6.4, -.75, 1.7, .5)):
         for i in range(46): d = [Q.uniform(-1, 1) for _ in range(3)]; T['sprigs'].append(['citrus' if i % 6 else 'lemon', [x + d[0] * r * .5, y + d[1] * r * .5, .4 + h * .66 + d[2] * r * .6], [d[0] * .6, d[1] * .6, .8], Q.uniform(.26, .36), Q.uniform(.8, 1), .5])
+if sys.argv[1] == 'thalassa':   # the olive twigs on the settee's table stay small enough to see over
+    for s in T['sprigs']:
+        if s[0] == 'olive' and abs(s[1][0] - 1.36) < .3 and abs(s[1][1] - 2.0) < .3: s[3] = .17
 L = {n: np.load(f'{W}/{n}.npz') for n in ('shell', 'stuff')}
 # the paper of the garden parasol is thin: seen from below it glows red, where the light bake left it black. (x, y, reach, lowest, highest)
 PARASOL = {'komorebi_out': (4.6, -1.65, 1.6, 1.7, 2.75)}

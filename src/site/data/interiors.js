@@ -34,8 +34,12 @@ export const INTERIORS = {
     light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
   },
   'casa-del-limone': {
-    folder: 'limone', leaves: 'sprigs-travel', door: [.36, .62], beams: .5, rain: false, mist: '#fdf6e3', view: [98, 112], horizon: .55, haze: .12, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    folder: 'limone', leaves: 'sprigs-travel', door: [.36, .62], beams: .5, rain: false, mist: '#fdf6e3', view: [54, 112], horizon: .55, haze: .12, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Golden afternoon', evening: 0 }, { name: 'Lamplit evening', evening: 1 }],
+  },
+  thalassa: {
+    folder: 'thalassa', leaves: 'sprigs-travel', door: [.405, .54], beams: .35, rain: false, mist: '#f3f8fa', view: [40, 118], horizon: .465, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Bright morning', evening: 0 }, { name: 'Blue evening', evening: 1 }],
   },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
