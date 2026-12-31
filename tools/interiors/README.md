@@ -53,3 +53,5 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - In their exteriors the café stands on a corner, its door on the left face and its window on the right. In the rooms that is the door to the south and the window to the east, so that the two agree.
 - Give `patches()` `tight=True` wherever a wall has windows, or a stone may hang into the opening.
 - `fall: 'rain'` with `dry` in `src/site/data/interiors.js` is the rain in the street at Mưa Nhỏ. `dry` takes in the awning as well as the house.
+- Paintings of a dark or strongly coloured room are matched in brightness by multiplying only (`stand.py`, the list with `hoshino` and `mua`): lifting the shadows stains beams and floors teal.
+- A wide road outside comes back blank from the painter. `ROAD` in `export.py` leaves it out, and `fold` in `interiors.js` lets the painted street carry on down to the kerb.
