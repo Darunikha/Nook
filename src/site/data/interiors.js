@@ -33,6 +33,10 @@ export const INTERIORS = {
     folder: 'rain', door: [.265, .69], beams: 0, rain: true, lit: .9, fire: [3.4, .2, -.25, .56, .44], mist: '#c9d0d0', view: [0, 100], horizon: .29, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Rainy afternoon', evening: .3 }, { name: 'Rainy evening', evening: 1 }],
   },
+  'casa-del-limone': {
+    folder: 'limone', leaves: 'sprigs-travel', door: [.36, .62], beams: .5, rain: false, mist: '#fdf6e3', view: [98, 112], horizon: .55, haze: .12, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Golden afternoon', evening: 0 }, { name: 'Lamplit evening', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */

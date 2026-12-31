@@ -35,3 +35,12 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - Switch it on with `stands: true` and `pen: { line: 0 }`: every line is in the painting.
 - Name views after `rest` in `stand_jobs.py` to paint them again from a scrap of material only; nearly empty views need a line in `bare`, or the painter invents things. `SEED` tries another hand; keep the one that `straight()` scores best.
 - For a new café, write what is in every view in `stand_say.py`: told outright, the painter invents far less. Views that are mostly sky go in `strip` (only the lower part is painted, the rest stays blank). Check every painting against its photograph for extra cats, frames and wrong colours before joining.
+
+## Casa del Limone, Thalassa and Hlýja
+
+- Made entirely with the drawing seen from where it was drawn: `make.py build`, `peek` until the layout is right, `scout` (every seat's views, small, on the processor, to write `stand_say.py` by), then `bake stand`, `repack.py <work> shell` once, `depth.py <work>/stand`, `stand_jobs.py`, `stand.py`, `project.py`, `export.py`. No `guide` pictures are needed.
+- Their exteriors are only as large as `-1500` for two of them: `size` in `stand_say.py` picks the file.
+- `plants_two.py` paints their plants and window views. `sprigs.py` cuts the plants out into a sheet of their own, and `join_sprigs.py` puts them together with the older leaves as `sprigs-travel`. Never write over `sprigs`: the first three cafés use it.
+- Say the colour of the walls in every view where they show. Left out, the painter leaves them white.
+- Always build again before `bake` after changing a model or `make.py`: the texture layout changes with it, and `repack.py`, the photographs and the paintings have to follow. Leaves can be changed on their own in `export.py`.
+- `snow` and `aurora` in `src/site/data/interiors.js` are Hlýja's weather. The snow keeps out of the house by its floor plan.
