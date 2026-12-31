@@ -590,3 +590,137 @@ def sash(u, z, w=.95, h=1.55, c='#d9cdb8', lit=0):
     for s in (-1, 1): box(.07, .09, h, u + s * (w / 2 - .035), -.01, z, c, .008); box(.14, .07, h, u + s * (w / 2 + .06), -.03, z, '#a99c90', .02)
     for q in (0, .5, 1): box(w, .09, .06, u, -.01, z + (h - .06) * q, c, .008)
     box(.03, .06, h, u, 0, z, c, .004)
+
+
+# ---------- pieces for Casa del Limone, Thalassa and Hlýja ----------
+def flat(polys, c, **k):
+    """flat patches of colour, each a list of points"""
+    bm = bmesh.new()
+    for p in polys: bm.faces.new([bm.verts.new(q) for q in p])
+    return emit(bm, c, smooth=False, wob=0, **k)
+def gingham(w=.8, d=.8, h=.75, drop=.24, cell=.07, tones=('#f6ecdc', '#e0938a', '#bf4f49')):
+    """a checked cloth over a table, its corners hanging in points"""
+    a, b = w / 2 + .006, d / 2 + .006; cell = a * 2 / round(a * 2 / cell); drop = cell * round(drop / cell); nx, ny = round((w + 2 * drop) / cell), round((d + 2 * drop) / cell); parts = [[], [], []]
+    def at_(s, t):
+        ds, dt = max(0, abs(s) - a), max(0, abs(t) - b); q = .16 + .05 * math.sin(9 * t if ds else 9 * s); x = min(abs(s), a) + ds * q + dt * .1 * (ds > 0); y = min(abs(t), b) + dt * q + ds * .1 * (dt > 0); return (math.copysign(x, s), math.copysign(y, t), h - math.hypot(ds, dt) * .97)
+    g = lambda i, j: at_(-(a + drop) + i * 2 * (a + drop) / nx, -(b + drop) + j * 2 * (b + drop) / ny)
+    for i in range(nx):
+        for j in range(ny): parts[i % 2 + j % 2].append([g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)])
+    for p, c in zip(parts, tones): flat(p, c)
+def cloth_table(w=.8, d=.8, h=.75, foot=IRON, tones=('#f6ecdc', '#e0938a', '#bf4f49')):
+    round_table(min(w, d) * .4, h - .01, WALNUT, foot); box(w - .12, d - .12, .03, 0, 0, h - .036, WALNUT, .008); gingham(w, d, h, tones=tones)
+def lemon(x=0, y=0, z=0, turn=0, s=1, c='#f0c93a'):
+    with at(x, y, z + .032 * s, turn, 1, 0, .3): lathe([(0, -.05 * s), (.01 * s, -.045 * s), (.028 * s, -.025 * s), (.034 * s, 0), (.028 * s, .025 * s), (.01 * s, .045 * s), (0, .052 * s)], 0, 0, 0, vary(c, .05), 14)
+def lemon_bowl(c='#e9e2cf', r=.15, n=9):
+    lathe([(0, 0), (r * .45, 0), (r * .8, .03), (r, .085), (r * .96, .087), (r * .75, .04), (0, .02)], 0, 0, 0, c, 28)
+    for i in range(n): a = i * 2.4; q = r * .62 * ((i % 7) / 7) ** .5; lemon(q * math.cos(a), q * math.sin(a), .035 + .045 * (i >= 6), a)
+def woven(z, drop, r=.26, h=.26, c='#c79a5c', k=1):
+    """a basketwork shade with the light coming through it"""
+    tube([(0, 0, z), (0, 0, z - drop)], .007, IRON, n=1, res=6); disc(.05, .03, 0, 0, z - .03, WALNUT); q = z - drop; prof = lambda t: (r * (.2 + .8 * math.sin(min(1, t * 1.08) * pi / 2) ** .8), -h * t)
+    lathe([prof(i / 10) for i in range(11)] + [(prof(1)[0] - .012, -h)] + [(prof(i / 10)[0] - .012, prof(i / 10)[1]) for i in range(9, -1, -1)], 0, 0, q, c, 36, glow=.35)
+    for i in range(1, 11): a, b = prof(i / 10); tube([(a * math.cos(j * pi / 10), a * math.sin(j * pi / 10), q + b) for j in range(20)], .0065 if i < 10 else .012, shade(c, .8), closed=True, n=2, res=5)
+    for j in range(20): f = j * pi / 10; tube([((prof(t / 5)[0] + .004) * math.cos(f), (prof(t / 5)[0] + .004) * math.sin(f), q + prof(t / 5)[1]) for t in range(6)], .0045, shade(c, .85), n=2, res=5)
+    lathe([(0, -.05), (.03, -.08), (.045, -.14), (.03, -.18), (0, -.19)], 0, 0, q, GLOW, 14, glow=7); lamp_at(0, 0, q - h - .06, k, .07)
+def amphora(h=.6, c='#c98352'):
+    r = h * .27; lathe([(0, 0), (r * .42, 0), (r * .5, h * .04), (r * .95, h * .42), (r, h * .56), (r * .8, h * .72), (r * .36, h * .82), (r * .34, h * .92), (r * .5, h * .97), (r * .5, h), (r * .32, h), (r * .26, h * .85), (0, h * .8)], 0, 0, 0, c, 28)
+    for s in (-1, 1): tube([(s * r * .36, 0, h * .93), (s * r * .85, 0, h * .92), (s * r * .95, 0, h * .8), (s * r * .8, 0, h * .7)], h * .022, c)
+def shutter(w, h, c, n=None):
+    """louvred, flat against a wall: hinge at x = 0"""
+    for u in (.03, w - .03): box(.06, .035, h, u, 0, 0, c, .005)
+    for z in (0, h / 2 - .03, h - .07): box(w - .1, .033, .07, w / 2, 0, z, c, .005)
+    for a, b in ((.07, h / 2 - .03), (h / 2 + .04, h - .07)):
+        m = max(2, int((b - a) / .055))
+        for i in range(m): box(w - .11, .008, .05, w / 2, 0, a + i * (b - a) / m, c, .002, tilt=.55)
+def surround(u0, u1, z0, z1, arch, c, w=.17, y=-.012, row=.26, tone=.08):
+    """dressed stones round an opening with a rounded head"""
+    zs = z1 - arch; m, r = (u0 + u1) / 2, (u1 - u0) / 2
+    for s, u in ((-1, u0), (1, u1)):
+        n = max(1, round((zs - z0) / row))
+        for i in range(n): q = w * (1.25 if i % 2 else .9); box(q, .06, (zs - z0) / n - .012, u + s * q / 2, y, z0 + i * (zs - z0) / n + .006, vary(c, tone), .012, wob=.005)
+    n = max(5, round(pi * (r + arch) / 2 / .2) | 1)
+    for i in range(n): a = pi * (i + .5) / n; box(w, .06, pi * (r + w / 2) / n - .012, m + (r + w / 2) * math.cos(a), y, zs + (arch + w / 2) * math.sin(a) - (pi * (r + w / 2) / n - .012) / 2, vary(c, tone), .012, roll=-a, wob=.004)
+def patches(u0, u1, z0, z1, c, n, holes=(), y=-.004):
+    """old stones showing here and there through the plaster"""
+    k = 0
+    for _ in range(n * 6):
+        w, h = rr(.18, .4), rr(.12, .2); u, z = rr(u0 + w / 2, u1 - w / 2), rr(z0, z1 - h)
+        if any(a - .28 < u < b + .28 and e - .25 < z < f + .2 for a, b, e, f in holes): continue
+        for j in range(rnd.randint(1, 2)): box(w, .02, h, u + j * (w * .9), y, z + j * rr(-.05, h * .6), vary(c, .1), .02, wob=.012)
+        k += 1
+        if k >= n: break
+def reeds(w, d, c='#b99157', step=.035):
+    """a mat of canes: w along x, d along y"""
+    n = int(w / step)
+    for i in range(n): x = -w / 2 + (i + .5) * w / n; tube([(x + rr(-.01, .01), -d / 2 - rr(0, .08), rr(0, .012)), (x + rr(-.01, .01), d / 2 + rr(0, .08), rr(0, .012))], step * .46, vary(c, .13), n=1, res=5)
+def log(a, b, r=.06, c='#8a6a48'): a, b = Vector(a), Vector(b); tube([a, a.lerp(b, .3) + Vector((0, 0, rr(-.01, .01))), a.lerp(b, .7) + Vector((0, 0, rr(-.01, .01))), b], [r * 1.05, r, r * .97, r * .92], c, res=12, wob=.006)
+def candle(h=.1, r=.03, dish=True):
+    if dish: lathe([(0, 0), (r * 1.9, 0), (r * 2.1, .012), (0, .008)], 0, 0, 0, BRASS, 20)
+    lathe([(0, .008), (r, .008), (r * .97, h), (r * .8, h - .004), (0, h - .008)], 0, 0, 0, '#f3e7cf', 18); lathe([(0, h), (.006, h + .012), (.0045, h + .026), (0, h + .042)], 0, 0, 0, '#ffd27a', 8, glow=6); lamp_at(0, 0, h + .06, .12, .02, '#ffc878')
+def storm_lantern(h=.32, c=IRON):
+    """a lantern that stands on the ground, a candle inside"""
+    s = h * .28; box(s * 2.3, s * 2.3, .02, 0, 0, 0, c, .004); box(s * 2.3, s * 2.3, .02, 0, 0, h * .66, c, .004); lathe([(s * 1.5, h * .68), (s * .5, h * .86), (0, h * .88)], 0, 0, 0, c, 4, smooth=False); tube([(-s * .5, 0, h * .84), (0, 0, h * 1.05), (s * .5, 0, h * .84)], .005, c)
+    for a in (-1, 1):
+        for b in (-1, 1): box(.012, .012, h * .66, a * s, b * s, .01, c, .002)
+    with at(0, 0, .02): candle(h * .35, s * .45, False)
+def stove(pipe=2.9, c='#4a4746'):
+    """a cast iron stove with its door to -y and the pipe going up"""
+    for a in (-1, 1):
+        for b in (-1, 1): lathe([(.03, 0), (.02, .04), (.032, .14), (0, .14)], a * .24, b * .17, 0, c, 12)
+    box(.66, .5, .05, 0, 0, .13, c, .012); box(.6, .44, .62, 0, 0, .18, c, .03); box(.7, .54, .05, 0, 0, .8, shade(c, 1.12), .015); box(.5, .03, .44, 0, -.225, .27, shade(c, .85), .012)
+    box(.38, .02, .3, 0, -.236, .34, '#ff9a3c', .004, glow=2.4)
+    for u, w, z, h in ((-.215, .05, .3, .38), (.215, .05, .3, .38)): box(w, .04, h, u, -.25, z, shade(c, 1.15), .008)
+    for z in (.3, .64): box(.48, .04, .045, 0, -.25, z, shade(c, 1.15), .008)
+    tube([(.24, -.29, .46), (.24, -.29, .56)], .012, BRASS, n=1); box(.5, .2, .02, 0, -.32, .17, c, .006)
+    lathe([(.11, .84), (.11, .88), (.085, .9), (.085, pipe), (0, pipe)], 0, .05, 0, c, 24); [lathe([(.086, z), (.1, z + .01), (.1, z + .04), (.086, z + .05)], 0, .05, 0, shade(c, 1.2), 24) for z in (1.35, 2.1)]
+    lamp_at(0, -.42, .5, 1.6, .1, '#ff9d55')
+def firewood(n=5, r=.05, L=.36):
+    for i in range(n):
+        for j in range(n - i): tube([(-(n - i - 1) * r + j * 2 * r, -L / 2, r + i * r * 1.72), (-(n - i - 1) * r + j * 2 * r, L / 2, r + i * r * 1.72)], r * rr(.88, 1), vary('#a9794f', .12), n=1, res=9, wob=.004)
+def fleece(w=.62, d=.95, c='#e6d8c0', drop=0, x=0, y=0, z=0, turn=0):
+    """a sheepskin: lies on a seat (d along y); past the front edge it hangs down by drop"""
+    def f(u, v):
+        a = v * 2 * pi; r = u * (1 + .09 * math.sin(3 * a) + .07 * math.sin(7 * a + 1)); X = r * w / 2 * math.cos(a); Y = r * d / 2 * math.sin(a); Z = .045 * (1 - u ** 6) + .014 * noise.noise(Vector((X * 18, Y * 18, 3))) - .03 * u ** 8
+        if drop and Y < -d / 2 + drop: Z -= (-d / 2 + drop - Y) * .95; Y = -d / 2 + drop - (-d / 2 + drop - Y) * .2
+        return Vector((X, Y, Z))
+    with at(x, y, z, turn), put(dens=.99): sheet(f, 12, 48, c, both=False)     # .99: make.py keeps all of it
+def throw(w, L, c, stripe=None, x=0, y=0, z=0, turn=0, top=.0, back=.3):
+    """a blanket over the back of a chair: it hangs down both sides of a ridge at height z"""
+    def f(a, b, u0=0, u1=1): s = (b - .4) * L; X = (u0 + (u1 - u0) * a - .5) * w; return Vector((X + .02 * math.sin(b * 5), (.085 if s > 0 else -.085) * min(1, abs(s) / .07) + .012 * math.sin(X * 26) * min(1, abs(s) * 4), -max(0, abs(s) - .06) + .02 * (1 - min(1, abs(s) / .07))))
+    with at(x, y, z, turn):
+        if not stripe: sheet(f, 12, 18, c, thick=.012); return
+        n = 9
+        for i in range(n): sheet(lambda a, b, i=i: (lambda q: q)(f(a, i / n + b / n)), 12, 3, stripe if i in (1, 3, 5, 7) else c, thick=.012)
+def corrugated(L, h, c, step=.076, y=0):
+    """painted iron sheets, facing -y"""
+    n = round(L / step) * 4; sheet(lambda a, b: Vector((-L / 2 + a * L, y - .012 - .012 * math.cos(a * n / 4 * 2 * pi), b * h)), n, 1, c, both=False)
+def snow(f, x0, x1, y0, y1, n=26, c='#e3e9f4'):
+    """lying snow: f(x, y) is its height"""
+    sheet(lambda a, b: Vector((x0 + (x1 - x0) * a, y0 + (y1 - y0) * b, f(x0 + (x1 - x0) * a, y0 + (y1 - y0) * b))), n, n, c, both=False)
+def snowcap(w, d, h=.07, x=0, y=0, z=0, c='#e9eef8', turn=0): soft(w, d, h * 2, x, y, z - h, c, e=5, puff=.25, turn=turn)
+def fir_tree(h=2.4, r=.75, n=130):
+    tube([(0, 0, 0), (.01, 0, h * .9)], [.07, .02], '#6b4a36'); 
+    for i in range(n): t = (i + .5) / n; a = i * 2.39996; q = r * (1 - t) ** .85 * rr(.75, 1.05); sprig('fir', (q * .55 * math.cos(a), q * .55 * math.sin(a), .25 + t * (h - .35)), (math.cos(a), math.sin(a), .1 + t * .9), .3 * (1.25 - t * .55), rr(.8, 1.05), .3)
+def lemon_tree(h=1.9, r=.55, n=80, tub=True):
+    if tub: pot(.25, .42, '#c67a4e'); z = .4
+    else: z = 0
+    tube([(0, 0, z), (.04, .02, z + h * .25), (-.02, 0, z + h * .45), (.02, 0, z + h * .6)], [.04, .032, .028, .02], '#7a5a40')
+    for a in (.5, 2.4, 4.4): tube([(0, 0, z + h * .36), (.18 * math.cos(a), .18 * math.sin(a), z + h * .55), (.3 * math.cos(a), .3 * math.sin(a), z + h * .72)], [.022, .015, .008], '#7a5a40')
+    for i in range(n): a = i * 2.39996; e = pi * (i + .5) / n; d = Vector((math.sin(e) * math.cos(a), math.sin(e) * math.sin(a), math.cos(e))); sprig('lemon' if i % 3 == 0 else 'citrus', (d.x * r * .72, d.y * r * .72, z + h * .66 + d.z * r * .8), (d.x, d.y, d.z + .35), rr(.26, .36), rr(.85, 1.05), .5)
+def planter(L, d=.3, h=.32, c='#b5714a'): box(L, d, h, 0, 0, 0, c, .015); box(L + .04, d + .04, .05, 0, 0, h - .04, shade(c, 1.08), .012); box(L - .05, d - .05, .01, 0, 0, h - .005, '#5a4030', .002)
+def chalkboard(w=1.0, h=1.3, c=WALNUT, board='#3c4442'):
+    """blank slate in a frame; two or three soft chalk strokes, no words"""
+    frame(w, h, c, board)
+    for i in range(6): L = rr(.3, .6) * w; box(L, .004, .012, -w / 2 + .12 + L / 2, -.017, h * (.76 - i * .11), '#cfd3c8', .001); box(.07, .004, .012, w / 2 - .16, -.017, h * (.76 - i * .11), '#cfd3c8', .001) if i % 3 else None
+def wreath(r=.24, y=-.05):
+    tube([(r * math.cos(a), y, r * math.sin(a)) for a in [i * pi / 8 for i in range(16)]], .03, '#5b5a3c', closed=True, n=2)
+    for i in range(44): a = i * 2 * pi / 44; sprig('berry' if i % 5 == 0 else 'fir', ((r + rr(-.03, .03)) * math.cos(a), y - rr(.01, .05), (r + rr(-.03, .03)) * math.sin(a)), (math.cos(a) * .8 - math.sin(a), -.35, math.sin(a) * .8 + math.cos(a)), rr(.13, .18), rr(.85, 1.05), .1)
+def iced(c='#b5573a'):
+    lathe([(0, 0), (.026, 0), (.034, .12), (.031, .12), (.024, .012), (0, .012)], 0, 0, 0, '#dfe7e6', 20); lathe([(0, .1), (.0315, .1), (.0245, .014), (0, .013)][::-1], 0, 0, 0, c, 20); tube([(.01, 0, .02), (-.02, 0, .17)], .003, '#c9564f', n=1, res=6)
+def skirting(W, D, c, gaps=(), h=.09):
+    """a low board round the room, open at doorways: gaps [(side, u0, u1)]; it also keeps daylight from under the walls"""
+    for side, L in (('n', W), ('e', D), ('s', W), ('w', D)):
+        u = 0
+        for a, b in sorted((a, b) for q, a, b in gaps if q == side) + [(L, L)]:
+            with wall(side, W, D):
+                if a - u > .02: box(a - u, .1, h + .08, (u + a) / 2, .035, -.08, c, .006)
+            u = b

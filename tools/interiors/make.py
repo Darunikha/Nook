@@ -37,10 +37,10 @@ def build():
     tree = BVHTree.FromPolygons(vs, fs)
     import bmesh, random; R = random.Random(1)
     for L in LAYERS:
-        me = bpy.data.objects[L].data; bm = bmesh.new(); bm.from_mesh(me); dead = []; tot = len(bm.faces)
+        me = bpy.data.objects[L].data; bm = bmesh.new(); bm.from_mesh(me); dead = []; tot = len(bm.faces); dens = bm.faces.layers.float['dens']
         for f in bm.faces:
-            c = f.calc_center_median(); n = f.normal; seen = False; big = f.calc_area() > .02; tests = [c] + ([c.lerp(v.co, .8) for v in f.verts] if big else [])
-            if f.calc_area() > .15:   # a wide wall or floor: look all over it, it is mostly behind things
+            c = f.calc_center_median(); n = f.normal; seen = False; big = f.calc_area() > .003; tests = [c] + ([c.lerp(v.co, t) for v in f.verts for t in (.45, .85)] if big else [])
+            if f.calc_area() > .06:   # a wide wall or floor: look all over it, it is mostly behind things
                 v = [q.co for q in f.verts]
                 for k in range(90): a = R.choice(range(len(v) - 1)); s, t = R.random(), R.random(); s, t = (1 - s, 1 - t) if s + t > 1 else (s, t); tests.append(v[0] + (v[a] - v[0]) * s + (v[a + 1] - v[0]) * t)
             for q in tests:
@@ -51,7 +51,7 @@ def build():
                     l = d.length; h = tree.ray_cast(q, d / l, l)
                     if h[0] is None: seen = True; break
                 if seen: break
-            if not seen and f.calc_area() < 3: dead.append(f)
+            if not seen and abs(f[dens] - .99) > .001 and f.calc_area() < 3 and max(e.calc_length() for e in f.edges) < .5: dead.append(f)   # a long sliver of wall is easily missed, and leaves a slit
         bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(me); bm.free(); log(L, tot, '->', len(me.polygons), 'faces', round(time.time() - T0), 's')
         o = bpy.data.objects[L]; bpy.context.view_layer.objects.active = o; o.select_set(True); me.uv_layers.new(name='UV')
         with bpy.context.temp_override(active_object=o, object=o, selected_objects=[o], selected_editable_objects=[o]):
@@ -123,6 +123,10 @@ def peek():
         if only and i not in only: continue
         camera(v, 600, 400); sc.render.filepath = P(f'peek/{i:02d}.png'); bpy.ops.render.render(write_still=True); log('peek', i, round(time.time() - T0), 's')
 def dusk(): bake(('lamp', False, 1024), spp=400)   # lamplight again, by itself, with less grain
+def scout():
+    """the same views, small and quick, on the processor: enough to describe them by while the graphics card is busy"""
+    bpy.ops.wm.open_mainfile(filepath=P('room.blend')); light(); sc = cycles(8); sc.cycles.device = 'CPU'; sc.cycles.max_bounces = 3; sc.render.threads_mode = 'FIXED'; sc.render.threads = 10; os.makedirs(P('scout'), exist_ok=True); sc.render.image_settings.file_format = 'PNG'
+    for v in stand_views(): n = f"s{v['stand']}{v['k']}"; camera(v, 468, 312); sc.render.filepath = P(f'scout/{n}.png'); bpy.ops.render.render(write_still=True); log('scout', n, round(time.time() - T0), 's')
 def bake(*only, spp=32):
     bpy.ops.wm.open_mainfile(filepath=P('room.blend')); sc = cycles(spp); size = 2048
     def into(o, name, n, fl):
@@ -141,6 +145,6 @@ def bake(*only, spp=32):
             log('bake', L, what, round(time.time() - T0), 's')
 try:
     for s in STEPS:
-        if s in ('build', 'peek', 'guide', 'stand', 'bake', 'dusk'): globals()[s]()
+        if s in ('build', 'peek', 'guide', 'stand', 'bake', 'dusk', 'scout'): globals()[s]()
     log('done', STEPS, round(time.time() - T0), 's')
 except Exception: log('FAILED', traceback.format_exc())

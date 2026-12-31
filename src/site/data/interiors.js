@@ -5,6 +5,8 @@
      light      the two moods its visitor can choose between; the first is what you walk into. `evening` 0 is day, 1 is lamplight
      beams      how strongly the sun shows in the air
      rain       true if it rains outside
+     snow       if it snows outside: the floor of the house it must keep out of, x from, x to, z from, z to, in metres
+     aurora     how much the greens in the painted sky shimmer, and shine after dark, 0 to 1
      lit        how much the warm lights painted outside (shop windows, street lamps) keep glowing after dark, 0 to 1
      fire       where a fire burns: x, y, z, then how wide and how tall, in metres
      mist       the paper colour far away

@@ -1,7 +1,7 @@
 /* A painted room you can stand in. The geometry is real; its surfaces carry a watercolour painted from many viewpoints and laid
    back on to them (tools/interiors), so the light and shade are already in the paint and nothing here needs a lamp.
    This file only draws and moves: it knows nothing about cafés, pages or storage. */
-import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, DoubleSide, AdditiveBlending, CylinderGeometry, PlaneGeometry } from 'three';
+import { Scene, PerspectiveCamera, WebGLRenderer, ShaderMaterial, BufferGeometry, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, Points, Texture, LinearMipmapLinearFilter, LinearFilter, Vector3, Color, Box3, Raycaster, Vector2, Vector4, DoubleSide, AdditiveBlending, CylinderGeometry, PlaneGeometry } from 'three';
 import { inkPass } from './ink.js';
 import { standPictures, STAND } from './stand.js';
 
@@ -46,13 +46,15 @@ const LEAF_V = `attribute vec3 at, up; attribute vec4 look; attribute float glow
 const LEAF_F = `uniform sampler2D map; uniform vec2 grid; varying vec2 vUv; varying float vTint, vNear, vGlow; varying vec3 vAt; ${DUSK}
   void main() { vec4 c = texture2D(map, vec2(vUv.x, grid.y - 1. - floor(vUv.y) + fract(vUv.y)) / grid); c.a = clamp((c.a - .68) / max(fwidth(c.a), .06) + .5, 0., 1.) * vNear; if (c.a < .4) discard; gl_FragColor = vec4(dusk(c.rgb * vTint, vec3(vGlow)), c.a); }`;
 const SKY_V = `varying vec2 vUv; varying vec3 vDir; void main() { vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
-const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, time, rain, lit, centre, reach, lift, haze; varying vec2 vUv; varying vec3 vDir; ${NOISE}
+const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, time, rain, lit, aurora, centre, reach, lift, haze; varying vec2 vUv; varying vec3 vDir; ${NOISE}
   void main() {
     float a = atan(vDir.x, -vDir.z) - centre; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; float r = length(vDir.xz), y = vDir.y / r; vec2 p = vec2(1. - abs(1. - mod(a / reach + .5, 2.)), .5 + lift + y / (reach / ASPECT));
     // the painting carries on, mirrored, all the way round, and runs out into paper above and below
     float inside = smoothstep(1., .8, p.y) * smoothstep(-.01, .1, p.y); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside); c = mix(c, mist, haze * inside * (1. - evening)); // the air between
     if (rain > 0.) { vec2 s = vec2(a * 26. + y * 1.6, y * 2.2 + time * 1.9); float col = floor(s.x), f = fract(s.x), l = fract(s.y + hash(vec2(col, 1.)) * 9.); float streak = smoothstep(.16, .0, abs(f - .5)) * smoothstep(.0, .5, l) * smoothstep(.56, .5, l) * step(.45, hash(vec2(col, 4.))); c = mix(c, vec3(.93, .95, .95), streak * .28 * rain); }
     vec3 night = c * vec3(.4, .46, .6) + vec3(.04, .045, .07); float warm = smoothstep(.13, .32, c.r - c.b) * smoothstep(.5, .85, c.r); night = mix(night, c * vec3(1.06, .9, .66), warm * lit); // lit windows and street lamps stay lit
+    // northern lights: the painted greens and violets keep shining after dark, and drift
+    if (aurora > 0.) { float high = smoothstep(.56 + lift, .74 + lift, p.y) * inside, w = noise(vec2(a * 7. + time * .11, time * .07)) * .6 + noise(vec2(a * 19. - time * .16, time * .11 + 7.)) * .4, green = smoothstep(.02, .3, c.g - c.r); c *= 1. + aurora * high * green * (w - .45) * .5; night = mix(night, c * vec3(.74, .92, .86) * (.8 + .5 * w), aurora * high * (.3 + .7 * green)); }
     gl_FragColor = vec4(mix(c, night, evening), 1.);
   }`;
 /* rain on glass: beads that sit and a few that run, drawn as light and dark touches */
@@ -83,6 +85,10 @@ const FIRE_F = `uniform float time, still; varying vec2 vUv; ${NOISE}
 const FALL_V = `attribute vec4 at; uniform float time, rain; varying vec2 vUv; varying float vP, vA; void main() { vUv = position.xy + .5; vP = at.w; float speed = mix(.35 + at.w * .25, 7. + at.w * 3., rain); vec3 p = at.xyz; p.y -= time * speed; p.xz += (1. - rain) * vec2(sin(time * .7 + at.w * 40.) * .4 + time * .18, cos(time * .5 + at.w * 23.) * .3); p.x -= rain * p.y * .06;
     vec3 b = vec3(12., 6., 12.); p = mod(p - cameraPosition + b * .5, b) - b * .5 + cameraPosition; vec4 v = viewMatrix * vec4(p, 1.); float s = time * (1.2 + at.w) + at.w * 50.; vec2 c = position.xy; c = mix(mat2(cos(s), sin(s), -sin(s), cos(s)) * c * vec2(.05, .034 * (.35 + .65 * abs(sin(s * 1.3)))), c * vec2(.0055, .34), rain); v.xy += c; vA = smoothstep(.6, 1.6, -v.z) * smoothstep(7., 5., -v.z) * step(.05, p.y); gl_Position = projectionMatrix * v; }`;
 const FALL_F = `uniform float evening, rain; varying vec2 vUv; varying float vP, vA; void main() { vec2 p = vUv - .5; float petal = smoothstep(.5, .4, length(p * vec2(1., 1.15 + p.x * .8))), drop = smoothstep(.5, .1, abs(p.x)) * smoothstep(.5, .1, abs(p.y)); vec3 c = mix(mix(vec3(.93, .66, .70), vec3(1., .86, .85), vP), vec3(.88, .88, .95), rain) * mix(1., .62, evening * (1. - rain)); gl_FragColor = vec4(c, mix(petal * .95, drop * .34, rain) * vA); }`;
+/* snow: soft dabs that wander down everywhere but indoors. house is the room's own floor: x from, x to, z from, z to */
+const SNOW_V = `attribute vec4 at; uniform float time; uniform vec4 house; varying vec2 vUv; varying float vA; void main() { vUv = position.xy + .5; vec3 p = at.xyz; p.y -= time * (.42 + at.w * .3); p.xz += vec2(sin(time * .5 + at.w * 40.) * .3 + time * .12, cos(time * .4 + at.w * 23.) * .3);
+    vec3 b = vec3(16., 6., 16.); p = mod(p - cameraPosition + b * .5, b) - b * .5 + cameraPosition; float outdoors = max(max(house.x - p.x, p.x - house.y), max(house.z - p.z, p.z - house.w)); vec4 v = viewMatrix * vec4(p, 1.); v.xy += position.xy * (.022 + .03 * at.w); vA = smoothstep(.5, 1.4, -v.z) * smoothstep(8., 6., -v.z) * step(.02, p.y) * smoothstep(.0, .15, outdoors); gl_Position = projectionMatrix * v; }`;
+const SNOW_F = `uniform float evening; varying vec2 vUv; varying float vA; void main() { float d = smoothstep(.5, .22, length(vUv - .5)); if (d * vA < .01) discard; gl_FragColor = vec4(mix(vec3(1.), vec3(.74, .8, .95), evening), d * vA * .92); }`;
 /* a cloth or a scroll, hung after the room was painted. Cloth stirs a little at the hem */
 const HANG_V = `uniform float time, still, soft; varying vec2 vUv; void main() { vUv = uv; vec3 p = position; float low = 1. - uv.y; p.z += soft * (sin(uv.x * 19.) * .014 * (.3 + low) + sin(time * .9 + uv.x * 5.) * .02 * low * low * still); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
 const HANG_F = `uniform sampler2D map; uniform float lampNear, soft; varying vec2 vUv; ${DUSK} void main() { vec4 c = texture2D(map, vUv); if (c.a < .5) discard; c.rgb *= 1. - soft * .1 * (.5 + .5 * cos(vUv.x * 19.)); gl_FragColor = vec4(dusk(c.rgb, vec3(lampNear)), 1.); }`;
@@ -117,7 +123,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   }
   { // the painted view, on a drum far outside the windows
     const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1, true);
-    const o = add(g, mat(SKY_V, SKY_F.replace('ASPECT', aspect.toFixed(4)), { map: { value: outside }, mist: { value: hex(config.mist) }, rain: { value: config.rain ? 1 : 0 }, lit: { value: config.lit ?? 0 }, centre: { value: c * RAD }, reach: { value: w * RAD }, lift: { value: config.horizon - .5 }, haze: { value: config.haze ?? .24 } }, { side: DoubleSide, depthWrite: false }), -5);
+    const o = add(g, mat(SKY_V, SKY_F.replace('ASPECT', aspect.toFixed(4)), { map: { value: outside }, mist: { value: hex(config.mist) }, rain: { value: config.rain ? 1 : 0 }, lit: { value: config.lit ?? 0 }, aurora: { value: config.aurora ?? 0 }, centre: { value: c * RAD }, reach: { value: w * RAD }, lift: { value: config.horizon - .5 }, haze: { value: config.haze ?? .24 } }, { side: DoubleSide, depthWrite: false }), -5);
     o.onBeforeRender = () => { o.position.copy(camera.position); o.updateMatrixWorld(); o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld); };
   }
   const quad = (y0) => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-.5, y0, 0, .5, y0, 0, .5, y0 + 1, 0, -.5, y0 + 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
@@ -161,6 +167,10 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   if (config.fall && !still) {
     const n = config.fall === 'rain' ? 420 : 70, g = quad(-.5), at = new Float32Array(n * 4); for (let i = 0; i < n; i++) at.set([Math.random() * 12, Math.random() * 6, Math.random() * 12, Math.random()], i * 4);
     g.setAttribute('at', new InstancedBufferAttribute(at, 4)); g.instanceCount = n; add(g, mat(FALL_V, FALL_F, { rain: { value: config.fall === 'rain' ? 1 : 0 } }, { transparent: true, depthWrite: false, side: DoubleSide }), 7);
+  }
+  if (config.snow && !still) {
+    const n = small ? 320 : 640, g = quad(-.5), at = new Float32Array(n * 4); for (let i = 0; i < n; i++) at.set([Math.random() * 16, Math.random() * 6, Math.random() * 16, Math.random()], i * 4);
+    g.setAttribute('at', new InstancedBufferAttribute(at, 4)); g.instanceCount = n; add(g, mat(SNOW_V, SNOW_F, { house: { value: new Vector4(...config.snow) } }, { transparent: true, depthWrite: false }), 7);
   }
 
   // ---- standing, looking, walking
