@@ -51,6 +51,11 @@ const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, 
     float a = atan(vDir.x, -vDir.z) - centre; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; float r = length(vDir.xz), y = vDir.y / r; vec2 p = vec2(1. - abs(1. - mod(a / reach + .5, 2.)), .5 + lift + y / (reach / ASPECT));
     // the painting carries on, mirrored, all the way round, and runs out into paper above and below
     float inside = smoothstep(1., .8, p.y) * smoothstep(-.01, .1, p.y); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside); c = mix(c, mist, haze * inside * (1. - evening)); // the air between
+    if (aurora > 0. && p.y > .8) { // a night sky goes on overhead: the painting folds over, then loose washes and stars up to the top
+      vec2 q = vDir.xz / max(vDir.y, .01); float w = noise(q * 1.7 + 3.) * .5 + noise(q * 4.3) * .3 + noise(q * 13.) * .2, veil = smoothstep(.45, .85, noise(vec2(q.x * .9 + q.y * .5, q.y * 2.6 - q.x) + 9.)) * (.6 + .4 * noise(q * 6.));
+      vec3 over = mix(mist * vec3(.62, .68, .86), mist * vec3(1.12, 1.1, 1.14), w); over = mix(over, vec3(.42, .78, .74), veil * .5); vec2 g = q * 16., i = floor(g); float star = step(.93, hash(i)) * smoothstep(.13, .03, length(fract(g) - .3 - .4 * vec2(hash(i + 3.), hash(i + 8.)))); over = mix(over, vec3(.96, .97, 1.), star * .85);
+      c = mix(texture2D(map, clamp(vec2(p.x, 1. - abs(1. - p.y)), .002, .998)).rgb, over, smoothstep(1., 1.32, p.y + (w - .5) * .12)); inside = 1.;
+    }
     if (rain > 0.) { vec2 s = vec2(a * 26. + y * 1.6, y * 2.2 + time * 1.9); float col = floor(s.x), f = fract(s.x), l = fract(s.y + hash(vec2(col, 1.)) * 9.); float streak = smoothstep(.16, .0, abs(f - .5)) * smoothstep(.0, .5, l) * smoothstep(.56, .5, l) * step(.45, hash(vec2(col, 4.))); c = mix(c, vec3(.93, .95, .95), streak * .28 * rain); }
     vec3 night = c * vec3(.4, .46, .6) + vec3(.04, .045, .07); float warm = smoothstep(.13, .32, c.r - c.b) * smoothstep(.5, .85, c.r); night = mix(night, c * vec3(1.06, .9, .66), warm * lit); // lit windows and street lamps stay lit
     // northern lights: the painted greens and violets keep shining after dark, and drift
@@ -122,7 +127,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     add(g, mat(WALL_V, WALL_F, { map: { value: map }, lamp: { value: lamp }, low: { value: low }, span: { value: span }, loose: { value: name === 'stuff' ? config.loose ?? .006 : 0 }, ...stands?.uniforms }, { side: DoubleSide, ...(stands ? { defines: { STANDS: 1 } } : {}) })); stands?.shape(g, low, span);
   }
   { // the painted view, on a drum far outside the windows
-    const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1, true);
+    const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1);
     const o = add(g, mat(SKY_V, SKY_F.replace('ASPECT', aspect.toFixed(4)), { map: { value: outside }, mist: { value: hex(config.mist) }, rain: { value: config.rain ? 1 : 0 }, lit: { value: config.lit ?? 0 }, aurora: { value: config.aurora ?? 0 }, centre: { value: c * RAD }, reach: { value: w * RAD }, lift: { value: config.horizon - .5 }, haze: { value: config.haze ?? .24 } }, { side: DoubleSide, depthWrite: false }), -5);
     o.onBeforeRender = () => { o.position.copy(camera.position); o.updateMatrixWorld(); o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld); };
   }
