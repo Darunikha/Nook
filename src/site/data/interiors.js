@@ -20,6 +20,7 @@
      lamplight  how much the lamps glow by day; haze is the paleness of the air outside
      outside    the café seen from its street, a second scene with the same settings; you arrive there and walk in.
                 fall is what comes down outside (petals or rain), turn and up how far you can look round, in degrees
+     fold       the street at the painting's foot carries on down to the kerb, instead of running out into paper
      horizon    how far up that painting eye level is, from 0 at its foot to 1 at its top */
 export const INTERIORS = {
   'cafe-lilas': {
@@ -47,11 +48,11 @@ export const INTERIORS = {
     light: [{ name: 'Snowy dusk', evening: .25 }, { name: 'Northern lights', evening: 1 }],
   },
   'mua-nho': {
-    folder: 'mua', leaves: 'sprigs-asia', door: [.37, .71], beams: 0, rain: true, fall: 'rain', dry: [-.1, 8.75, -7.2, .36], lit: .5, mist: '#e6ebe7', view: [104, 118], horizon: .2, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    folder: 'mua', leaves: 'sprigs-asia', door: [.37, .71], beams: 0, rain: true, fall: 'rain', dry: [-.1, 8.75, -7.2, .36], lit: .5, fold: true, mist: '#e6ebe7', view: [104, 118], horizon: .2, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Small rain', evening: 0 }, { name: 'Lantern evening', evening: 1 }],
   },
   gulab: {
-    folder: 'gulab', leaves: 'sprigs-asia', door: [.345, .68], beams: .45, rain: false, lit: .4, mist: '#fbeee2', view: [74, 118], horizon: .23, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    folder: 'gulab', leaves: 'sprigs-asia', door: [.345, .68], beams: .45, rain: false, lit: .4, fold: true, mist: '#fbeee2', view: [74, 118], horizon: .23, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'The pink hour', evening: 0 }, { name: 'Brass lamplight', evening: 1 }],
   },
   hoshino: {

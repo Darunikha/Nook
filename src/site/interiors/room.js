@@ -46,11 +46,12 @@ const LEAF_V = `attribute vec3 at, up; attribute vec4 look; attribute float glow
 const LEAF_F = `uniform sampler2D map; uniform vec2 grid; varying vec2 vUv; varying float vTint, vNear, vGlow; varying vec3 vAt; ${DUSK}
   void main() { vec4 c = texture2D(map, vec2(vUv.x, grid.y - 1. - floor(vUv.y) + fract(vUv.y)) / grid); c.a = clamp((c.a - .68) / max(fwidth(c.a), .06) + .5, 0., 1.) * vNear; if (c.a < .4) discard; gl_FragColor = vec4(dusk(c.rgb * vTint, vec3(vGlow)), c.a); }`;
 const SKY_V = `varying vec2 vUv; varying vec3 vDir; void main() { vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
-const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, time, rain, lit, aurora, centre, reach, lift, haze; varying vec2 vUv; varying vec3 vDir; ${NOISE}
+const SKY_F = `uniform sampler2D map; uniform vec3 mist; uniform float evening, time, rain, lit, aurora, centre, reach, lift, haze, fold; varying vec2 vUv; varying vec3 vDir; ${NOISE}
   void main() {
     float a = atan(vDir.x, -vDir.z) - centre; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; float r = length(vDir.xz), y = vDir.y / r; vec2 p = vec2(1. - abs(1. - mod(a / reach + .5, 2.)), .5 + lift + y / (reach / ASPECT));
+    if (fold > 0. && p.y < .08) p.y = abs(mod(.08 - p.y, .16) - .08); // the street at its foot carries on towards you
     // the painting carries on, mirrored, all the way round, and runs out into paper above and below
-    float inside = smoothstep(1., .8, p.y) * smoothstep(-.01, .1, p.y); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside); c = mix(c, mist, haze * inside * (1. - evening)); // the air between
+    float inside = smoothstep(1., .8, p.y) * max(fold, smoothstep(-.01, .1, p.y)); vec3 c = mix(mist, texture2D(map, clamp(p, .002, .998)).rgb, inside); c = mix(c, mist, haze * inside * (1. - evening)); // the air between
     if (aurora > 0. && p.y > .8) { // a night sky goes on overhead: the painting folds over, then loose washes and stars up to the top
       vec2 q = vDir.xz / max(vDir.y, .01); float w = noise(q * 1.7 + 3.) * .5 + noise(q * 4.3) * .3 + noise(q * 13.) * .2, veil = smoothstep(.45, .85, noise(vec2(q.x * .9 + q.y * .5, q.y * 2.6 - q.x) + 9.)) * (.6 + .4 * noise(q * 6.));
       vec3 over = mix(mist * vec3(.62, .68, .86), mist * vec3(1.12, 1.1, 1.14), w); over = mix(over, vec3(.42, .78, .74), veil * .5); vec2 g = q * 16., i = floor(g); float star = step(.93, hash(i)) * smoothstep(.13, .03, length(fract(g) - .3 - .4 * vec2(hash(i + 3.), hash(i + 8.)))); over = mix(over, vec3(.96, .97, 1.), star * .85);
@@ -128,7 +129,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
   }
   { // the painted view, on a drum far outside the windows
     const [c, w] = config.view, aspect = outside.image.width / outside.image.height, g = new CylinderGeometry(40, 40, 90, 72, 1);
-    const o = add(g, mat(SKY_V, SKY_F.replace('ASPECT', aspect.toFixed(4)), { map: { value: outside }, mist: { value: hex(config.mist) }, rain: { value: config.rain ? 1 : 0 }, lit: { value: config.lit ?? 0 }, aurora: { value: config.aurora ?? 0 }, centre: { value: c * RAD }, reach: { value: w * RAD }, lift: { value: config.horizon - .5 }, haze: { value: config.haze ?? .24 } }, { side: DoubleSide, depthWrite: false }), -5);
+    const o = add(g, mat(SKY_V, SKY_F.replace('ASPECT', aspect.toFixed(4)), { map: { value: outside }, mist: { value: hex(config.mist) }, rain: { value: config.rain ? 1 : 0 }, lit: { value: config.lit ?? 0 }, aurora: { value: config.aurora ?? 0 }, centre: { value: c * RAD }, reach: { value: w * RAD }, lift: { value: config.horizon - .5 }, haze: { value: config.haze ?? .24 }, fold: { value: config.fold ? 1 : 0 } }, { side: DoubleSide, depthWrite: false }), -5);
     o.onBeforeRender = () => { o.position.copy(camera.position); o.updateMatrixWorld(); o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld); };
   }
   const quad = (y0) => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-.5, y0, 0, .5, y0, 0, .5, y0 + 1, 0, -.5, y0 + 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };

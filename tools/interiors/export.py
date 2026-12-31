@@ -37,6 +37,9 @@ def back(z, a, b, f, t, y, like=None):   # like: where to take its colour from, 
     z = dict(z); mid = z['co'][z['lv'][z['tri']]].mean(1); on = np.argmin(np.abs(mid - (like or [(a + b) / 2, y, (f + t) / 2])).sum(1)); n, m = len(z['co']), len(z['lv']); k = np.array([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
     z['co'] = np.concatenate([z['co'], np.array([(a, y, f), (b, y, f), (b, y, t), (a, y, t)], z['co'].dtype)]); z['lv'] = np.concatenate([z['lv'], (n + k).astype(z['lv'].dtype)]); z['uv'] = np.concatenate([z['uv'], np.repeat(z['uv'][z['tri'][on]].mean(0)[None], 12, 0).astype(z['uv'].dtype)])
     z['tri'] = np.concatenate([z['tri'], (m + np.arange(12)).reshape(4, 3).astype(z['tri'].dtype)]); z['seat'] = np.concatenate([z['seat'], np.zeros(4, z['seat'].dtype)]); return z
+# the far road only helps the painter: on the page the view outside carries on down to the kerb instead. Where the road starts, eastwards
+ROAD = {'mua': 10.38, 'gulab': 11.58}
+if sys.argv[1] in ROAD: z = dict(L['shell']); q = z['co'][z['lv'][z['tri']]]; on = ~((q[:, :, 0].min(1) > ROAD[sys.argv[1]]) & (q[:, :, 2].max(1) < .1)); print('road', (~on).sum()); z['tri'] = z['tri'][on]; z['seat'] = z['seat'][on]; L['shell'] = z
 # modelled flames give way to the painted fire the page draws there: (left, right, front, back, above)
 HEARTH = {'rain': (3.15, 3.65, .1, .31, .285)}
 if sys.argv[1] in HEARTH:
