@@ -41,6 +41,10 @@ export const INTERIORS = {
     folder: 'thalassa', leaves: 'sprigs-travel', door: [.405, .54], beams: .35, rain: false, mist: '#f3f8fa', view: [40, 118], horizon: .465, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Bright morning', evening: 0 }, { name: 'Blue evening', evening: 1 }],
   },
+  hlyja: {
+    folder: 'hlyja', leaves: 'sprigs-travel', door: [.455, .66], beams: 0, rain: false, snow: [-.1, 6.72, -7.4, .3], aurora: 1, lit: .9, mist: '#4a62b4', view: [108, 118], horizon: .33, haze: 0, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Snowy dusk', evening: .25 }, { name: 'Northern lights', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */

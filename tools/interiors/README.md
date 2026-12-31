@@ -43,4 +43,5 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - `plants_two.py` paints their plants and window views. `sprigs.py` cuts the plants out into a sheet of their own, and `join_sprigs.py` puts them together with the older leaves as `sprigs-travel`. Never write over `sprigs`: the first three cafés use it.
 - Say the colour of the walls in every view where they show. Left out, the painter leaves them white.
 - Always build again before `bake` after changing a model or `make.py`: the texture layout changes with it, and `repack.py`, the photographs and the paintings have to follow. Leaves can be changed on their own in `export.py`.
+- `tone.py` turns a colour that came out wrong towards the exterior (Thalassa's blue); `snowy.py` lays snow on the leaves for outdoors at Hlýja.
 - `snow` and `aurora` in `src/site/data/interiors.js` are Hlýja's weather. The snow keeps out of the house by its floor plan.
