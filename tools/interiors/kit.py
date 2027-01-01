@@ -970,3 +970,91 @@ def star_panel(w, h, c, tones, y=0):
     for i in range(n):
         for j in range(m): u, z, r = -w / 2 + (i + .5) * a, (j + .5) * b, min(a, b) / 2; P[0].append([(u + r * (.9 if k % 2 == 0 else .5) * math.cos(k * pi / 8), y - .012, z + r * (.9 if k % 2 == 0 else .5) * math.sin(k * pi / 8)) for k in range(16)]); P[1].append([(u + r * .34 * math.cos(k * pi / 4), y - .0135, z + r * .34 * math.sin(k * pi / 4)) for k in range(8)])
     for p, t in zip(P, tones): flat(p, t)
+
+
+# ---------- pieces for Protea, Cedar & Salt and The Last Page ----------
+def striped_parasol(r=1.25, h=2.35, tones=('#ec9a8c', '#f6ecd8'), n=12):
+    """a canvas café parasol, a stripe to each rib, with a short hanging edge"""
+    tube([(0, 0, 0), (0, 0, h + .1)], .026, '#a8764a', n=1); lathe([(0, 0), (.24, 0), (.23, .06), (.06, .1), (0, .1)], 0, 0, 0, '#8d8478', 24); lathe([(0, .14), (.03, .1), (.05, .03), (.05, 0), (0, 0)], 0, 0, h, '#a8764a', 12)
+    for i in range(n):
+        a0, a1 = 2 * pi * i / n, 2 * pi * (i + 1) / n
+        def f(s, t, a0=a0, a1=a1): a = a0 + (a1 - a0) * s; q = r * (.02 + .98 * t) * (1 - .035 * math.sin(pi * s) * t); return Vector((q * math.cos(a), q * math.sin(a), h - .52 * t ** 1.25))
+        def g(s, t, a0=a0, a1=a1): a = a0 + (a1 - a0) * s; q = r * (1 - .035 * math.sin(pi * s)); return Vector((q * math.cos(a), q * math.sin(a), h - .52 - t * (.12 + .05 * math.sin(pi * s))))
+        sheet(f, 3, 6, tones[i % len(tones)], thick=.01, wob=.001); sheet(g, 4, 1, tones[i % len(tones)], thick=.01, wob=.001)
+        tube([(.04 * math.cos(a0), .04 * math.sin(a0), h - .6), (r * .55 * math.cos(a0), r * .55 * math.sin(a0), h - .28)], .007, '#a8764a', n=1, res=5); tube([(r * t * math.cos(a0), r * t * math.sin(a0), h - .52 * max(t, .02) ** 1.25 - .012) for t in (.03, .3, .6, .98)], .008, '#a8764a', n=2, res=5)
+def thatch(run, L, c='#c9a061', step=.085, th=.03):
+    """a straw slope seen from either side: it starts at the origin along x and climbs along +y; bundles and the odd loose straw"""
+    n = round(L / step)
+    for i in range(n): x = -L / 2 + (i + .5) * L / n; tube([(x + rr(-.01, .01), 0, 0), (x + rr(-.02, .02), run * .5, 0), (x, run, 0)], step * .62, vary(c, .12), n=1, res=7, flat=.7, wob=.004)
+def half_door(w, h, c, dark, glass=True):
+    """a farm door in two leaves, one above the other, hinge at x = 0"""
+    m = h * .46; box(w, .05, m, w / 2, 0, 0, c, .008); box(w - .2, .024, m - .26, w / 2, -.03, .15, dark, .014); box(w - .32, .024, m - .4, w / 2, -.042, .22, c, .018)
+    for a, b in ((m + .015, m + .12), (h - .1, h)): box(w, .05, b - a, w / 2, 0, a, c, .006)
+    for u in (.05, w - .05, w / 2): box(.1 if u != w / 2 else .035, .05 if u != w / 2 else .035, h - m - .05, u, 0, m + .03, c, .005)
+    box(w - .1, .035, .03, w / 2, 0, m + (h - m) * .55, c, .004); lathe([(0, 0), (.024, .005), (.024, .03), (0, .04)], w - .09, -.07, m + .07, BRASS, 12)
+def bricks(u0, u1, z0, z1, c='#b5604a', mortar='#c9a892', y=0, w=.27, h=.095, holes=(), tone=.16):
+    """old red brick laid in courses, cut round its openings [(u0, u1, z0, z1)]"""
+    n = max(1, round((z1 - z0) / h)); h = (z1 - z0) / n; quads = {}
+    for j in range(n):
+        z = z0 + j * h; u = u0 - (w / 2 if j % 2 else 0)
+        while u < u1 - .01:
+            segs = [(max(u, u0), min(u + w, u1))]
+            for a, b, e, f in holes:
+                if e < z + h * .5 < f: segs = [s for p, q in segs for s in ((p, min(q, a)), (max(p, b), q)) if s[1] - s[0] > .03]
+            for p, q in segs: box(q - p - .01, .022, h - .01, (p + q) / 2, y - .004, z + .005, vary(c, tone), .004, seg=1, wob=.003)
+            u += w
+def brick_arch(u0, u1, z, rise, c='#b5604a', y=-.004, d=.24):
+    """a ring of bricks on end over a round-headed opening; z is where the curve starts"""
+    m, r = (u0 + u1) / 2, (u1 - u0) / 2; L = pi * (r + rise) / 2; n = max(7, round(L / .1))
+    for i in range(n):
+        a = pi * (i + .5) / n; x, q = m + (r + d / 2 + .01) * math.cos(a), z + (rise + d / 2 + .01) * math.sin(a)
+        with at(x, y, q, 0, 1, 0, pi / 2 - a): box(L / n * 1.12, .03, d, 0, 0, -d / 2, vary(c, .14), .005, seg=1, wob=.003)
+def button_sofa(L=1.6, c='#4f6f58', leg=WALNUT, cushions=()):
+    """a deep old sofa with rolled arms, for two or three"""
+    soft(L - .1, .78, .26, 0, .02, .13, c, e=6); n = max(2, round((L - .36) / .62)); w = (L - .36) / n
+    for i in range(n): u = (i + .5) * w - (L - .36) / 2; soft(w - .01, .6, .18, u, -.08, .33, shade(c, 1.07), e=4.5, puff=.18); soft(w - .01, .22, .5, u, .27, .46, vary(c, .03), e=3.6, tilt=-.16)
+    soft(L - .2, .16, .74, 0, .38, .2, shade(c, .96), e=5, tilt=-.1)
+    for s in (-1, 1):
+        soft(.19, .78, .42, s * (L / 2 - .1), -.01, .18, c, e=3.4); soft(.23, .82, .17, s * (L / 2 - .1), -.02, .52, shade(c, 1.04), e=2.3)
+        for y in (-.3, .32): lathe([(.032, .15), (.036, .11), (.022, .06), (.026, .04), (.018, 0)], s * (L / 2 - .12), y, 0, leg, 12)
+    for u, k, s in cushions: cushion(k, u, .1, .5, s, rr(-.15, .15), -.3)
+def adirondack(c='#a85f3a'):
+    """a slatted garden chair that leans back"""
+    for i in range(5): u = (i - 2) * .115; box(.105, .03, .78 - .05 * abs(i - 2), u, .2, .28, vary(c, .07), .01, tilt=-.35)
+    for i in range(5): box(.58, .1, .025, 0, -.36 + i * .115, .36 - i * .022, vary(c, .07), .008)
+    for s in (-1, 1): box(.13, .74, .028, s * .36, -.05, .56, c, .014); box(.04, .1, .56, s * .32, -.36, 0, c, .008); box(.035, .78, .1, s * .3, .05, .2, shade(c, .9), .008, tilt=-.14); box(.04, .08, .52, s * .33, .3, .04, c, .008)
+def pumpkin(r=.14, c='#dd8038'):
+    """squat and ribbed, with a stub of stalk"""
+    n = 9
+    for i in range(n): a = 2 * pi * i / n; soft(r * .95, r * 1.05, r * 1.35, r * .46 * math.cos(a), r * .46 * math.sin(a), 0, vary(c, .06), e=2.1, n=6, turn=a)
+    tube([(0, 0, r * 1.2), (.01, 0, r * 1.5), (.03, .01, r * 1.75)], r * .12, '#7f7a46', n=2, res=7)
+def crate(w=.5, d=.34, h=.3, c='#b78a58'):
+    for i in range(3):
+        for s in (-1, 1): box(w, .018, h / 3 - .02, 0, s * (d / 2), i * h / 3, vary(c, .08), .004); box(.018, d, h / 3 - .02, s * (w / 2), 0, i * h / 3, vary(c, .08), .004)
+    box(w, d, .016, 0, 0, .0, shade(c, .8), .002); [box(.035, .035, h, a * (w / 2 - .02), b * (d / 2 - .02), 0, shade(c, .9), .004) for a in (-1, 1) for b in (-1, 1)]
+def library_ladder(h=2.5, c='#8a5a38', lean=.55):
+    """leans against the shelves, its foot toward you"""
+    for s in (-1, 1): tube([(s * .21, -lean, .03), (s * .19, 0, h)], .024, c, n=1, res=8)
+    for i in range(8): t = (i + .7) / 8.2; box(.39, .075, .026, 0, -lean * (1 - t), h * t, c, .006)
+def truss(W, z, rise, c, w=.16):
+    """a timber frame across the room: tie beam, two rafters, a post and two struts; it stands in the plane y = 0"""
+    box(W, w, w * 1.2, W / 2, 0, z, c, .02, wob=.006); L = math.hypot(W / 2, rise); a = math.atan2(rise, W / 2)
+    for s in (-1, 1):
+        with at(W / 2 + s * W / 4, 0, z + rise / 2 + w * .6, 0, 1, 0, s * a): box(L + .1, w * .9, w, 0, 0, -w / 2, c, .018, wob=.006)
+        with at(W / 2 + s * W * .12, 0, z + rise * .38 + w * .5, 0, 1, 0, -s * a * 1.25): box(W * .25, w * .7, w * .7, 0, 0, -w * .35, c, .014)
+    box(w, w * .95, rise, W / 2, 0, z + w, c, .018)
+def tin_lantern(z, drop, s=1, k=1, c='#4a3b30'):
+    """a square iron lantern with warm glass"""
+    tube([(0, 0, z), (0, 0, z - drop)], .007, IRON, n=1, res=6)
+    with at(0, 0, z - drop, 0, s):
+        lathe([(0, .04), (.05, .02), (.15, -.06), (.15, -.075), (0, -.075)], 0, 0, 0, c, 4, smooth=False); lathe([(.1, -.08), (.1, -.36), (0, -.36)], 0, 0, 0, '#ffdf9c', 4, smooth=False, glow=1.5); lathe([(0, -.36), (.125, -.36), (.125, -.385), (0, -.4)], 0, 0, 0, c, 4, smooth=False)
+        for a in range(4): q = a * pi / 2; tube([(.112 * math.cos(q), .112 * math.sin(q), -.07), (.112 * math.cos(q), .112 * math.sin(q), -.37)], .008, c, n=1, res=5); tube([(.072 * math.cos(q + pi / 4) * 1.06, .072 * math.sin(q + pi / 4) * 1.06, -.08), (.072 * math.cos(q + pi / 4) * 1.06, .072 * math.sin(q + pi / 4) * 1.06, -.36)], .005, c, n=1, res=5)
+    lamp_at(0, 0, z - drop - .5 * s, k, .08)
+def globe_lamp(z, drop, r=.15, k=1):
+    """an opal glass bowl under a brass cap, as in the shop windows outside"""
+    tube([(0, 0, z), (0, 0, z - drop)], .008, '#4a4038', n=1, res=6); disc(.06, .03, 0, 0, z - .03, '#4a4038'); q = z - drop
+    lathe([(0, .05), (.03, .05), (.045, .0), (.11, -.03), (.115, -.045), (0, -.045)], 0, 0, q, '#4a4038', 22); lathe([(.1, -.045), (r * .95, -.045 - r * .4), (r, -.045 - r * .8), (r * .8, -.045 - r * 1.35), (r * .4, -.045 - r * 1.65), (0, -.045 - r * 1.75)], 0, 0, q, '#ffe6b4', 28, glow=1.5); lamp_at(0, 0, q - r * 2.3, k, .08)
+def reading_lamp(c='#3f6b54'):
+    """a brass library lamp with a green glass shade, 0.36 high"""
+    lathe([(0, 0), (.08, 0), (.078, .015), (.02, .03), (.011, .05), (.011, .27), (0, .28)], 0, 0, 0, BRASS, 20); tube([(-.11, 0, .29), (.11, 0, .29)], .008, BRASS, n=1)
+    sheet(lambda s, t: Vector((-.14 + .28 * s, .075 * math.cos(pi * t), .28 + .07 * math.sin(pi * t))), 2, 8, c, thick=.008, glow=.25); box(.2, .03, .02, 0, 0, .285, GLOW, .004, glow=5); lamp_at(0, 0, .22, .45, .05)
