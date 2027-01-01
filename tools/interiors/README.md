@@ -71,6 +71,6 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - Made in the same way: `lastpage.py`, `protea.py`, `cedar.py`, with their bricks, cedar boards, thatch, timber frames, parasols, sofas and lanterns at the end of `kit.py`.
 - `plants_five.py` paints their plants and views; the cut-out leaves are the sheet `sprigs-north`.
 - The Last Page and Cedar & Salt are in the multiply-only list in `stand.py`. Protea is a pale room and is not.
-- Protea has two steps of its own: `warm.py` before `stand.py`, and `bouquets.py protea` after `export.py` (Cedar & Salt has `bouquets.py cedar`).
+- Protea has two steps of its own: `warm.py` before `stand.py`, and `bouquets.py protea` after `export.py` (the other two have `bouquets.py cedar` and `bouquets.py lastpage`).
 - Cedar & Salt's fire moves. The modelled flames are left out by `HEARTH` in `export.py`, and `fire` in `interiors.js` says where the painted ones burn.
 - `horizon` in `interiors.js` is the height of the far shore or vanishing point in the painted view, counted from the bottom edge.
