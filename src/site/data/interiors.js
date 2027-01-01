@@ -75,6 +75,10 @@ export const INTERIORS = {
     folder: 'lastpage', leaves: 'sprigs-north', door: [.215, .75], beams: .4, rain: false, lit: .7, fold: true, mist: '#fbe9d6', view: [74, 118], horizon: .2, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Golden afternoon', evening: 0 }, { name: 'Reading lamps', evening: 1 }],
   },
+  protea: {
+    folder: 'protea', leaves: 'sprigs-north', door: [.51, .75], beams: .4, rain: false, lit: .25, fold: true, mist: '#e6f1f8', view: [86, 118], horizon: .43, haze: .05, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Clear bay morning', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */
