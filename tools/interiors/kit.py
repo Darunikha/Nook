@@ -1074,3 +1074,70 @@ def reading_lamp(c='#3f6b54'):
     """a brass library lamp with a green glass shade, 0.36 high"""
     lathe([(0, 0), (.08, 0), (.078, .015), (.02, .03), (.011, .05), (.011, .27), (0, .28)], 0, 0, 0, BRASS, 20); tube([(-.11, 0, .29), (.11, 0, .29)], .008, BRASS, n=1)
     sheet(lambda s, t: Vector((-.14 + .28 * s, .075 * math.cos(pi * t), .28 + .07 * math.sin(pi * t))), 2, 8, c, thick=.008, glow=.25); box(.2, .03, .02, 0, 0, .285, GLOW, .004, glow=5); lamp_at(0, 0, .22, .45, .05)
+
+# ---------- Addis Ababa, Cartagena, Sydney ----------
+def jebena(s=1, c='#3a3436'):
+    """the round black clay coffee pot with a long neck, a handle and a spout"""
+    lathe([(0, 0), (.055 * s, 0), (.1 * s, .05 * s), (.108 * s, .095 * s), (.085 * s, .145 * s), (.042 * s, .185 * s), (.028 * s, .25 * s), (.037 * s, .3 * s), (.03 * s, .3 * s), (0, .27 * s)], 0, 0, 0, c, 30)
+    tube([(.03 * s, 0, .27 * s), (.1 * s, 0, .27 * s), (.135 * s, 0, .2 * s), (.1 * s, 0, .12 * s)], .011 * s, c); tube([(-.085 * s, 0, .12 * s), (-.14 * s, 0, .17 * s), (-.17 * s, 0, .215 * s)], [.02 * s, .014 * s, .01 * s], c); lathe([(0, 0), (.024 * s, 0), (.02 * s, .03 * s), (0, .045 * s)], 0, 0, .295 * s, '#c79a5c', 14)
+WEAVE = ('#c8493c', '#e6bd5e', '#4f8060', '#efe0bd', '#c8493c', '#5d4a7a', '#e6bd5e')
+def mesob(r=.42, h=.52, base='#cf9f5c', tones=WEAVE):
+    """a basket table, woven in coloured rings, wide at the rim and narrow in the waist"""
+    f = lambda t: r * (.66 - .5 * t if t < .3 else .51 + .49 * ((t - .3) / .6) ** 1.3 if t < .9 else 1.); n = 15
+    for i in range(n):
+        a, b = i / n, (i + 1) / n; c = tones[(i // 2) % len(tones)] if i % 2 else base; lathe([(0, a * h), (f(a), a * h), ((f(a) + f(b)) / 2 + .008, (a + b) / 2 * h), (f(b), b * h), (0, b * h)], 0, 0, 0, c, 40)
+        if i % 4 == 1: q = (f(a) + f(b)) / 2 + .012; flat([[(q * math.cos(k * pi / 12 - .1), q * math.sin(k * pi / 12 - .1), a * h + .002), (q * math.cos(k * pi / 12 + .1), q * math.sin(k * pi / 12 + .1), a * h + .002), (q * 1.004 * math.cos(k * pi / 12), q * 1.004 * math.sin(k * pi / 12), b * h)] for k in range(24)], '#efe0bd')
+    for k, c in ((.97, tones[0]), (.84, base), (.7, tones[2]), (.58, base), (.44, tones[1]), (.3, base)): disc(r * k, .006 + .002 * (1 - k), 0, 0, h, c, .002, 40)
+def sefed(r=.24, tones=WEAVE, base='#d3a765'):
+    """a flat woven plate hung on a wall, its middle at the origin: rings and a star"""
+    ring = lambda q, y: [(q * math.cos(a), y, q * math.sin(a)) for a in [k * pi / 18 for k in range(36)]]
+    with at(0, 0, 0, 0, 1, pi / 2): disc(r, .02, 0, 0, 0, base, .008, 40)
+    flat([ring(r * .93, -.0215)], tones[0]); flat([ring(r * .82, -.0225)], base)
+    flat([[(r * (.78 if k % 2 == 0 else .42) * math.cos(k * pi / 8), -.0235, r * (.78 if k % 2 == 0 else .42) * math.sin(k * pi / 8)) for k in range(16)]], tones[2]); flat([ring(r * .4, -.0245)], tones[1]); flat([ring(r * .22, -.0255)], tones[0])
+def kilim(w, h, tones=WEAVE, rod=True):
+    """a bright woven cloth hung on a wall from z = 0 downwards, in bands and diamonds"""
+    box(w, .012, h, 0, -.014, -h, tones[0], .002); n = max(3, round(h / .2)); q = h / n
+    for i in range(n):
+        z = -h + i * q; c = tones[(i * 2 + 1) % len(tones)]; flat([[(-w / 2, -.0215, z + .01), (w / 2, -.0215, z + .01), (w / 2, -.0215, z + .03), (-w / 2, -.0215, z + .03)]], c); m = max(2, round(w / .15)); s = w / m; mid = z + .03 + (q - .03) / 2; e = (q - .05) / 2
+        flat([[(-w / 2 + (k + .5) * s - s * .44, -.0215, mid), (-w / 2 + (k + .5) * s, -.0215, mid - e), (-w / 2 + (k + .5) * s + s * .44, -.0215, mid), (-w / 2 + (k + .5) * s, -.0215, mid + e)] for k in range(m)], tones[(i * 3 + 2) % len(tones)]); flat([[(-w / 2 + (k + .5) * s - s * .2, -.0225, mid), (-w / 2 + (k + .5) * s, -.0225, mid - e * .45), (-w / 2 + (k + .5) * s + s * .2, -.0225, mid), (-w / 2 + (k + .5) * s, -.0225, mid + e * .45)] for k in range(m)], tones[(i * 3 + 3) % len(tones)])
+    for k in range(round(w / .05)): u = -w / 2 + .025 + k * (w - .05) / max(1, round(w / .05) - 1); tube([(u, -.014, -h), (u + rr(-.006, .006), -.016, -h - .07)], .006, tones[3], n=1, res=5)
+    if rod: tube([(-w / 2 - .06, -.02, .0), (w / 2 + .06, -.02, .0)], .014, WALNUT, n=1)
+def zigzag(u0, u1, z, h=.18, y=-.006, tones=('#f2e6cd', '#c1503f', '#5f8a66')):
+    """a band painted along a wall: white teeth between a red and a green line"""
+    n = max(1, round((u1 - u0) / .16)); s = (u1 - u0) / n; P = lambda a, b, c, d, e: [(a, e, c), (b, e, c), (b, e, d), (a, e, d)]
+    flat([P(u0, u1, z, z + h, y)], tones[0]); flat([P(u0, u1, z, z + h * .14, y - .001), ], tones[2]); flat([P(u0, u1, z + h * .86, z + h, y - .001)], tones[1])
+    flat([[(u0 + i * s, y - .001, z + h * .2), (u0 + (i + 1) * s, y - .001, z + h * .2), (u0 + (i + .5) * s, y - .001, z + h * .62)] for i in range(n)], tones[1]); flat([[(u0 + i * s, y - .001, z + h * .8), (u0 + (i + .5) * s, y - .001, z + h * .8), (u0 + i * s, y - .001, z + h * .45)] for i in range(n)], tones[2])
+def acacia(h=3.4, spread=2.0, trunk='#8f7a66', n=170, kind='leaf', size=.42):
+    """a wide flat-topped tree: bare forking limbs, leaves in layers"""
+    log((0, 0, -.1), (.12, .05, h * .45), .13, trunk); tops = []
+    for i in range(5):
+        a = i * 2 * pi / 5 + .4; m = (.12 + .45 * math.cos(a) * spread / 2, .05 + .45 * math.sin(a) * spread / 2, h * .72); e = (.12 + math.cos(a) * spread * .72, .05 + math.sin(a) * spread * .72, h * rr(.9, 1.)); log((.12, .05, h * .43), m, .07, trunk); log(m, e, .04, trunk); tops.append(e)
+    for i in range(n): a, q = rr(0, 2 * pi), rr(0, 1) ** .5 * spread; sprig(kind, (.12 + q * math.cos(a), .05 + q * math.sin(a), h * rr(.94, 1.1) - .12 * (q / spread) ** 2 * h * .3), (math.cos(a) * .5, math.sin(a) * .5, 1), size * rr(.8, 1.2), rr(.8, 1.05), .6)
+def white_rail(u0, u1, h=.98, c='#f4f1e8', y=0, n=None):
+    """a painted timber railing with flat uprights, standing on z = 0"""
+    L = u1 - u0; box(L, .1, .05, (u0 + u1) / 2, y, h - .05, c, .012); box(L, .045, .06, (u0 + u1) / 2, y, h - .17, c, .008); box(L, .045, .06, (u0 + u1) / 2, y, .1, c, .008); n = n or round(L / .13)
+    for i in range(1, n): box(.035, .03, h - .28, u0 + L * i / n, y, .14, c, .005)
+    for u in (u0, u1): box(.1, .1, h + .06, u, y, 0, c, .014)
+def lace_bracket(s=.42, c='#f6f3ea', r=.011):
+    """curls of cast iron in the corner under a beam: it runs out along +x and down the post from z = 0"""
+    tube([(.02, 0, -s), (.05, 0, -s * .45), (s * .45, 0, -.05), (s, 0, -.02)], r * 1.2, c, n=4, res=6)
+    for x, z, q in ((.13, -.13, .085), (.3, -.08, .05), (.08, -.3, .05)): tube([(x * s / .42 + q * (1 - k / 16) * math.cos(k * .62), 0, z * s / .42 + q * (1 - k / 16) * math.sin(k * .62)) for k in range(14)], r * .8, c, n=1, res=5)
+def lace_fringe(u0, u1, c='#f6f3ea', d=.17):
+    """a strip of cast-iron lace hanging from z = 0"""
+    n = round((u1 - u0) / .17); s = (u1 - u0) / n
+    for z in (0, -d * .55): tube([(u0, 0, z), (u1, 0, z)], .009, c, n=1, res=6)
+    for i in range(n): u = u0 + (i + .5) * s; tube([(u + s * .3 * math.cos(a), 0, -d * .28 + d * .22 * math.sin(a)) for a in [k * pi / 5 for k in range(10)]], .007, c, closed=True, n=1, res=5); tube([(u - s / 2, 0, -d * .55), (u - s * .3, 0, -d * .9), (u, 0, -d), (u + s * .3, 0, -d * .9), (u + s / 2, 0, -d * .55)], .007, c, n=2, res=5)
+def ceiling_fan(z, drop, r=.62, c='#7a4f33'):
+    tube([(0, 0, z), (0, 0, z - drop)], .014, IRON, n=1); lathe([(0, .05), (.06, .04), (.1, 0), (.1, -.07), (.05, -.11), (0, -.12)], 0, 0, z - drop, BRASS, 24)
+    for i in range(5):
+        with at(0, 0, z - drop - .03, i * 2 * pi / 5 + .3): box(.14, .03, .012, .14, 0, 0, BRASS, .003); box(r - .16, .13, .014, .16 + (r - .16) / 2, 0, 0, c, .005, tilt=.18)
+def fruit(r=.2, n=16, tones=('#d9573f', '#e6a23c', '#f0c93a', '#8fae55', '#e8823c', '#c8493c')):
+    """a low basket heaped with mangoes, oranges and papayas"""
+    basket_ = lathe([(0, 0), (r * .8, 0), (r, r * .45), (r * .93, r * .45), (r * .76, .02), (0, .02)], 0, 0, 0, '#c0904e', 26); tube([(r * math.cos(a), r * math.sin(a), r * .45) for a in [k * pi / 10 for k in range(20)]], .014, '#a87a3e', closed=True, n=1, res=6)
+    for i in range(n): a = i * 2.4; q = (i / n) ** .5 * r * .82; s = rr(.036, .05); soft(s * 2, s * 2, s * rr(1.8, 2.5), q * math.cos(a), q * math.sin(a), r * .28 + (1 - q / r) * r * .5, vary(tones[i % len(tones)], .06), e=2, n=3, tilt=rr(-.5, .5), roll=rr(-.5, .5))
+def surfboard(h=2.1, w=.5, c='#f3ead6', stripe='#5b8fb8'):
+    """leaning on a wall: its foot at the origin"""
+    P = lambda k, t: (k * w / 2 * math.sin(pi * min(1, t * .96 + .04)) ** .55, t * h); ring = [P(1, i / 16) for i in range(17)] + [P(-1, i / 16) for i in range(16, -1, -1)]; slab(ring, [], .05, c, up=0)
+    for k in (-.16, .0, .16): flat([[(k * w - .012, -.002, h * .06), (k * w + .012, -.002, h * .06), (k * w + .012, -.002, h * .93), (k * w - .012, -.002, h * .93)]], stripe if k else '#d98d6a')
+def loaf(x=0, y=0, z=0, L=.24, r=.055, c='#c98a48', turn=0):
+    with at(x, y, z, turn): soft(L, r * 2, r * 1.7, 0, 0, 0, c, e=2.4, n=4); [tube([(k * L * .24 - .02, -r * .55, r * 1.5), (k * L * .24 + .02, r * .55, r * 1.5)], .006, '#eed0a0', n=1, res=5) for k in (-1, 0, 1)]

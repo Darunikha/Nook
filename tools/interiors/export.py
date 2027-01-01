@@ -32,7 +32,7 @@ for pts, tris, c in json.load(open(f'{W}/letters.json')) if os.path.exists(f'{W}
 allp = np.concatenate([z['co'] for z in L.values()]); allp = np.stack([allp[:, 0], allp[:, 2], -allp[:, 1]], 1); lo, hi = allp.min(0), allp.max(0); blob = b''; meta = {}; boxes = {}
 GAIN = {'komorebi': 1.3}   # brighter lamplight where the lanterns are soft
 # plain wood behind joinery whose parts do not quite meet, so no daylight shows through: (left, right, foot, top, north)
-BACKING = {'komorebi_out': [(-.345, .345, 1.5, 2.28, -.142, [-.6, -.17, 1.7])], 'rain': [(.74, 1.86, 0, .98, 6.32), (1.85, 2.06, 0, 2.15, 6.21), (1.95, 5.45, 0, .83, 6.21)]}
+BACKING = {'buna': [(3.56, 4.44, 0, 2.05, .135, [4.1, .2, 1.3])], 'komorebi_out': [(-.345, .345, 1.5, 2.28, -.142, [-.6, -.17, 1.7])], 'rain': [(.74, 1.86, 0, .98, 6.32), (1.85, 2.06, 0, 2.15, 6.21), (1.95, 5.45, 0, .83, 6.21)]}
 def back(z, a, b, f, t, y, like=None):   # like: where to take its colour from, when not from what is nearest
     z = dict(z); mid = z['co'][z['lv'][z['tri']]].mean(1); on = np.argmin(np.abs(mid - (like or [(a + b) / 2, y, (f + t) / 2])).sum(1)); n, m = len(z['co']), len(z['lv']); k = np.array([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
     z['co'] = np.concatenate([z['co'], np.array([(a, y, f), (b, y, f), (b, y, t), (a, y, t)], z['co'].dtype)]); z['lv'] = np.concatenate([z['lv'], (n + k).astype(z['lv'].dtype)]); z['uv'] = np.concatenate([z['uv'], np.repeat(z['uv'][z['tri'][on]].mean(0)[None], 12, 0).astype(z['uv'].dtype)])
