@@ -1069,7 +1069,7 @@ def tin_lantern(z, drop, s=1, k=1, c='#4a3b30'):
 def globe_lamp(z, drop, r=.15, k=1):
     """an opal glass bowl under a brass cap, as in the shop windows outside"""
     tube([(0, 0, z), (0, 0, z - drop)], .008, '#4a4038', n=1, res=6); disc(.06, .03, 0, 0, z - .03, '#4a4038'); q = z - drop
-    lathe([(0, .05), (.03, .05), (.045, .0), (.11, -.03), (.115, -.045), (0, -.045)], 0, 0, q, '#4a4038', 22); lathe([(.1, -.045), (r * .95, -.045 - r * .4), (r, -.045 - r * .8), (r * .8, -.045 - r * 1.35), (r * .4, -.045 - r * 1.65), (0, -.045 - r * 1.75)], 0, 0, q, '#ffe6b4', 28, glow=1.5); lamp_at(0, 0, q - r * 2.3, k, .08)
+    lathe([(0, .05), (.03, .05), (.045, .0), (.11, -.03), (.115, -.045), (0, -.045)], 0, 0, q, '#4a4038', 22); lathe([(r * math.sin(a), -.045 - r * .86 * (math.cos(.62) - math.cos(a))) for a in [.62 + (pi - .62) * i / 12 for i in range(13)]], 0, 0, q, '#ffe6b4', 36, glow=1.5); lamp_at(0, 0, q - r * 2.3, k, .08)
 def reading_lamp(c='#3f6b54'):
     """a brass library lamp with a green glass shade, 0.36 high"""
     lathe([(0, 0), (.08, 0), (.078, .015), (.02, .03), (.011, .05), (.011, .27), (0, .28)], 0, 0, 0, BRASS, 20); tube([(-.11, 0, .29), (.11, 0, .29)], .008, BRASS, n=1)

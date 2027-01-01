@@ -105,7 +105,7 @@ def build():
             with at(5.62, 2.1, 0): round_table(.3, .5, WOOD, DARK)
             with at(5.55, 2.16, .5): cup(LEAF)
             with at(5.7, 2.0, .5, .5): book_pile(3, TONES)
-        with at(6.95, 2.05, 0): shade_lamp(1.6, '#f6dfae', BRASS, k=1.1, r=.24)
+        with at(7.0, 2.4, 0): shade_lamp(1.5, '#f6dfae', BRASS, k=1.1, r=.24)
         with at(6.9, 4.85, 0): low_table(.42, .42, .5, WOOD)
         with at(6.9, 4.85, .5): shade_lamp(.46, '#f6dfae', GREEN, True, .8, .15)
         with at(6.15, 5.65, 0): round_table(.34, .75, WOOD, DARK)
@@ -114,18 +114,18 @@ def build():
         for x, y, t in ((5.62, 5.9, 1.25), (6.5, 6.2, -.6)):
             with at(x, y, 0, t): pad_chair()
         # a table for two under the south window
-        with seat(4), at(4.95, .78, 0):
+        with seat(4), at(4.55, .78, 0):
             round_table(.38, .75, WOOD, DARK)
             with at(.68, .1, 0, -pi / 2 - .1): pad_chair()
             with at(-.68, .12, 0, pi / 2 + .12): pad_chair()
             with at(.1, .1, .75): bud_vase('#dfe6da', .15, 'maple', 3, .26)
             with at(-.12, -.12, .75, .2): cup(CREAMY)
             with at(.12, -.16, .75, -.15): open_book(RUST, .8)
-        with at(2.75, .72, 0):
+        with at(2.55, .72, 0):
             round_table(.36, .75, WOOD, DARK)
             with at(.0, .1, .75): candle(.11, .035)
             with at(-.14, -.1, .75, .4): book_pile(3, TONES)
-        with at(3.4, .85, 0, -pi / 2 - .15): pad_chair()
+        with at(3.15, .85, 0, -pi / 2 - .15): pad_chair()
         # the quiet corner among the shelves
         with seat(3):
             with at(1.28, 4.95, 0): plank_table(1.35, .74, .76, WOOD, DARK, 4)
@@ -144,7 +144,6 @@ def build():
             with at(x, y, z, rr(0, 3)): pumpkin(r, vary('#d97c36', .08))
         with at(6.98, .42, 0): tall_plant(.2, .4, GREEN, 1.3, 8, .45)
         with at(7.0, 6.5, 0): tall_plant(.22, .42, '#b8643c', 1.3, 9, .5)
-        with at(5.95, 5.1, 0): pass
         for u in (.85, 1.35, 1.85, 2.95, 3.45, 3.95, 5.05, 5.55, 6.05):       # pots and books along the sills
             with at(W + .09, D - u, .73):
                 if round(u * 20) % 3 == 1: pot(.075, .12, '#b8643c', False); bush('leaf', .11, .2, 14, .14, .1)
@@ -158,7 +157,6 @@ def build():
         for x, y, d in ((2.55, 3.45, .55), (5.0, 3.45, .5), (6.6, 4.3, .5), (4.15, .55, .5)): hanging_ivy(x, y, H - .1, d + .3)
         for y, L in ((1.1, .9), (3.9, .7), (5.6, 1.0)):
             with at(.2, y, 3.33): bush('ivy', .22, .2, 20, .17, 0); trail([(.05, 0, 0), (.25, .05, -.05), (.3, .08, -.4), (.28, .05, -L)], 'ivy', .032, .14, .05)
-        with at(2.6, 6.74, 2.98): pass
         with at(4.7, 6.7, 2.98): trail([(0, 0, 0), (.05, -.16, -.02), (.1, -.2, -.45), (.05, -.2, -.8)], 'ivy', .03, .13, .04)
         with wall('e', W, D): trail([(.2, -.1, 3.42), (1.35, -.13, 3.3), (2.5, -.1, 3.42), (3.5, -.13, 3.3), (4.6, -.1, 3.42), (5.6, -.13, 3.3), (6.7, -.1, 3.42)], 'maple', .085, .2, .06)
         # ---- the street
@@ -181,5 +179,5 @@ ARRIVE = dict(eye=(1.55, .8, 1.62), look=(4.0, 5.0, 1.42), fov=62)
 SEATS = [dict(id='window-armchair', n=1, name='The window armchair', kind='Window seating', note='Golden leaves on one side, a sofa full of cushions on the other. Five minutes, you said.', spot=(6.1, 1.25, 1.1), eye=(5.75, .95, 1.24), look=(7.0, 4.0, 1.3), fov=66),
          dict(id='round-table', n=2, name='The round table', kind='Study table', note='In the middle of everything, and the coffee is right there.', spot=(3.9, 2.85, 1.15), eye=(3.45, 1.75, 1.36), look=(4.2, 5.2, 1.35), fov=64),
          dict(id='quiet-corner', n=3, name='The quiet corner', kind='Reading corner', note='A green lamp, a ladder, and more chapters than you have evenings.', spot=(1.28, 4.95, 1.15), eye=(1.5, 5.85, 1.3), look=(1.3, 2.2, 1.3), fov=66),
-         dict(id='table-for-two', n=4, name='The table for two', kind='Window seating', note='Watch the dogs go by. They are all on their way somewhere important.', spot=(4.95, .78, 1.1), eye=(5.75, 1.3, 1.32), look=(3.9, -.9, 1.3), fov=66)]
+         dict(id='table-for-two', n=4, name='The table for two', kind='Window seating', note='Watch the dogs go by. They are all on their way somewhere important.', spot=(4.55, .78, 1.1), eye=(5.3, 1.35, 1.34), look=(3.5, -.9, 1.3), fov=66)]
 VIEWS = [ARRIVE, *[{k: s[k] for k in ('eye', 'look', 'fov')} for s in SEATS], dict(eye=(6.3, 5.9, 1.6), look=(1.4, 1.8, 1.3), fov=70), dict(eye=(5.2, 2.2, 1.6), look=(.6, 4.2, 1.5), fov=70)]

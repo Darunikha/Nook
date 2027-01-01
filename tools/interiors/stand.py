@@ -30,7 +30,7 @@ for n in sorted({v['stand'] for v in views}):
             r = np.zeros(k); r[i], r[j] = 1, -1; g = np.sqrt(o.sum()); A.append(r * g); B.append(np.median(np.log(small[j][o]) - np.log(small[i][o]), 0) * g)
     for i in range(k): r = np.zeros(k); r[i] = 1e4 if i == 0 else 25; A.append(r); B.append(np.zeros(3))
     G = np.clip(np.exp(np.linalg.lstsq(np.array(A), np.array(B), rcond=None)[0]), .75, 1.3); print('stand', n, 'light', G.mean(1).round(2), flush=True)
-    if NAME in ('hoshino', 'mua', 'tango', 'jacaranda', 'riad'): G = np.clip(G.mean(1, keepdims=True) * (G / G.mean(1, keepdims=True)) ** .5, .8, 1.25); I = [np.clip(a * g, 0, 1) for a, g in zip(I, G.astype('f4'))]   # a dark room: lifting its shadows would stain them with colour
+    if NAME in ('hoshino', 'mua', 'tango', 'jacaranda', 'riad', 'lastpage', 'cedar'): G = np.clip(G.mean(1, keepdims=True) * (G / G.mean(1, keepdims=True)) ** .5, .8, 1.25); I = [np.clip(a * g, 0, 1) for a, g in zip(I, G.astype('f4'))]   # a dark room: lifting its shadows would stain them with colour
     else: I = [np.clip(1 - (1 - a) * (1 + (1 - g) * 1.0) if (g > 1).all() else a * g, 0, 1) for a, g in zip(I, G.astype('f4'))]
     # cut along lines where neighbours agree, then blend across the cut
     q = .25; si = [cv2.resize(a, None, fx=q, fy=q, interpolation=cv2.INTER_AREA).astype('f4') * 255 for a in I]; ms = [cv2.UMat(cv2.resize(m.astype('u1') * 255, (s.shape[1], s.shape[0]), interpolation=cv2.INTER_NEAREST)) for m, s in zip(M, si)]

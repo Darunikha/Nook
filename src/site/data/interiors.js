@@ -71,6 +71,10 @@ export const INTERIORS = {
     folder: 'riad', leaves: 'sprigs-south', door: [.51, .62], beams: 0, rain: false, lit: .2, fold: true, mist: '#dce8f2', view: [180, 130], horizon: -.53, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Courtyard light', evening: 0 }, { name: 'Brass lanterns', evening: 1 }],
   },
+  'the-last-page': {
+    folder: 'lastpage', leaves: 'sprigs-north', door: [.215, .75], beams: .4, rain: false, lit: .7, fold: true, mist: '#fbe9d6', view: [74, 118], horizon: .2, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Golden afternoon', evening: 0 }, { name: 'Reading lamps', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */
