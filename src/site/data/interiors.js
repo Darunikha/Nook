@@ -63,6 +63,14 @@ export const INTERIORS = {
     folder: 'tango', leaves: 'sprigs-south', door: [.185, .67], beams: .3, rain: false, lit: .7, fold: true, mist: '#fbe9d0', view: [74, 118], horizon: .2, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Late golden afternoon', evening: 0 }, { name: 'Chandeliers', evening: 1 }],
   },
+  'la-jacaranda': {
+    folder: 'jacaranda', leaves: 'sprigs-south', door: [.34, .62], beams: .45, rain: false, fall: 'petals', dry: [-.3, 7.25, -7, .3], lit: .5, fold: true, mist: '#eaf1fb', view: [74, 118], horizon: .22, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Blossom morning', evening: 0 }, { name: 'Star lanterns', evening: 1 }],
+  },
+  'riad-nour': {
+    folder: 'riad', leaves: 'sprigs-south', door: [.51, .62], beams: 0, rain: false, lit: .2, fold: true, mist: '#dce8f2', view: [180, 170], horizon: -.5, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Courtyard light', evening: 0 }, { name: 'Brass lanterns', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */

@@ -55,3 +55,13 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - `fall: 'rain'` with `dry` in `src/site/data/interiors.js` is the rain in the street at Mưa Nhỏ. `dry` takes in the awning as well as the house.
 - Paintings of a dark or strongly coloured room are matched in brightness by multiplying only (`stand.py`, the list with `hoshino` and `mua`): lifting the shadows stains beams and floors teal.
 - A wide road outside comes back blank from the painter. `ROAD` in `export.py` leaves it out, and `fold` in `interiors.js` lets the painted street carry on down to the kerb.
+
+## El Último Tango, La Jacaranda and Riad Nour
+
+- Made in the same way: `tango.py`, `jacaranda.py`, `riad.py`, with their chandeliers, painted tiles, grilles, paper flags, scalloped arches, star tiles and fountain at the end of `kit.py`.
+- `plants_four.py` paints their plants and views; the cut-out leaves are the sheet `sprigs-south`.
+- All three are in the multiply-only list in `stand.py`.
+- `light_in` in `stand_say.py` gives some views another wall colour (the ochre rooms round the pink courtyard of the riad). A wall that differs from what `light` says comes out in the wrong colour otherwise.
+- `wood` in `stand_say.py` is the scrap of the first painting that the others take their colours from. Keep it to wall and tile: lamps and pictures in it get copied.
+- `fall: 'petals'` in `interiors.js` is the jacaranda blossom in the street at La Jacaranda.
+- The riad has no roof over the courtyard, so its `view` is what shows above the walls.

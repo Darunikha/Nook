@@ -52,6 +52,8 @@ for n, z in L.items():
     meta[n] = dict(at=len(blob), corners=len(u), triangles=len(ix) // 3); blob += u[:, :4].tobytes() + u[:, 4:].tobytes() + ix.tobytes()
     for s in set(se.tolist()) - {0}: k = p[se == s]; a, b = k.min(0), k.max(0); o = boxes.get(s); boxes[s] = (np.minimum(o[0], a), np.maximum(o[1], b)) if o else (a, b)
 open(f'{OUT}/room.bin', 'wb').write(blob); kinds = sorted({s[0] for s in T['sprigs']}); sp = [[kinds.index(k), *r3(p), *r3(u), s, t, w] for k, p, u, s, t, w in T['sprigs']]; look = lambda v: dict(eye=r3(v['eye']), look=r3(v['look']), fov=v['fov'])
+for s in T['seats']:   # a seat with nothing of its own (stools that belong to a counter) is where its label is
+    if s['n'] not in boxes: c = np.array(r3(s['spot'])); boxes[s['n']] = (c - [.9, .8, .6], c + [.9, .3, .6])
 seats = [dict(id=s['id'], n=s['n'], name=s['name'], kind=s['kind'], note=s['note'], spot=r3(s['spot']), box=[[round(float(c), 3) for c in e] for e in boxes[s['n']]], **look(s)) for s in T['seats']]
 json.dump(dict(low=[round(float(c), 4) for c in lo], high=[round(float(c), 4) for c in hi], layers=meta, kinds=kinds, sprigs=sp, lamps=[[*r3(p), w, k] for p, w, k, r in T['lights']], glass=[[r3(p) for p in g] for g in T['glass']], steam=[r3(p) for p in T['steam']], sun=r3(T['sun']) if T['sun'] else None, arrive=look(T['arrive']), seats=seats, **(dict(door=look(T['door'])) if T.get('door') else {})), open(f'{OUT}/room.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
 for n in L:
