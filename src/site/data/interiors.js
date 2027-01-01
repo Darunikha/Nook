@@ -68,7 +68,7 @@ export const INTERIORS = {
     light: [{ name: 'Blossom morning', evening: 0 }, { name: 'Star lanterns', evening: 1 }],
   },
   'riad-nour': {
-    folder: 'riad', leaves: 'sprigs-south', door: [.51, .62], beams: 0, rain: false, lit: .2, fold: true, mist: '#dce8f2', view: [180, 170], horizon: -.5, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    folder: 'riad', leaves: 'sprigs-south', door: [.51, .62], beams: 0, rain: false, lit: .2, fold: true, mist: '#dce8f2', view: [180, 130], horizon: -.53, haze: .1, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Courtyard light', evening: 0 }, { name: 'Brass lanterns', evening: 1 }],
   },
 };
