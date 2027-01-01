@@ -992,17 +992,33 @@ def half_door(w, h, c, dark, glass=True):
     for a, b in ((m + .015, m + .12), (h - .1, h)): box(w, .05, b - a, w / 2, 0, a, c, .006)
     for u in (.05, w - .05, w / 2): box(.1 if u != w / 2 else .035, .05 if u != w / 2 else .035, h - m - .05, u, 0, m + .03, c, .005)
     box(w - .1, .035, .03, w / 2, 0, m + (h - m) * .55, c, .004); lathe([(0, 0), (.024, .005), (.024, .03), (0, .04)], w - .09, -.07, m + .07, BRASS, 12)
-def bricks(u0, u1, z0, z1, c='#b5604a', mortar='#c9a892', y=0, w=.27, h=.095, holes=(), tone=.16):
-    """old red brick laid in courses, cut round its openings [(u0, u1, z0, z1)]"""
+def bricks(u0, u1, z0, z1, c='#b5604a', y=-.004, w=.27, h=.095, holes=(), tone=.16, roof=None):
+    """old red brick laid in courses, cut round its openings: holes are (u0, u1, z0, z1, rise of a round head). roof(z) gives how far in from each end a gable has come"""
     n = max(1, round((z1 - z0) / h)); h = (z1 - z0) / n; quads = {}
     for j in range(n):
-        z = z0 + j * h; u = u0 - (w / 2 if j % 2 else 0)
-        while u < u1 - .01:
-            segs = [(max(u, u0), min(u + w, u1))]
-            for a, b, e, f in holes:
-                if e < z + h * .5 < f: segs = [s for p, q in segs for s in ((p, min(q, a)), (max(p, b), q)) if s[1] - s[0] > .03]
-            for p, q in segs: box(q - p - .01, .022, h - .01, (p + q) / 2, y - .004, z + .005, vary(c, tone), .004, seg=1, wob=.003)
+        z = z0 + j * h; u = u0 - (w / 2 if j % 2 else 0); m = z + h / 2; q = roof(m + h / 2) if roof else 0; lo, hi = u0 + q, u1 - q; cut = []
+        for a, b, e, f, r in holes:
+            if not e < m < f: continue
+            k = 0 if not r or m < f - r else (b - a) / 2 * (1 - math.sqrt(max(0, 1 - ((m - f + r) / r) ** 2))); cut.append((a + k, b - k))
+        while u < hi - .01:
+            segs = [(max(u, lo), min(u + w, hi))]
+            for a, b in cut: segs = [s for p, q in segs for s in ((p, min(q, a)), (max(p, b), q)) if s[1] - s[0] > .03]
+            for p, q in segs:
+                if q - p > .03: quads.setdefault(rnd.randint(-3, 3), []).append([(p + .005, y, z + .005), (q - .005, y, z + .005), (q - .005, y, z + h - .005), (p + .005, y, z + h - .005)])
             u += w
+    for k, v in quads.items(): flat(v, shade(c, 1 + k * tone / 3))
+def laps(u0, u1, z0, z1, c, holes=(), h=.17, y=-.012, tone=.08, roof=None):
+    """cedar boards lying along a wall, cut round its openings [(u0, u1, z0, z1)]; roof as for bricks"""
+    n = max(1, round((z1 - z0) / h)); h = (z1 - z0) / n
+    for j in range(n):
+        z = z0 + j * h; m = z + h / 2; q = roof(z + h) if roof else 0; segs = [(u0 + q, u1 - q)]
+        for a, b, e, f in holes:
+            if e < m < f: segs = [s for p, q in segs for s in ((p, min(q, a)), (max(p, b), q)) if s[1] - s[0] > .03]
+        for p, q in segs:
+            if q - p < .05: continue
+            k = rr(.3, .7) * (q - p) + p if q - p > 2.6 else q
+            for a, b in ((p, k), (k, q)):
+                if b - a > .05: box(b - a - .004, .026, h - .006, (a + b) / 2, y, z, vary(c, tone), .008)
 def brick_arch(u0, u1, z, rise, c='#b5604a', y=-.004, d=.24):
     """a ring of bricks on end over a round-headed opening; z is where the curve starts"""
     m, r = (u0 + u1) / 2, (u1 - u0) / 2; L = pi * (r + rise) / 2; n = max(7, round(L / .1))
