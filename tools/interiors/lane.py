@@ -50,7 +50,8 @@ def crate_seat(k=0):
 def sharp(a): return (a[0], a[1], a[2], a[3], 0)
 
 def build():
-    planks(W, D, FLOOR, .15, 1.8, 'y', tone=.11); box(W, D, .02, W / 2, D / 2, -.055, '#5a3c28', 0)
+    planks(W, D, FLOOR, .15, 1.8, 'y', tone=.11); box(W + .66, D + .66, .05, W / 2, D / 2, -.058, '#6b4630', 0)   # wider than the room: no daylight under the walls
+    skirting(W, D, DEEP, [('e', E_DOOR[0] - .12, E_DOOR[1] + .12)])
     with wall('e', W, D):          # u = D - y: arched window, serving window, door
         holes = [E_ARCH, sharp(E_WIN), sharp(E_DOOR)]; slab(outline(-.3, D + .3, 0, H), [outline(*E_ARCH), outline(*E_WIN), outline(E_DOOR[0], E_DOOR[1], .001, E_DOOR[3])], .3, shade(BRICK, .8)); bricks(0, D, 0, H, BRICK, holes=holes)
         arch_window(E_ARCH); a, b, z, t = E_WIN; window(a, b, z, t, TIMBER, 3, 1, depth=.24, sill=False, trim=0, bar=.05)
@@ -85,7 +86,7 @@ def build():
     for y in (.06, D - .06): box(W, .12, .2, W / 2, y, H - .2, BEAM, .014)
     # ---- outside: the lane
     with at(W + .3, -2.4, -.06): flags(3.4, 11.8, STONE_, row=.34, tone=.13)
-    box(3.4, 11.8, .03, W + 2.0, 3.5, -.12, '#5b636b', 0)
+    box(3.5, 11.8, .03, W + 1.95, 3.5, -.12, '#5b636b', 0); [box(.09, b - a, .2, W + .34, (a + b) / 2, -.12, DEEP, .008) for a, b in ((-2.4, D - E_DOOR[1] - .06), (D - E_DOOR[0] + .06, 9.3))]
     with wall('e', W, D), at(0, .3, 0, pi):        # its teal front, u runs the other way
         neg = lambda q: (-q[1], -q[0], q[2], q[3]); box(3.35, .05, 3.1, 1.66, .0, 0, shade(BRICK, .8), .002); box(2.2, .05, 3.1, -D - 1.1, .0, 0, shade(BRICK, .8), .002)
         bricks(-D - 2.2, 3.3, 0, 3.6, BRICK, y=-.03, holes=[(-E_ARCH[1], -E_ARCH[0], *E_ARCH[2:]), (*neg(E_WIN), 0), (*neg(E_DOOR), 0), (-E_WIN[1] - .32, -E_WIN[0] + .32, 0, E_WIN[2], 0)]); a, b, zs = -E_ARCH[1], -E_ARCH[0], E_ARCH[3] - E_ARCH[4]; brick_arch(a, b, zs, E_ARCH[4], shade(BRICK, .92), y=-.035); box(b - a + .24, .16, .07, (a + b) / 2, -.06, E_ARCH[2] - .07, TEAL, .012)

@@ -50,7 +50,7 @@ def deck_chair(c=HONEY, wool=True):
     if wool: fleece(.56, .8, WOOL, .1, 0, -.06, .33)
 
 def build():
-    planks(W, D, FLOOR, .18, 1.9, 'x', tone=.1); box(W, D, .02, W / 2, D / 2, -.055, '#5a3c28', 0); gable = [(-.3, 0), (D + .3, 0), (D + .3, EAVE - .1), (D / 2, RIDGE + .06), (-.3, EAVE - .1)]
+    planks(W, D, FLOOR, .18, 1.9, 'x', tone=.1); box(W + .66, D + .66, .05, W / 2, D / 2, -.058, '#6b4630', 0); skirting(W, D, BEAM, [('e', E_DOOR[0] - .14, E_DOOR[1] + .14), ('s', S_DOOR[0] - .14, S_DOOR[1] + .14), ('n', .85, 3.05)]); gable = [(-.3, 0), (D + .3, 0), (D + .3, EAVE - .1), (D / 2, RIDGE + .06), (-.3, EAVE - .1)]
     with wall('e', W, D):          # u = D - y: glass from side to side and up into the gable
         slab(gable, [outline(*q) for q in E_WIN] + [outline(E_DOOR[0], E_DOOR[1], .001, E_DOOR[3])] + GABLE, .3, MORTAR, up=0); S_ = [*E_WIN, E_DOOR]; stones(0, .4, 0, 2.7, STONE, 0, row=.25, out=.04, cw=(.2, .4)); stones(D - .4, D, 0, 2.7, STONE, 0, row=.25, out=.04, cw=(.2, .4))
         for q in E_WIN: stones(q[0], q[1], 0, q[2] - .09, STONE, 0, row=.25, out=.04, cw=(.24, .5))
@@ -100,7 +100,7 @@ def build():
         with at(x, 0, 0, pi / 2): truss(D, EAVE - .06, RIDGE - EAVE - .1, BEAM, .18)
     for y in (.06, D - .06): box(W, .14, .18, W / 2, y, EAVE - .1, BEAM, .016)
     # ---- outside: the deck, and the stone front seen from it
-    box(3.9, 11.2, .03, W + 2.2, 3.5, -.07, '#5a3c28', 0)
+    box(4.0, 11.2, .05, W + 2.15, 3.5, -.08, '#5a3c28', 0); [box(.08, b - a, .1, W + .36, (a + b) / 2, -.03, BEAM, .008) for a, b in ((-2.1, D - E_DOOR[1] - .08), (D - E_DOOR[0] + .08, 9.0))]
     with at(W + .3, -2.1, 0): planks(3.9, 11.2, '#b3835a', .17, 1.9, 'x', tone=.12)
     with at(-1.0, -2.1, 0): planks(W + 1.3, 1.8, '#b3835a', .17, 1.9, 'x', tone=.12)
     with wall('e', W, D), at(0, .3, 0, pi):
