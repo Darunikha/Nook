@@ -100,6 +100,10 @@ export const INTERIORS = {
     folder: 'lane', ground: 2.4, leaves: 'sprigs-north', door: [.265, .68], beams: .35, rain: false, lit: .9, fold: true, mist: '#eef1f2', view: [78, 118], horizon: .27, haze: .05, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Mid-morning', evening: 0 }, { name: 'Under the lights', evening: 1 }],
   },
+  'alpenglow': {
+    folder: 'alpen', leaves: 'sprigs-north', door: [.442, .62], beams: .3, rain: false, lit: .5, fire: [[1.95, .17, -6.74, .6, .46], [10.35, .36, -3.35, .62, .56]], mist: '#fbe3e2', view: [80, 128], horizon: .43, haze: .04, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Last light', evening: 0 }, { name: 'Fire and lamps', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */
