@@ -41,7 +41,7 @@ def back(z, a, b, f, t, y, like=None):   # like: where to take its colour from, 
 ROAD = {'mua': 10.38, 'gulab': 11.58}
 if sys.argv[1] in ROAD: z = dict(L['shell']); q = z['co'][z['lv'][z['tri']]]; on = ~((q[:, :, 0].min(1) > ROAD[sys.argv[1]]) & (q[:, :, 2].max(1) < .1)); print('road', (~on).sum()); z['tri'] = z['tri'][on]; z['seat'] = z['seat'][on]; L['shell'] = z
 # modelled flames give way to the painted fire the page draws there: (left, right, front, back, above)
-HEARTH = {'rain': (3.15, 3.65, .1, .31, .285), 'cedar': (.09, .33, 2.7, 3.2, .285)}
+HEARTH = {'rain': (3.15, 3.65, .1, .31, .285), 'cedar': (.09, .33, 2.7, 3.2, .285), 'alpen': (1.7, 2.2, 6.64, 6.88, .285)}
 if sys.argv[1] in HEARTH:
     a, b, c, d, e = HEARTH[sys.argv[1]]; z = dict(L['shell']); m = z['co'][z['lv'][z['tri']]].mean(1); on = ~((m[:, 0] > a) & (m[:, 0] < b) & (m[:, 1] > c) & (m[:, 1] < d) & (m[:, 2] > e) & (m[:, 2] < .6)); z['tri'] = z['tri'][on]; z['seat'] = z['seat'][on]; L['shell'] = z
 for args in BACKING.get(sys.argv[1], []): L['shell'] = back(L['shell'], *args)

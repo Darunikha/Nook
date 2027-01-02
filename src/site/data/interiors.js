@@ -96,6 +96,10 @@ export const INTERIORS = {
     folder: 'salt', leaves: 'sprigs-sun', door: [.73, .57], beams: .35, rain: false, lit: .2, mist: '#eef5f9', view: [135, 150], horizon: .44, haze: .03, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Harbour morning', evening: 0 }, { name: 'After the last ferry', evening: 1 }],
   },
+  'little-lane': {
+    folder: 'lane', ground: 2.4, leaves: 'sprigs-north', door: [.265, .68], beams: .35, rain: false, lit: .9, fold: true, mist: '#eef1f2', view: [78, 118], horizon: .27, haze: .05, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Mid-morning', evening: 0 }, { name: 'Under the lights', evening: 1 }],
+  },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
 /** The address behind "Enter Café": straight inside where there is an inside, otherwise the front door. */

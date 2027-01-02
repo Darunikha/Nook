@@ -12,11 +12,16 @@ inset = lambda z: max(0, (z - EAVE) / (RIDGE - EAVE) * D / 2)
 TONES = ['#765f86', '#5d817a', '#c08a4e', '#6b7a5a', '#8a7a5c', '#d2b287', '#56707a', '#b96b48', '#e0cba2', '#6d4a3a']
 def put_at(x, y, z, f, *a, **k):
     with at(x, y, z): f(*a, **k)
-def big(a, b, z, t, n):
+def big(a, b, z, t, n, deep=.4):
     """a wide window in a heavy timber frame on a stone sill"""
     window(a, b, z, t, BEAM, n, 1, depth=.24, sill=False, trim=0, bar=.05)
     for u in (a - .08, b + .08): box(.16, .1, t - z + .1, u, -.03, z - .05, BEAM, .016, wob=.006)
-    box(b - a + .6, .13, .2, (a + b) / 2, -.04, t, BEAM, .022, wob=.007); box(b - a + .36, .4, .08, (a + b) / 2, -.02, z - .08, HONEY, .018, wob=.004)
+    box(b - a + .6, .13, .2, (a + b) / 2, -.04, t, BEAM, .022, wob=.007); box(b - a + .36, deep, .08, (a + b) / 2, .18 - deep / 2, z - .08, HONEY, .018, wob=.004)
+def rafters(y):
+    """boards along the slope of a gable wall, over the stepped ends of its cladding"""
+    L = math.hypot(D / 2, RIDGE - EAVE); tl = math.atan2(RIDGE - EAVE, D / 2)
+    for s in (-1, 1):
+        with at(D / 2 + s * D / 4, y, (EAVE + RIDGE) / 2 - .2, 0, 1, 0, s * tl): box(L + .1, .1, .24, 0, 0, 0, BEAM, .016, wob=.004)
 def lodge_door(w, h):
     """boards below, two panes above, hinge at x = 0"""
     box(w, .055, .95, w / 2, 0, 0, WOOD, .008); [box(.15, .02, .72, .13 + i * (w - .26) / 4, s * .03, .12, vary(HONEY, .06), .008) for i in range(5) for s in (-1, 1)]
@@ -58,13 +63,17 @@ def build():
         laps(0, D, 2.62, RIDGE, HONEY, steps, h=.1, roof=inset); big(*E_WIN[0], 3); big(*E_WIN[1], 3); box(D, .14, .24, D / 2, -.05, 2.62, BEAM, .022, wob=.006)
         for P in GABLE:
             C = [(x, .12, z) for x, z in P]; tube(C, .05, BEAM, closed=True, n=1, res=8); m = (P[0][0] + P[1][0]) / 2 if P[0][0] != P[1][0] else (P[0][0] + P[2][0]) / 2; box(.07, .07, slope(m) - .5 - 2.92, m, .12, 2.92, BEAM, .01)
+        rafters(-.07)
+        for P in GABLE:
+            (x0, z1), (x1, z2) = P[2], P[3]; t = math.atan2(z2 - z1, x1 - x0); t = t - pi if t > pi / 2 else t + pi if t < -pi / 2 else t
+            with at((x0 + x1) / 2, -.055, (z1 + z2) / 2 - .05, 0, 1, 0, -t): box(math.dist((x0, z1), (x1, z2)) + .16, .07, .17, 0, 0, 0, BEAM, .014, wob=.004)
         box(.18, .12, RIDGE - 2.9, D / 2, -.04, 2.8, BEAM, .018); a, b, _, t = E_DOOR
         for u in (a - .07, b + .07): box(.15, .36, t, u, .1, 0, BEAM, .014, wob=.005)
         box(b - a + .44, .36, .2, (a + b) / 2, .1, t, BEAM, .018); box(b - a, .36, .04, (a + b) / 2, .14, -.035, STONE, .006)
         with at(a + .03, .3, .01, pi - 1.5): lodge_door(b - a - .06, t - .04)
     with wall('s', W, D):          # u = W - x
         slab(outline(-.3, W + .3, 0, EAVE), [outline(*S_WIN), outline(S_DOOR[0], S_DOOR[1], .001, S_DOOR[3])], .3, MORTAR, up=.05); stones(0, W, 0, EAVE, STONE, 0, row=.25, out=.04, holes=[(S_WIN[0] - .1, S_WIN[1] + .1, S_WIN[2] - .1, S_WIN[3] + .12), (S_DOOR[0] - .1, S_DOOR[1] + .1, 0, S_DOOR[3] + .12)], cw=(.24, .5))
-        big(*S_WIN, 4); a, b, _, t = S_DOOR
+        big(*S_WIN, 4, .25); a, b, _, t = S_DOOR
         for u in (a - .07, b + .07): box(.15, .36, t, u, .08, 0, BEAM, .014, wob=.005)
         box(b - a + .44, .36, .2, (a + b) / 2, .08, t, BEAM, .018)
         with at(a + .02, .12, .01): lodge_door(b - a - .04, t - .03)
@@ -84,7 +93,7 @@ def build():
             with at(3.85, -.175, z), put(dens=.8): crockery(2.38, .18, k, (CREAMY, TEAL, '#d8b48c', LILAC, '#e7d3a6', MOSS, '#a9b4bb'))
         put_at(6.95, -.05, 1.32, chalkboard, .74, 1.1, HONEY, '#45484c'); put_at(3.25, -.06, 1.5, sconce, IRON, .5)
     with wall('w', W, D):          # u = y: books to the eaves, boards above
-        slab(gable, [], .2, MORTAR, up=0); stones(0, D, 0, EAVE, STONE, 0, row=.25, out=.04, cw=(.24, .5)); laps(0, D, EAVE, RIDGE, HONEY, roof=inset); box(D, .14, .2, D / 2, -.05, EAVE - .08, BEAM, .02, wob=.006)
+        slab(gable, [], .2, MORTAR, up=0); stones(0, D, 0, EAVE, STONE, 0, row=.25, out=.04, cw=(.24, .5)); laps(0, D, EAVE, RIDGE, HONEY, roof=inset); rafters(-.07); box(D, .14, .2, D / 2, -.05, EAVE - .08, BEAM, .02, wob=.006)
         for u in (1.95, 3.7): put_at(u, -.05, 0, bookcase, 1.6, 2.45, .36, WOOD, 6, .88, tones=TONES)
         put_at(5.35, -.07, 1.3, peaks, .6, .78, 1); put_at(.62, -.07, 1.35, peaks, .5, .62, 1); put_at(3.5, -.05, 3.35, wreath, .36)
     # ---- the roof: boards on rafters, three heavy frames
