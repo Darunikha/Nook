@@ -16,7 +16,7 @@ def settle(im, guide):
     f = cv2.GaussianBlur(f * trust, (0, 0), 9) / cv2.GaussianBlur(trust, (0, 0), 9)[..., None]; f *= np.minimum(1, 16 / (np.linalg.norm(f, axis=2, keepdims=True) + 1e-6)); X, Y = np.meshgrid(np.arange(w, dtype='f4'), np.arange(h, dtype='f4')); out = cv2.remap(im, X + f[..., 0].astype('f4'), Y + f[..., 1].astype('f4'), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     c = lambda q: float(np.corrcoef(a.ravel(), lines(np.clip(q, 0, 1)).ravel())[0, 1]); was, now = c(im), c(out); print(f'lined up by {np.linalg.norm(f, axis=2).mean():.1f} px, match {was:.2f} -> {now:.2f}', flush=True); return np.clip(out, 0, 1) if now > was else im
 
-def straight(im, guide, big=2):
+def straight(im, guide, big=2, local=True):
     """the same, for paintings that are looked at directly: the whole sheet is stretched evenly first and only then nudged, very gently, so
     that a straight shelf stays straight. Comes back `big` times as large, a little crisper"""
     h, w = im.shape[:2]; guide = cv2.resize(guide, (w, h), interpolation=cv2.INTER_AREA)
@@ -28,7 +28,7 @@ def straight(im, guide, big=2):
         nonlocal F, now
         q = score(F + f)
         if q > now and np.abs(F + f).max() < 45: F = F + f; now = q
-    for turn in range(6):
+    for turn in range(6 if local else 4):
         b = lines(cv2.remap(im, X + F[..., 0], Y + F[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); f = d.calc(a, b, None); t = (a.astype('f4') / 255) ** 1.5; s = slice(None, None, 6)
         if turn < 4:   # one smooth stretch for the whole sheet
             n = 3 if turn == 0 else 10; A = terms[s, s, :n].reshape(-1, n); B = f[s, s].reshape(-1, 2); k = t[s, s].ravel()

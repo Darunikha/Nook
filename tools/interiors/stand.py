@@ -1,4 +1,4 @@
-"""python stand.py <café> <work folder> <paintings folder> <art folder>
+"""python stand.py <café> <work folder> <paintings folder> <art folder> [only these seats]
 Joins the paintings made from each seat into one picture all the way round it, <art folder>/stand-<n>.webp: 360 degrees wide, from LOW to HIGH
 degrees up. The page lays it on the real room from where you sit, so what you see is the drawing itself and not a blend of several."""
 import json, os, sys
@@ -12,12 +12,12 @@ def round_(v, im, yaw0):
     z = d @ f; x = d @ r / np.maximum(z, .05) / t / (w / h); y = -(d @ u) / np.maximum(z, .05) / t; ok = (z > .05) & (abs(x) < 1 - TRIM * 2) & (abs(y) < 1 - TRIM * 2)
     return cv2.remap(im, ((x + 1) / 2 * w - .5).astype('f4'), ((y + 1) / 2 * h - .5).astype('f4'), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), ok
 os.makedirs(ART, exist_ok=True)
-for n in sorted({v['stand'] for v in views}):
+for n in sorted({v['stand'] for v in views} & ({int(x) for x in sys.argv[5:]} or set(range(9)))):
     vs = [v for v in views if v['stand'] == n]; d = np.array(vs[0]['look']) - vs[0]['eye']; yaw0 = np.arctan2(d[1], d[0]); I, M = [], []
     for v in vs:
         q = f"s{n}{v['k']}"; f = f'{PAINT}/{NAME}_{q}.png'
         if not os.path.exists(f): print('missing', q); continue
-        im = straight(painting(f, NAME, f'{W}/stand/{q}.png'), srgb(f'{W}/stand/{q}.png'))
+        im = straight(painting(f, NAME, f'{W}/stand/{q}.png'), srgb(f'{W}/stand/{q}.png'), local=(NAME, q) != ('salt', 's40'))   # a lone post against the sky must not be bent
         a, m = round_(v, im, yaw0); I.append(a); M.append(m)
     inner = cv2.erode(np.pad(M[0].astype('u1'), 1), np.ones((3, 3), 'u1'), iterations=70)[1:-1, 1:-1] > 0; M = [M[0]] + [m & ~inner for m in M[1:]]   # straight ahead there is one unbroken drawing
     # one light for all: the first picture stays as it is, the others are brought to it a little at a time, where they show the same thing

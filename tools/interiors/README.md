@@ -80,7 +80,7 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - Made in the same way: `buna.py`, `flores.py`, `salt.py`, with their jebena, basket tables, woven cloths, painted bands, acacia, fruit baskets, ceiling fan, surfboard, white railing and iron lace at the end of `kit.py`.
 - Buna Bet is round: sixteen walls in a ring. `side(i)` stands you in front of wall `i`, counted anticlockwise from the door, and everything on a wall is placed from there.
 - `plants_six.py` paints their plants and views; the cut-out leaves are the sheet `sprigs-sun`.
-- Buna Bet and Mar de Flores are in the multiply-only list in `stand.py`. Salt Light is a pale room and is not.
+- Buna Bet and Mar de Flores are in the multiply-only list in `stand.py`. Salt Light is a pale room and is not. It has `harbour.py` before `stand.py`: it learns each thing's colour from the first views, brings the paler views to it, and keeps the deck railings white.
 - Mar de Flores has a step of its own before `stand.py`: `coral.py` brings all its paintings to one turquoise and takes the violet out of the shadows. After `export.py`, run `bouquets.py flores`. Its street carries on below the painted view as flat paving: `ground.webp` in its art folder, switched on by `ground` (its width in metres) in `interiors.js`.
 - `alone` in `stand_say.py` lists open-air views with no building in them. For those the painter is not told that it is a café at all: one word about a house and he builds one in the meadow.
 - A café's model must not use the name `DOOR` for anything but the end of the walk in from the street.

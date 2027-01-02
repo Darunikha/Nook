@@ -89,8 +89,12 @@ export const INTERIORS = {
     light: [{ name: 'Garden morning', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
   },
   'mar-de-flores': {
-    folder: 'flores', ground: 2.6, leaves: 'sprigs-sun', door: [.395, .71], beams: .4, rain: false, lit: .4, fold: true, mist: '#fdeee2', view: [78, 118], horizon: .25, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    folder: 'flores', ground: 2.6, leaves: 'sprigs-sun', door: [.395, .71], beams: .4, rain: false, lit: .4, fold: true, mist: '#e6f2f8', view: [78, 118], horizon: .25, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Before the midday sun', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
+  },
+  'salt-light': {
+    folder: 'salt', leaves: 'sprigs-sun', door: [.73, .57], beams: .35, rain: false, lit: .2, mist: '#eef5f9', view: [135, 150], horizon: .44, haze: .03, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Harbour morning', evening: 0 }, { name: 'After the last ferry', evening: 1 }],
   },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);
