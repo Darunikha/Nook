@@ -85,3 +85,10 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - `alone` in `stand_say.py` lists open-air views with no building in them. For those the painter is not told that it is a café at all: one word about a house and he builds one in the meadow.
 - A café's model must not use the name `DOOR` for anything but the end of the walk in from the street.
 - Salt Light looks at the harbour on two sides, so its `view` is centred on the south-east corner and reaches further round.
+
+## Little Lane and Alpenglow
+
+- Made in the same way: `lane.py`, `alpen.py`, with `plants_seven.py` for their two window views (the leaves are the sheet `sprigs-north`). Both are in the multiply-only list in `stand.py`.
+- Little Lane needs `bouquets.py lane` after `export.py`. Its paving outside is `ground.webp`, like the street of Mar de Flores. Keep that picture low in contrast and colour: seen from low down, blue blotches look like water.
+- Alpenglow has two fires, so `fire` in `interiors.js` is a list of lists. The modelled flames in the hearth are taken out in `export.py` (`HEARTH`); the page draws its own.
+- `view` in `interiors.js` is [centre, reach] in degrees, and the painting is mirrored beyond it. Turn the centre so that the mirror line is not in sight from an outdoor seat.
