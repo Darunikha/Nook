@@ -4,7 +4,7 @@
 
 - **Home** (`index.html`): the painted café street, five featured cafés as postcards you can turn over, and a "Continue your journey" ticket that shows your last study session.
 - **Explore**: a miniature 3D world you can turn, zoom and click (`#/explore`), and the same cafés as a postcard gallery (`#/explore/gallery`). Search and filters are shared by both.
-- **Inside a café** (`#/cafe/<slug>/inside`): walk into a painted 3D room, look around, change the light and choose a seat. Fifteen cafés are open so far. The chosen seat is kept in `nook.seat.v1` for the Study Space, and visits in `nook.visits.v1`. Cafés without an interior keep their front door (`#/cafe/<slug>`).
+- **Inside a café** (`#/cafe/<slug>/inside`): walk into a painted 3D room, look around, change the light and choose a seat. Eighteen cafés are open so far. The chosen seat is kept in `nook.seat.v1` for the Study Space, and visits in `nook.visits.v1`. Cafés without an interior keep their front door (`#/cafe/<slug>`).
 - **My Cafés**: saved cafés, and a passport that is still blank until cafés can be visited.
 - **Study Space** (`study.html`): the study journal described below.
 

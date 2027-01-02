@@ -21,6 +21,7 @@
      outside    the café seen from its street, a second scene with the same settings; you arrive there and walk in.
                 fall is what comes down outside (petals or rain), turn and up how far you can look round, in degrees
      fold       the street at the painting's foot carries on down to the kerb, instead of running out into paper
+     ground     when there is a painted piece of paving (ground.webp) that carries the street on below the painting: how wide it is, in metres
      horizon    how far up that painting eye level is, from 0 at its foot to 1 at its top */
 export const INTERIORS = {
   'cafe-lilas': {
@@ -86,6 +87,10 @@ export const INTERIORS = {
   'buna-bet': {
     folder: 'buna', leaves: 'sprigs-sun', door: [.39, .6], beams: .4, rain: false, lit: .2, fold: true, mist: '#eaf2ea', view: [84, 118], horizon: .3, haze: .08, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Garden morning', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
+  },
+  'mar-de-flores': {
+    folder: 'flores', leaves: 'sprigs-sun', door: [.395, .71], beams: .4, rain: false, lit: .4, fold: true, mist: '#fdeee2', view: [78, 118], horizon: .25, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    light: [{ name: 'Before the midday sun', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
   },
 };
 export const hasInterior = (slug) => Object.hasOwn(INTERIORS, slug);

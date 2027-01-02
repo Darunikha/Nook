@@ -1,6 +1,6 @@
-"""python tools/interiors/bouquets.py <art folder> (from the project folder), once after export.py: makes some table bouquets smaller, and two floor plants in The Last Page, so that they do not hide the view."""
+"""python tools/interiors/bouquets.py <art folder> (from the project folder), once after export.py: makes some table bouquets smaller, and the floor plants by the camera in The Last Page and Mar de Flores, so that they do not hide the view."""
 import json, math, sys
-POTS = {'protea': ((6.88, 1.32, .93, .5, .5), (3.82, 2.6, .96, .55, .72), (10.03, 3.3, .95, .5, .66)), 'cedar': ((4.86, 2.75, .95, .5, .55),), 'buna': ((4.37, 3.85, .95, .5, .5),), 'lastpage': ((.62, .62, .42, .7, .5), (6.98, .42, .4, .6, .5))}   # x, y, mouth of the vase, reach, how much smaller
+POTS = {'protea': ((6.88, 1.32, .93, .5, .5), (3.82, 2.6, .96, .55, .72), (10.03, 3.3, .95, .5, .66)), 'cedar': ((4.86, 2.75, .95, .5, .55),), 'buna': ((4.37, 3.85, .95, .5, .5),), 'flores': ((5.95, .5, .34, .35, .42), (4.05, 2.45, .95, .45, .68)), 'lastpage': ((.62, .62, .42, .7, .5), (6.98, .42, .4, .6, .5))}   # x, y, mouth of the vase, reach, how much smaller
 f = f'src/art/cafes/{sys.argv[1]}/room.json'; R = json.load(open(f)); n = 0
 for x0, y0, z0, reach, k in POTS[sys.argv[1]]:
     b = (x0, z0, -y0)
