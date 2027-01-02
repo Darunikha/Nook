@@ -9,7 +9,7 @@
      fall       what comes down outside in the room's own scene too (petals or rain), and dry the floor it must keep out of, as for snow
      aurora     how much the greens in the painted sky shimmer, and shine after dark, 0 to 1
      lit        how much the warm lights painted outside (shop windows, street lamps) keep glowing after dark, 0 to 1
-     fire       where a fire burns: x, y, z, then how wide and how tall, in metres
+     fire       where a fire burns: x, y, z, then how wide and how tall, in metres; a list of these for more than one
      mist       the paper colour far away
      view       which way the painted view outside is centred, and how wide it reaches, in degrees (0 is north, 90 is east)
      leaves     which sheet of painted leaves it uses (sprigs when left out)

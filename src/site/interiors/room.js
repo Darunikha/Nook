@@ -167,7 +167,7 @@ export async function openRoom(canvas, config, { still = false, signal, onProgre
     g.attributes.position.array.forEach((v, i, a) => { a[i] = v * 2; }); g.setAttribute('at', new InstancedBufferAttribute(at, 3)); g.setAttribute('warm', new InstancedBufferAttribute(warm, 4)); g.instanceCount = n;
     add(g, mat(GLOW_V, GLOW_F, { size: { value: config.halo ?? .62 }, byDay: { value: config.lamplight ?? .1 } }, { transparent: true, depthWrite: false, blending: AdditiveBlending }), 5);
   }
-  if (config.fire) { const [x, y, z, w, h] = config.fire; add(new PlaneGeometry(1, 1), mat(FIRE_V, FIRE_F, { hearth: { value: new Vector3(x, y, z) }, broad: { value: new Vector2(w, h) } }, { side: DoubleSide }), 1); }
+  for (const [x, y, z, w, h] of !config.fire ? [] : Array.isArray(config.fire[0]) ? config.fire : [config.fire]) { add(new PlaneGeometry(1, 1), mat(FIRE_V, FIRE_F, { hearth: { value: new Vector3(x, y, z) }, broad: { value: new Vector2(w, h) } }, { side: DoubleSide }), 1); }
   if (R.steam.length && !still) { const g = quad(-.5), n = R.steam.length; g.setAttribute('at', new InstancedBufferAttribute(new Float32Array(R.steam.flat()), 3)); g.setAttribute('phase', new InstancedBufferAttribute(new Float32Array(R.steam.map((_, i) => i * 3.7)), 1)); g.instanceCount = n; add(g, mat(STEAM_V, STEAM_F, {}, { transparent: true, depthWrite: false }), 6); }
   if (config.beams && !still) {
     const n = 110, p = new Float32Array(n * 3), f = new Float32Array(n); for (let i = 0; i < n; i++) { p.set([low.x + span.x * Math.random(), .3 + 2.3 * Math.random(), low.z + span.z * Math.random()], i * 3); f[i] = Math.random(); }
