@@ -89,7 +89,7 @@ export const INTERIORS = {
     light: [{ name: 'Garden morning', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
   },
   'mar-de-flores': {
-    folder: 'flores', leaves: 'sprigs-sun', door: [.395, .71], beams: .4, rain: false, lit: .4, fold: true, mist: '#fdeee2', view: [78, 118], horizon: .25, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
+    folder: 'flores', ground: 2.6, leaves: 'sprigs-sun', door: [.395, .71], beams: .4, rain: false, lit: .4, fold: true, mist: '#fdeee2', view: [78, 118], horizon: .25, haze: .06, loose: 0, stands: true, pen: { line: 0, shade: .25, deep: 0, rich: 0 },
     light: [{ name: 'Before the midday sun', evening: 0 }, { name: 'Basket lamps', evening: 1 }],
   },
 };
