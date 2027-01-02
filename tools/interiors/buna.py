@@ -6,7 +6,7 @@ TOP = 2.78; PITCH = .66; roof = lambda r: TOP + PITCH * (R + .06 - r)
 SUN = dict(dir=(-.66, .32, -.56), power=3.4, color='#ffe9c2', angle=4); SKY = ('#e9f0ea', 1.25); FILL = 140; LAMPS = 9
 BOUNDS = [(1.3, 6.7, 1.7, 6.3), (2.3, 5.7, .8, 7.0), (7.9, 13.4, 1.6, 6.8)]
 CH = 2 * R * math.tan(pi / N); ang = lambda i: -pi / 2 + i * 2 * pi / N
-WIN = {1: (-.5, .5, .92, 1.92), 15: (-.5, .5, .92, 1.92), 3: (-.58, .58, .8, 2.02), 5: (-.58, .58, .8, 2.02)}; DOOR = (-.46, .46, 0, 2.08); OPEN = (-.68, .68, 0, 2.16)
+WIN = {1: (-.5, .5, .92, 1.92), 15: (-.5, .5, .92, 1.92), 3: (-.58, .58, .8, 2.02), 5: (-.58, .58, .8, 2.02)}; FRONT = (-.46, .46, 0, 2.08); OPEN = (-.68, .68, 0, 2.16)
 
 @contextmanager
 def side(i, r=R):
@@ -39,7 +39,7 @@ def build():
             flat([[(CX + r1 * math.cos(p + e + (q - p - 2 * e) * t / m), CY + r1 * math.sin(p + e + (q - p - 2 * e) * t / m), 0) for t in range(m + 1)] + ([(CX + r0 * math.cos(q - e - (q - p - 2 * e) * t / m), CY + r0 * math.sin(q - e - (q - p - 2 * e) * t / m), 0) for t in range(m + 1)] if r0 > .05 else [(CX, CY, 0)])], vary('#cf9f78', .09))
     # ---- the walls
     for i in range(N):
-        holes = [outline(*WIN[i])] if i in WIN else [outline(DOOR[0], DOOR[1], .001, DOOR[3])] if i == 0 else [outline(OPEN[0], OPEN[1], .001, OPEN[3], .0)] if i == 4 else []; w = CH / 2
+        holes = [outline(*WIN[i])] if i in WIN else [outline(FRONT[0], FRONT[1], .001, FRONT[3])] if i == 0 else [outline(OPEN[0], OPEN[1], .001, OPEN[3], .0)] if i == 4 else []; w = CH / 2
         with side(i):
             slab(outline(-w - .06, w + .06, 0, TOP), holes, .3, CLAY, up=.1); zigzag(-w, w, 2.26, .2)
             if i in WIN:

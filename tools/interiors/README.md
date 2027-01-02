@@ -74,3 +74,14 @@ Laying many paintings on a room and averaging them blurs the pen and muddies the
 - Protea has two steps of its own: `warm.py` before `stand.py`, and `bouquets.py protea` after `export.py` (the other two have `bouquets.py cedar` and `bouquets.py lastpage`).
 - Cedar & Salt's fire moves. The modelled flames are left out by `HEARTH` in `export.py`, and `fire` in `interiors.js` says where the painted ones burn.
 - `horizon` in `interiors.js` is the height of the far shore or vanishing point in the painted view, counted from the bottom edge.
+
+## Buna Bet, Mar de Flores and Salt Light
+
+- Made in the same way: `buna.py`, `flores.py`, `salt.py`, with their jebena, basket tables, woven cloths, painted bands, acacia, fruit baskets, ceiling fan, surfboard, white railing and iron lace at the end of `kit.py`.
+- Buna Bet is round: sixteen walls in a ring. `side(i)` stands you in front of wall `i`, counted anticlockwise from the door, and everything on a wall is placed from there.
+- `plants_six.py` paints their plants and views; the cut-out leaves are the sheet `sprigs-sun`.
+- Buna Bet and Mar de Flores are in the multiply-only list in `stand.py`. Salt Light is a pale room and is not.
+- Mar de Flores has a step of its own before `stand.py`: `coral.py` brings all its paintings to one turquoise and takes the violet out of the shadows.
+- `alone` in `stand_say.py` lists open-air views with no building in them. For those the painter is not told that it is a café at all: one word about a house and he builds one in the meadow.
+- A café's model must not use the name `DOOR` for anything but the end of the walk in from the street.
+- Salt Light looks at the harbour on two sides, so its `view` is centred on the south-east corner and reaches further round.
